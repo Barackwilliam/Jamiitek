@@ -124,8 +124,21 @@ def home(request):
         'canonical': 'https://www.jamiitek.com/',
         # Bei za domain kwenye homepage zinasomwa kutoka domain_checker (sehemu moja tu)
         'tld_prices': _tld_prices_display(),
+        **_product_prices(),
     }
     return render(request, 'index.html', context)
+
+
+def _product_prices():
+    """Bei za kadi za bidhaa kwenye homepage — kutoka vyanzo vyake (si kuandikwa moja kwa moja)."""
+    from .domain_checker import TLD_PRICES
+    from .profile_brochure import DEFAULT_PACKAGES, TEMPLATE_HOSTING_PER_MONTH
+    template = next(p['price'] for p in DEFAULT_PACKAGES if p['name'] == 'Template website')
+    return {
+        'domain_from': f'{min(TLD_PRICES.values()):,}',
+        'template_price': f'{template:,}',
+        'template_hosting': f'{TEMPLATE_HOSTING_PER_MONTH:,}',
+    }
 
 
 def _tld_prices_display():

@@ -1841,3 +1841,12 @@ class HomeDomainPricesTest(TestCase):
         self.assertIn('<b>.com</b><small>Tsh 36,000</small>', html)
         self.assertIn('<b>.tz</b><small>Tsh 22,000</small>', html)
         self.assertIn('images/hero-devices', html)
+
+
+class HomeProductPricesTest(TestCase):
+    def test_domain_and_template_cards_show_confirmed_prices(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('<small>Domains from</small><b>Tsh 22,000</b>', html)
+        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>+ 15,000/mo hosting</i>', html)
