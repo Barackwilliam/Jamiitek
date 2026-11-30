@@ -127,11 +127,10 @@ Inaendelea:
 
 ## 🐛 Bugs zinazojulikana
 - Hero slides (DB, admin → Hero slides, si code): maelezo ya JamiiBot yanasema "from TZS 15,000/month" → yawe 5,000; ya website yanaweza kusema "from TZS 150,000" → yawe 350,000. Mmiliki anayabadilisha kwenye admin.
-- `apps/chatbot/demo_seed.py`: "Kuanzia TZS 150,000" (data ya demo).
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
-1. Mmiliki: rekebisha Hero slides kwenye admin (bei za JamiiBot 5,000 na website 350,000); kisha `demo_seed.py` "Kuanzia TZS 150,000" → 350,000.
+1. Mmiliki: rekebisha Hero slides kwenye admin (bei za JamiiBot 5,000 na website 350,000).
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
 3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
