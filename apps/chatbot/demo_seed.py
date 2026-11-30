@@ -66,16 +66,16 @@ SERVICES = [
      'Kuanzia TZS 5,000/mwezi', 'jamiibot, chatbot, bot, whatsapp, ai, msaidizi'),
     ('Website Development',
      'Tovuti za kisasa, za haraka na zinazovutia — za biashara, kampuni au binafsi.',
-     'Kuanzia TZS 150,000', 'website, tovuti, web, site'),
+     'Kuanzia TZS 350,000', 'website, tovuti, web, site'),
     ('Mobile App Development',
      'Apps za Android na iOS kwa biashara yako — kutoka wazo hadi Play Store.',
-     'Kuanzia TZS 500,000', 'app, mobile, android, ios, application, programu'),
+     'Kuanzia TZS 650,000', 'app, mobile, android, ios, application, programu'),
     ('System / Software Development',
      'Mifumo ya kusimamia biashara: POS, management systems, na software maalum.',
-     'Bei kulingana na mahitaji', 'system, software, mfumo, pos, management'),
+     'Kuanzia TZS 500,000', 'system, software, mfumo, pos, management'),
     ('Web Hosting & Domains',
      'Hosting ya uhakika na majina ya domain (.co.tz, .com) kwa bei nafuu.',
-     'Kuanzia TZS 30,000/mwaka', 'hosting, domain, jina, .co.tz'),
+     'Domain kuanzia TZS 22,000/mwaka · hosting kuanzia TZS 15,000/mwezi', 'hosting, domain, jina, .co.tz'),
 ]
 
 FAQS = [
