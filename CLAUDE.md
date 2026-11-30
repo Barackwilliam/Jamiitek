@@ -1,116 +1,140 @@
 # CLAUDE.md — JamiiTek
 
-## 1. What this is
-JamiiTek (www.jamiitek.com) is a Tanzanian digital agency's platform: public marketing site, client
-portal, staff "Manage" back-office (invoices, receipts, contracts, proposals, company profile, hosting/
-domain tracking), JamiiBot (AI WhatsApp chatbot SaaS) and a website Builder. Owner: William Eliya
-Chipindi (Founder/CEO). Legal entity: **Jamii Digital Solutions**, BRELA business-name reg. no. **723586**.
+Faili hili ni "kumbukumbu" ya project. Linasomwa kiotomatiki mwanzoni mwa kila session. Ni chanzo kikuu cha ukweli kuhusu project hii: lisome kwanza, liamini, na liweke likiwa sahihi.
 
-## 2. Tech stack
-- Python 3.12, **Django 5.1**, gunicorn, WhiteNoise (static, Brotli), django-jazzmin (admin).
-- DB: **PostgreSQL on Supabase** (pooler); SQLite for tests. Cache: Redis in prod (`REDIS_URL`).
-- Hosting: **Render** (`render.yaml`, `build.sh` = pip install → collectstatic → migrate).
-- Storage: **Supabase Storage via S3 keys** (`apps/storage.py`) — bucket is PUBLIC.
-- AI: Groq (default), Gemini, Anthropic (per-client keys for JamiiBot).
-- PDFs: xhtml2pdf/reportlab (invoices, receipts, contracts); Playwright/Chromium only for the
-  company-profile PDF build (offline, not on Render).
-- Email: Brevo HTTP API (Render blocks SMTP); payments: Pesapal; WhatsApp: Cloud API + Baileys
-  bridge (`bridge/`, Node); alerts: Telegram / Green API; captcha: Cloudflare Turnstile.
+## 🔒 SHERIA ZA KUDUMU (Claude: soma na fuata hizi kila session)
 
-## 3. Project structure
-- `jamiitek/` — settings (`settings.py`, `test_settings.py`), urls, wsgi.
-- `apps/` — main app: models, views (`views.py`, `docs_views.py`, `management_views.py`,
-  `receipt_views.py`, `contract_views.py`, `proposal_views.py`, `company_docs_views.py`…),
-  `contact.py` (single source of phone numbers + legal name/reg no), `seo/schema.py` (JSON-LD),
-  `profile_brochure.py`, `domain_checker.py` (`TLD_PRICES` = single source of domain prices),
-  `management/commands/` (cron-like jobs, seeds, `build_profile_pdf`), `templates/`, `static/`.
-- `apps/chatbot/` — JamiiBot. `apps/wafanyakazi/` — AI "staff" agents. `builder/` — site builder.
-- `bridge/` — Node Baileys WhatsApp bridge (separate Render service).
-- `website_types/` — JSON templates for the builder. `docs/` — contract clauses, credit kit.
-- Root `*.md` (SOMA-KWANZA, DEPLOY, INTEGRATIONS, PESAPAL-DEPLOY…) — older ops notes in Swahili.
+**A. Mwanzo wa session**
+1. Soma faili hili lote kabla ya kufanya kitu chochote.
+2. Kama sehemu zilizo chini bado zina `[placeholders]`: project hii haijaandikiwa bado. Chunguza code (folders, package.json/requirements, config files), jaza kila sehemu, commit na push, kisha nieleze kwa ufupi ulichojaza.
+3. Kama faili tayari limejazwa: nieleze kwa mistari 3-5 hali ilivyo sasa na hatua inayofuata, kisha niulize tuanze na nini. Usianze kazi kabla sijajibu.
+4. Usisome files nyingi bila sababu. Soma tu zinazohitajika kwa kazi iliyopo, ili kuokoa token.
 
-## 4. Run / build / test
-```bash
-pip install -r requirements.txt
-cp .env.example .env            # fill locally; never commit .env
-python manage.py migrate
-python manage.py runserver
-# Tests (offline: sqlite + locmem). Run collectstatic first in a fresh checkout.
-export DJANGO_SETTINGS_MODULE=jamiitek.test_settings DEBUG=true
-python manage.py collectstatic --noinput -v0 && python manage.py test      # ~415 tests
-# makemigrations must also use test settings (default settings need SECRET_KEY)
-python manage.py makemigrations apps --settings=jamiitek.test_settings
-# Rebuild company-profile PDFs (needs playwright + chromium) after editing the brochure:
-python manage.py build_profile_pdf [--lang en|sw|all] [--chromium /path/to/chrome]
+**B. Wakati wa kazi**
+1. Fuata Maamuzi muhimu na Conventions zilizo hapa chini. Usizijadili upya bila sababu.
+2. Ukitaka kufanya kitu kinachopingana na faili hili, niulize kwanza.
+3. Kabla ya mabadiliko makubwa (kufuta files, kubadilisha database schema, kubadilisha stack, ku-install dependencies mpya), nieleze mpango kwa ufupi na usubiri nikubali.
+4. Kazi ikiwa na hatua nyingi, fanya hatua moja baada ya nyingine na uthibitishe kila moja inafanya kazi.
+5. Majibu yawe mafupi na ya moja kwa moja. Usirudie code nzima kama umebadilisha mistari michache tu.
+
+**C. Ku-update faili hili (kiotomatiki)**
+1. Kila unapokamilisha kazi kamili (feature, bug fix, refactor, au badiliko la muundo), update faili hili KABLA ya ku-commit, na mabadiliko yake yaingie kwenye commit ile ile.
+2. Sehemu za ku-update: Hali ilivyo sasa; Hatua zinazofuata; Maamuzi muhimu (uamuzi + sababu, mstari mmoja); Bugs zinazojulikana; Stack / Muundo / Commands / Env vars ikiwa zimebadilika.
+3. Usi-update kwa kila badiliko dogo (typo, mstari mmoja). Ni kwa kila kazi iliyokamilika tu.
+4. Nikisema "tumemaliza", fanya update ya mwisho, commit, push, kisha nionyeshe kwa ufupi ulichobadilisha.
+
+**D. Ubora wa faili hili**
+- Andika hali ya sasa tu, sio historia ("leo tulifanya…" hapana).
+- Lisizidi mistari ~200. Likikaribia, fupisha na ondoa maelezo yaliyopitwa na wakati.
+- Usiguse sehemu ambazo hazijabadilika.
+- KAMWE usiweke password, API keys, tokens, au data binafsi humu.
+
+**E. Git**
+- Commit messages ziwe wazi, kwa mfano: `feat: ongeza login ya Google`, `fix: rekebisha hesabu ya bei`.
+- Usi-push kwenye `main` moja kwa moja kama project inatumia branches. Angalia sehemu ya Conventions.
+- Usi-commit `.env` au files zenye siri.
+
+## 📌 Project ni nini
+JamiiTek (www.jamiitek.com) ni mfumo wa kampuni ya kidijitali ya Kitanzania: website ya umma, client portal, back-office ya staff ("Manage": invoices, risiti, mikataba, proposals, company profile, hosting/domains), JamiiBot (SaaS ya AI WhatsApp chatbot) na Website Builder. Mmiliki: William Eliya Chipindi (Founder/CEO). Jina la kisheria: **Jamii Digital Solutions**, BRELA Reg. No. **723586**.
+
+## 🛠️ Tech stack
+- Lugha: Python 3.12 (Node kwa `bridge/` tu)
+- Frontend: Django templates + CSS/JS za kawaida (hakuna framework ya JS); admin ni django-jazzmin
+- Backend: Django 5.1, gunicorn, WhiteNoise (static + Brotli)
+- Database: PostgreSQL kwenye Supabase (pooler); SQLite kwa tests. Cache: Redis (prod)
+- Auth: Django auth; staff wana 2FA (`apps/two_factor.py`)
+- Hosting / Deploy: Render (`render.yaml`, `build.sh` = pip install → collectstatic → migrate)
+- Huduma za nje: Supabase Storage (S3 keys, bucket ni PUBLIC), Groq/Gemini/Anthropic (AI), Brevo (email — Render inazuia SMTP), Pesapal (malipo), WhatsApp Cloud API + Baileys bridge, Telegram/Green API (alerts), Cloudflare Turnstile, Google Search Console. PDF: xhtml2pdf/reportlab; Playwright/Chromium kwa PDF ya company profile tu (offline).
+
+## 📁 Muundo wa project
+```
+jamiitek/              # settings.py, test_settings.py, urls, wsgi
+apps/                  # app kuu: models, views (views, docs_views, management_views, receipt/contract/proposal_views, company_docs_views…)
+apps/contact.py        # chanzo KIMOJA: namba za simu, jina la kisheria, reg no, TIN
+apps/domain_checker.py # TLD_PRICES = chanzo KIMOJA cha bei za domain
+apps/seo/schema.py     # JSON-LD (Organization, legalName, sameAs)
+apps/profile_brochure.py + templates/docs/profile_brochure.html, brochure_pages_{en,sw}.html  # company profile
+apps/management/commands/  # kazi za ratiba, seeds, build_profile_pdf
+apps/templates/, apps/static/  # templates na static (profile/, images/, fonts/)
+apps/chatbot/          # JamiiBot
+apps/wafanyakazi/      # "timu ya AI" (agents)
+builder/               # website builder
+bridge/                # Node Baileys WhatsApp bridge (service tofauti Render)
+website_types/         # JSON templates za builder
+docs/                  # vifungu vya mkataba, credit kit
+*.md (root)            # maelezo ya zamani ya ops (SOMA-KWANZA, DEPLOY, PESAPAL-DEPLOY…)
 ```
 
-## 5. Environment variables (names only — see `.env.example`)
-Core: `SECRET_KEY DEBUG ALLOWED_HOSTS SITE_URL SITE_BASE_URL SSL_REDIRECT HSTS_SECONDS HSTS_SUBDOMAINS
-SESSION_COOKIE_AGE STAFF_2FA_REQUIRED REDIS_URL` · DB: `DATABASE_URL | DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT`
-Security/cron: `FERNET_KEY` (losing it = integration credentials unreadable) `CRON_TOKEN TASKS_TOKEN`
-Company: `JAMIITEK_PHONE JAMIIBOT_DEMO_WHATSAPP JAMIITEK_LEGAL_NAME JAMIITEK_REG_NO JAMIITEK_TIN`
-AI: `AI_PROVIDER GROQ_API_KEY GROQ_MODEL GROQ_WHISPER_MODEL GEMINI_API_KEY GEMINI_MODEL UNSPLASH_ACCESS_KEY`
-Email: `BREVO_API_KEY BREVO_WEBHOOK_TOKEN EMAIL_HOST EMAIL_PORT EMAIL_HOST_USER EMAIL_HOST_PASSWORD EMAIL_USE_SSL
-EMAIL_TIMEOUT ALERT_EMAIL OWNER_NOTICE_EMAIL OWNER_NOTICE_DAILY_LIMIT OWNER_COPY_FULL PAYMENTS_OWNER_EMAIL BLOG_REVIEW_EMAIL`
-Storage/media: `SUPABASE_URL SUPABASE_BUCKET SUPABASE_S3_ACCESS_KEY SUPABASE_S3_SECRET_KEY SUPABASE_S3_REGION CLOUDINARY_*`
-WhatsApp: `WHATSAPP_MASTER_TOKEN WHATSAPP_WEBHOOK_VERIFY_TOKEN WHATSAPP_APP_SECRET WILLIAM_WHATSAPP
-WILLIAM_PHONE_NUMBER_ID BRIDGE_URL BRIDGE_API_KEY` · Payments: `PESAPAL_* NMB_ACCOUNT NMB_NAME`
-Other: `TURNSTILE_SITEKEY TURNSTILE_SECRET TELEGRAM_* GREEN_API_* RENDER_API_KEY RENDER_SERVICE_ID GSC_SITE_URL
-GSC_SERVICE_ACCOUNT_JSON BUILDER_* CHAT_LIMIT_* NEWSROOM_* SPOTLIGHT_AUTOPUBLISH ACTIVITY_DIGEST_HOUR
-WORKERS_* WILIFE_URL SOCIAL_FACEBOOK SOCIAL_LINKEDIN SOCIAL_INSTAGRAM SOCIAL_GITHUB SOCIAL_TWITTER SOCIAL_YOUTUBE`
-**Secrets live only in Render → Environment.** `GSC_SERVICE_ACCOUNT_JSON` must never be pasted in chat,
-email, WhatsApp or GitHub.
+## ▶️ Jinsi ya ku-run
+```
+pip install -r requirements.txt && cp .env.example .env
+```
+```
+python manage.py migrate && python manage.py runserver
+```
+```
+./build.sh   # Render: install → collectstatic → migrate
+```
+```
+export DJANGO_SETTINGS_MODULE=jamiitek.test_settings DEBUG=true
+python manage.py collectstatic --noinput -v0 && python manage.py test   # ~415 tests
+```
+- `makemigrations` itumie `--settings=jamiitek.test_settings` (settings za kawaida zinahitaji SECRET_KEY).
+- PDF za company profile: `python manage.py build_profile_pdf [--lang en|sw|all] [--chromium <path>]` (inahitaji playwright).
 
-## 6. Key decisions (don't re-litigate)
-- **Brand vs legal name:** "JamiiTek" is the brand; legal docs show "JamiiTek — a brand of Jamii Digital
-  Solutions · BRELA Reg. No. 723586" via `{% contact "legal_line" %}` / `legal_short` (EN + `_sw`).
-  Never write "JamiiTek Ltd" (it is not a limited company). TIN appears automatically once `JAMIITEK_TIN` is set.
-- **Prices (TZS):** template website 180,000 + hosting 15,000/month; custom website from 350,000; system from
-  500,000; mobile app from 650,000. Domains from `TLD_PRICES` (.tz 22,000, .co.tz 25,000, .com 36,000).
-- **Company profile** = 12-page brochure "design D" (white, blue #2E5BFF, orange #FF6B2C, navy #0B1530, Space
-  Grotesk + DM Sans), blue "style B" cover. EN + SW: `docs/profile_brochure.html` (shell/CSS) +
-  `docs/brochure_pages_{en,sw}.html`. PDFs are **pre-built and committed** (`apps/static/profile/
-  JamiiTek-Company-Profile[-SW].pdf`) because xhtml2pdf can't render it → rebuild + commit after any edit.
-  Team and packages editable in admin (CompanyProfile → Brochure, `*_sw` keys for Swahili).
-- **Company documents** (BRELA certificate etc.) are stored in the DB (`CompanyDocument`, staff-only,
-  Manage → Documents → Company Documents), NOT in Supabase (public bucket) and NOT in git.
-- **Homepage hero:** keep the original hero (`hero-devices.webp` + JamiiBot bubble). A redesign
-  (silk-wave background) was shipped in PR #113 and reverted in PR #114 at the owner's request.
-- Phone numbers, legal name, domain prices each have ONE source (`apps/contact.py`, `TLD_PRICES`) —
-  never hard-code them in templates.
-- YouTube channel `@jamiitek` (channel id `UCc3sqibSgctHd2gshbb_vOg`) is in footer + `sameAs` schema.
+## 🔑 Environment variables
+Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (orodha kamili: `.env.example`).
+- `SECRET_KEY DEBUG ALLOWED_HOSTS SITE_URL SITE_BASE_URL SSL_REDIRECT HSTS_* SESSION_COOKIE_AGE STAFF_2FA_REQUIRED`: msingi wa Django
+- `DATABASE_URL` au `DB_NAME DB_USER DB_PASSWORD DB_HOST DB_PORT`: database; `REDIS_URL`: cache (lazima prod)
+- `FERNET_KEY`: inasimba credentials za integrations (ikipotea, hazisomeki tena); `CRON_TOKEN TASKS_TOKEN`: kulinda endpoints za ratiba
+- `JAMIITEK_PHONE JAMIIBOT_DEMO_WHATSAPP JAMIITEK_LEGAL_NAME JAMIITEK_REG_NO JAMIITEK_TIN`: mawasiliano na usajili
+- `AI_PROVIDER GROQ_* GEMINI_* UNSPLASH_ACCESS_KEY`: AI na picha
+- `BREVO_API_KEY BREVO_WEBHOOK_TOKEN EMAIL_* ALERT_EMAIL OWNER_NOTICE_* OWNER_COPY_FULL PAYMENTS_OWNER_EMAIL BLOG_REVIEW_EMAIL`: email
+- `SUPABASE_URL SUPABASE_BUCKET SUPABASE_S3_*`, `CLOUDINARY_*`: storage
+- `WHATSAPP_* WILLIAM_WHATSAPP WILLIAM_PHONE_NUMBER_ID BRIDGE_URL BRIDGE_API_KEY`: WhatsApp
+- `PESAPAL_* NMB_ACCOUNT NMB_NAME`: malipo
+- `TURNSTILE_* TELEGRAM_* GREEN_API_* RENDER_API_KEY RENDER_SERVICE_ID GSC_SITE_URL GSC_SERVICE_ACCOUNT_JSON BUILDER_* CHAT_LIMIT_* NEWSROOM_* SPOTLIGHT_AUTOPUBLISH ACTIVITY_DIGEST_HOUR WORKERS_* WILIFE_URL SOCIAL_*`: nyinginezo
+- `GSC_SERVICE_ACCOUNT_JSON` ni siri: Render tu, kamwe isitumwe chat/email/WhatsApp/GitHub.
 
-## 7. Conventions
-- Owner communicates in **Swahili**; reply naturally in Swahili. Code comments, commit messages and
-  docstrings are mostly Swahili — follow that. UI copy is English with Swahili variants (`?lang=sw`).
-- **Workflow:** show screenshots before pushing UI changes → commit on branch `claude/youthful-cerf-1oynuh`
-  (reset it from `origin/main` after each merge) → ask "Nikufungulie PR?" → open PR only on "fungua".
-  The owner merges quickly; anything pushed after a merge needs a NEW PR.
-- Run the full test suite before pushing; add tests for new behaviour in `apps/tests.py` (or app tests).
-- Staff views use `@staff_required` (management_views); 2FA middleware applies to staff in prod.
-- Static images: WebP, compressed; templates use `{% static %}`; avoid AI-generated images with fake text.
-- Never commit secrets, `.env`, certificates or client documents.
+## 🧭 Maamuzi muhimu
+- JamiiTek ni brand, jina la kisheria ni Jamii Digital Solutions; nyaraka rasmi zinaonyesha `{% contact "legal_line" %}` / `legal_short` (EN + `_sw`), kwa sababu usajili ni business name. KAMWE "JamiiTek Ltd".
+- Bei (TZS): template 180,000 + hosting 15,000/mwezi; website kamili kuanzia 350,000; mfumo kuanzia 500,000; app kuanzia 650,000; domain kutoka `TLD_PRICES` (.tz 22,000, .co.tz 25,000, .com 36,000), kwa sababu ndizo bei zilizothibitishwa na mmiliki.
+- Namba za simu, jina la kisheria na bei za domain zina chanzo KIMOJA (`apps/contact.py`, `TLD_PRICES`); usiandike moja kwa moja kwenye templates, kwa sababu zilitofautiana mahali tofauti.
+- Company profile ni brochure ya kurasa 12 "design D" (bluu #2E5BFF, machungwa #FF6B2C, navy #0B1530, Space Grotesk + DM Sans), jalada la bluu "style B", EN + SW; PDF zinatengenezwa mapema na kuwekwa git (`apps/static/profile/JamiiTek-Company-Profile[-SW].pdf`), kwa sababu xhtml2pdf haiwezi kuichora — ukibadilisha brochure, tengeneza PDF upya na commit.
+- Nyaraka za kampuni (cheti cha BRELA n.k.) zinahifadhiwa kwenye DB (`CompanyDocument`, staff tu), kwa sababu bucket ya Supabase ni ya umma; hazikai git.
+- Hero ya homepage ibaki ya asili (`hero-devices.webp` + kiputo cha JamiiBot), kwa sababu mmiliki alikataa redesign (PR #113 ilirudishwa na PR #114).
+- Kwenye simu, company profile inajipanga upya (si kupunguzwa ukubwa) na ina kitufe cha Download kinachoelea, kwa sababu maandishi yalikuwa madogo mno.
+- Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
 
-## 8. Current state
-Done (merged): company profile brochure EN/SW + PDFs + mobile layout + floating download button;
-sidebar Company Profile link; YouTube link + schema; BRELA legal identity on footer/invoices/contracts/
-receipts/proposals/privacy policy/schema; Company Documents in Manage; smaller team photos; domain prices
-on homepage from `TLD_PRICES`; hero redesign reverted.
-Known issues / inconsistencies:
-- Homepage hero slide text (DB, admin → Hero slides) may still say "from TZS 150,000" → should be 350,000.
-- `apps/templates/index.html`: JamiiBot "Starting from Tsh 5,000 /mo" vs hero "from TZS 15,000/month";
-  "Domains from Tsh 15,000 /yr" (cheapest is now 22,000); "Templates from Tsh 15,000 /mo" (template is
-  180,000 + 15,000/mo hosting). Confirm correct values with owner before changing.
-- `apps/chatbot/demo_seed.py` still says "Kuanzia TZS 150,000" (demo data).
-- Service prices on Services page come from DB `Service` rows — may be outdated.
-- YouTube phone verification failed (Tanzanian SMS); retry later — not a code issue.
+## 📐 Conventions
+- Naming: snake_case (Python), majina ya views/urls yanayoeleweka; CSS ya ukurasa iko ndani ya template yake.
+- Mtindo wa code: comments, docstrings na commit messages kwa Kiswahili; kila view ya staff ina `@staff_required`; tests mpya kwenye `apps/tests.py` (au tests za app husika); endesha tests zote kabla ya ku-push.
+- Lugha ya UI: Kiingereza, na toleo la Kiswahili (`?lang=sw`) pale lilipopo. Mmiliki anawasiliana kwa Kiswahili.
+- Git workflow: kazi kwenye branch `claude/youthful-cerf-1oynuh` (ianze upya kutoka `origin/main` baada ya kila merge) → onyesha screenshots kabla ya ku-push mabadiliko ya UI → uliza "Nikufungulie PR?" → fungua PR tu akisema "fungua". Mmiliki anamerge haraka; kitu kilichopushiwa baada ya merge kinahitaji PR mpya.
+- Epuka: picha za AI zenye maandishi bandia; bei/namba zilizoandikwa moja kwa moja; kuweka siri, `.env`, vyeti au nyaraka za wateja kwenye git; picha nzito (tumia WebP iliyobanwa).
 
-## 9. Next steps (priority order)
-1. Owner: upload BRELA certificate in Manage → Company Documents (prod).
-2. Fix remaining price inconsistencies above (after owner confirms JamiiBot/template prices).
-3. Add `JAMIITEK_TIN` on Render once TIN is issued; add business bank account (Jamii Digital Solutions)
-   to invoices next to M-Pesa.
-4. YouTube: content plan (2 videos/week), embed Shorts on site, 16:9 thumbnails for long videos.
-5. Meta ads: run video (4:5 feed, 9:16 reels) vs thumbnail image A/B; build a 15s cut / sector-specific ad
-   based on results. Ad assets were generated outside the repo (not committed).
-6. Consider registering "JamiiTek" as a trademark at BRELA.
+## ✅ Hali ilivyo sasa
+Imekamilika:
+- Company profile mpya EN/SW (web + PDF), mpangilio wa simu, kitufe cha Download kinachoelea, link kwenye sidebar
+- Jina la kisheria + BRELA kwenye footer, invoices, mikataba, risiti, proposals, privacy policy, company profile na schema
+- Manage → Company Documents (nyaraka salama kwenye DB)
+- Link ya YouTube kwenye footer + schema; bei za domain za homepage kutoka `TLD_PRICES`
+
+Inaendelea:
+- Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
+- Kuthibitisha channel ya YouTube kwa simu (SMS ya Tanzania ilishindwa)
+
+## 🐛 Bugs zinazojulikana
+- Hero slide (DB, admin → Hero slides): maelezo yanaweza bado kusema "from TZS 150,000" → yawe 350,000.
+- `apps/templates/index.html`: JamiiBot "from Tsh 5,000/mo" vs hero "TZS 15,000/month"; "Domains from Tsh 15,000/yr" (ya chini sasa ni 22,000); "Templates from Tsh 15,000/mo" (template ni 180,000 + 15,000/mwezi). Thibitisha na mmiliki kabla ya kubadilisha.
+- `apps/chatbot/demo_seed.py`: "Kuanzia TZS 150,000" (data ya demo).
+- Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
+
+## 🎯 Hatua zinazofuata (kwa kipaumbele)
+1. Rekebisha bei zisizolingana (bugs hapo juu) baada ya mmiliki kuthibitisha bei za JamiiBot na templates.
+2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
+3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
+4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
+5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
+
+Ilisasishwa mwisho: 2026-11-30
