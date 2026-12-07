@@ -1,0 +1,55 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ p.name }} · Credentials{% endblock %}
+{% block content %}
+{% include 'management/_vault_css.html' %}
+<a href="{% url 'vault_list' %}" class="cat" style="text-decoration:none;display:inline-block;margin-bottom:12px">← Credentials</a>
+<div class="card">
+  <div class="ph">
+    <div style="display:flex;gap:14px;align-items:center">
+      <div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(0,212,255,.1);color:var(--cyan);font-size:20px;flex:none">
+        <i class="fas {% if p.kind == 'app' %}fa-mobile-screen{% elif p.kind == 'system' %}fa-server{% else %}fa-globe{% endif %}"></i></div>
+      <div><div class="vt" style="font-size:21px">{{ p.name }}</div>
+        <div class="meta"><span>{{ p.get_kind_display }}</span>
+          {% if p.url %}<a href="{% if '://' not in p.url %}https://{% endif %}{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.url|cut:'https://'|cut:'http://' }} ↗</a>{% endif %}
+          {% if p.owner %}<span>Mteja: {{ p.owner }}</span>{% endif %}</div></div>
+    </div>
+    <div class="acts">
+      {% if unlocked %}<span class="lock"><i class="fas fa-lock-open"></i> <span data-left="{{ unlocked }}"></span></span>{% endif %}
+      <a class="jt-btn btn-cyan" style="font-size:12px" href="{% url 'vault_edit' p.pk %}"><i class="fas fa-pen"></i> Hariri / ongeza</a>
+    </div>
+  </div>
+  {% if p.notes %}<div class="note" style="margin:12px 0 0;white-space:pre-wrap">📝 {{ p.notes }}</div>{% endif %}
+</div>
+
+{% for e in entries %}
+<div class="cr" data-entry="{{ e.pk }}">
+  <div><div class="cat">{{ e.get_category_display }}</div>
+    <div class="plat">{{ e.platform }}{% if e.login_url %}<a href="{% if '://' not in e.login_url %}https://{% endif %}{{ e.login_url }}" target="_blank" rel="noopener noreferrer">{{ e.login_url|cut:'https://'|cut:'http://'|truncatechars:36 }} ↗</a>{% endif %}</div></div>
+  <div class="fld"><small>Email / Username</small>
+    <div class="val"><span class="sp">{{ e.username|default:'—' }}</span>
+      {% if e.username %}<button type="button" class="ib" title="Nakili" data-copy="{{ e.username }}" onclick="vaultCopyText(this, this.dataset.copy)"><i class="fas fa-copy"></i></button>{% endif %}</div></div>
+  <div class="fld"><small>Password <span class="tmr"></span></small>
+    <div class="val pw">{% if e.has_password %}<span class="sp">••••••••••••</span>
+      <button type="button" class="ib" title="Ona" onclick="vaultReveal({{ e.pk }}, 'view', this)"><i class="fas fa-eye"></i></button>
+      <button type="button" class="ib" title="Nakili" onclick="vaultReveal({{ e.pk }}, 'copy', this)"><i class="fas fa-copy"></i></button>
+      {% else %}<span class="sp" style="color:var(--text-3)">haijawekwa</span>{% endif %}</div></div>
+  <div class="acts"><a class="ib" title="Hariri" href="{% url 'vault_edit' p.pk %}#e{{ e.pk }}"><i class="fas fa-pen"></i></a></div>
+</div>
+{% if e.has_extra %}<div class="extra" id="extra-{{ e.pk }}" hidden></div>
+<div class="note" id="extra-hint-{{ e.pk }}">🔑 Ina maelezo ya ziada (yamefichwa) — bonyeza 👁 kuyaona.</div>{% endif %}
+{% empty %}
+<div class="empty"><i class="fas fa-key"></i>Hakuna sehemu bado. <a href="{% url 'vault_edit' p.pk %}" style="color:var(--cyan)">Ongeza</a></div>
+{% endfor %}
+
+<div class="card" style="margin-top:16px">
+  <div class="cat" style="margin-bottom:8px">Kumbukumbu (nani ameona nini)</div>
+  <div class="log">{% for l in logs %}{{ l.at|date:'d M H:i' }} · {{ l.user.get_full_name|default:l.user.username|default:'—' }} · {{ l.get_action_display }} · {{ l.label }}<br>{% empty %}Bado hakuna.{% endfor %}</div>
+</div>
+
+<form method="post" action="{% url 'vault_delete' p.pk %}" style="margin-top:14px;text-align:right"
+      onsubmit="return confirm('Kufuta {{ p.name|escapejs }} na sehemu zake zote? Hii haiwezi kurudishwa.')">
+  {% csrf_token %}<button class="jt-btn btn-ghost" style="font-size:12px;color:#f87171"><i class="fas fa-trash"></i> Futa mradi</button></form>
+
+{% include 'management/_vault_unlock_box.html' %}
+{% include 'management/_vault_js.html' %}
+{% endblock %}

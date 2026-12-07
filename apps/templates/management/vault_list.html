@@ -1,0 +1,47 @@
+{% extends 'management/base.html' %}
+{% block title %}Credentials{% endblock %}
+{% block content %}
+{% include 'management/_vault_css.html' %}
+<div class="vh">
+  <div><div class="vt">Credentials</div>
+    <div class="vs">Akaunti za wateja: hosting, database, domain, email na admin za websites/apps. Password zote zimesimbwa (encrypted) na kila anayeziona anaandikwa.</div></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    {% if unlocked %}
+      <span class="lock"><i class="fas fa-lock-open"></i> Wazi · <span data-left="{{ unlocked }}"></span>
+        <form method="post" action="{% url 'vault_lock' %}">{% csrf_token %}<button>funga</button></form></span>
+    {% else %}
+      <span class="lock off"><i class="fas fa-lock"></i> Imefungwa</span>
+    {% endif %}
+    <a class="jt-btn btn-cyan" style="font-size:13px" href="{% url 'vault_new' %}"><i class="fas fa-plus"></i> Mradi mpya</a>
+  </div>
+</div>
+
+<form class="tools" method="get">
+  <input name="q" value="{{ q }}" placeholder="Tafuta mradi, mteja, platform au email…">
+  <select name="kind" onchange="this.form.submit()">
+    <option value="">Aina zote</option>
+    {% for k, label in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+</form>
+
+{% if projects %}
+<div class="grid">
+  {% for p in projects %}
+  <a class="pc" href="{% url 'vault_detail' p.pk %}">
+    <div class="top">
+      <div class="ic {% if p.kind == 'app' %}app{% elif p.kind == 'system' %}sys{% endif %}">
+        <i class="fas {% if p.kind == 'app' %}fa-mobile-screen{% elif p.kind == 'system' %}fa-server{% else %}fa-globe{% endif %}"></i></div>
+      <div><b>{{ p.name }}</b>
+        <small>{{ p.get_kind_display }}{% if p.url %} · {{ p.url|cut:'https://'|cut:'http://'|truncatechars:34 }}{% endif %}{% if p.owner %} · {{ p.owner }}{% endif %}</small></div>
+    </div>
+    {% if p.platforms %}<div class="chips">{% for pl in p.platforms %}<span class="chip">{{ pl }}</span>{% endfor %}</div>{% endif %}
+    <div class="ft"><span>Sehemu {{ p.n }}</span><span>Imesasishwa {{ p.updated_at|date:'j M' }}</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><i class="fas fa-key"></i>
+  {% if q or kind %}Hakuna kilichopatikana.{% else %}Bado hujaweka mradi wowote. Bonyeza <b>Mradi mpya</b> uanze.{% endif %}</div>
+{% endif %}
+{% include 'management/_vault_js.html' %}
+{% endblock %}

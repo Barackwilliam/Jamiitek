@@ -2241,3 +2241,6 @@ from .renewal_models import RenewalNotice, PaymentProof  # noqa: E402,F401
 
 # ── Nyaraka rasmi za kampuni (apps/company_docs_views.py) ──
 from .company_docs_models import CompanyDocument  # noqa: E402,F401
+
+# ── Credentials vault (apps/vault_views.py) ──
+from .vault_models import VaultEntry, VaultLog, VaultProject  # noqa: E402,F401

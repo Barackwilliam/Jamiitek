@@ -1,0 +1,15 @@
+{# Kisanduku cha kuthibitisha (2FA au password). `standalone` = ukurasa kamili, si modal #}
+<div class="rea" id="vaultRea" {% if not standalone %}hidden{% endif %}{% if standalone %} style="position:static;background:none;padding:30px 0"{% endif %}>
+  <form class="bx" method="post" action="{% url 'vault_unlock' %}" id="vaultUnlockForm">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next|default:request.path }}">
+    {% if not standalone %}<button type="button" class="x" onclick="vaultClose()" aria-label="Funga">✕</button>{% endif %}
+    <span class="lock"><i class="fas fa-shield-halved"></i> Uthibitisho</span>
+    <h3>Thibitisha ni wewe</h3>
+    <p>Weka code ya 2FA kutoka app yako (au password yako ya Manage). Vault itakaa wazi kwa dakika 15 kwenye kifaa hiki.</p>
+    <div class="f"><label>Code ya 2FA au password</label>
+      <input name="code" type="password" autocomplete="one-time-code" required autofocus
+             style="letter-spacing:4px;font-family:var(--mono);font-size:17px;text-align:center"></div>
+    <div class="err" id="vaultErr">{% for m in messages %}{% if m.tags == 'error' %}{{ m }}{% endif %}{% endfor %}</div>
+    <button class="jt-btn btn-cyan" type="submit" style="width:100%;justify-content:center"><i class="fas fa-unlock"></i> Fungua kwa dakika 15</button>
+  </form>
+</div>
