@@ -11,6 +11,7 @@ from . import contract_views
 from . import proposal_views
 from . import docs_views
 from . import company_docs_views
+from . import vault_views
 from .views import select_website_type, dynamic_form, proposal_preview, generate_pdf
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
 from . import management_views
@@ -86,6 +87,14 @@ urlpatterns = [
     path('manage/company-documents/', company_docs_views.company_docs, name='company_docs'),
     path('manage/company-documents/<int:pk>/', company_docs_views.company_doc_file, name='company_doc_file'),
     path('manage/company-documents/<int:pk>/delete/', company_docs_views.company_doc_delete, name='company_doc_delete'),
+    path('manage/credentials/', vault_views.vault_list, name='vault_list'),
+    path('manage/credentials/new/', vault_views.vault_form, name='vault_new'),
+    path('manage/credentials/unlock/', vault_views.vault_unlock, name='vault_unlock'),
+    path('manage/credentials/lock/', vault_views.vault_lock, name='vault_lock'),
+    path('manage/credentials/<int:pk>/', vault_views.vault_detail, name='vault_detail'),
+    path('manage/credentials/<int:pk>/edit/', vault_views.vault_form, name='vault_edit'),
+    path('manage/credentials/<int:pk>/delete/', vault_views.vault_delete, name='vault_delete'),
+    path('manage/credentials/entry/<int:pk>/reveal/', vault_views.vault_reveal, name='vault_reveal'),
     path('manage/receipts/', receipt_views.receipt_list, name='receipt_list'),
     path('manage/receipts/new/', receipt_views.receipt_new, name='receipt_new'),
     path('manage/receipts/new/<int:website_pk>/', receipt_views.receipt_new, name='receipt_new_for_website'),

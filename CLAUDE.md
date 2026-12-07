@@ -77,7 +77,7 @@ python manage.py migrate && python manage.py runserver
 ```
 ```
 export DJANGO_SETTINGS_MODULE=jamiitek.test_settings DEBUG=true
-python manage.py collectstatic --noinput -v0 && python manage.py test   # ~415 tests
+python manage.py collectstatic --noinput -v0 && python manage.py test   # ~429 tests
 ```
 - `makemigrations` itumie `--settings=jamiitek.test_settings` (settings za kawaida zinahitaji SECRET_KEY).
 - PDF za company profile: `python manage.py build_profile_pdf [--lang en|sw|all] [--chromium <path>]` (inahitaji playwright).
@@ -103,6 +103,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Namba za simu, jina la kisheria na bei za domain zina chanzo KIMOJA (`apps/contact.py`, `TLD_PRICES`); usiandike moja kwa moja kwenye templates, kwa sababu zilitofautiana mahali tofauti.
 - Company profile ni brochure ya kurasa 12 "design D" (bluu #2E5BFF, machungwa #FF6B2C, navy #0B1530, Space Grotesk + DM Sans), jalada la bluu "style B", EN + SW; PDF zinatengenezwa mapema na kuwekwa git (`apps/static/profile/JamiiTek-Company-Profile[-SW].pdf`), kwa sababu xhtml2pdf haiwezi kuichora — ukibadilisha brochure, tengeneza PDF upya na commit.
 - Nyaraka za kampuni (cheti cha BRELA n.k.) zinahifadhiwa kwenye DB (`CompanyDocument`, staff tu), kwa sababu bucket ya Supabase ni ya umma; hazikai git.
+- Credentials za wateja (Manage → Clients & Sites → Credentials, `apps/vault_*.py`): superuser tu; password + "ziada" zimesimbwa kwa `FERNET_KEY`; kuona/kunakili/kuhariri kunahitaji code ya 2FA (au password) inayofungua dakika 15; password inaonekana sekunde 30; kila kitendo kwenye `VaultLog`; hakuna export/email. Kwa sababu ni siri za wateja — FERNET_KEY ikipotea hazisomeki.
 - Hero ya homepage ibaki ya asili (`hero-devices.webp` + kiputo cha JamiiBot), kwa sababu mmiliki alikataa redesign (PR #113 ilirudishwa na PR #114).
 - Kwenye simu, company profile inajipanga upya (si kupunguzwa ukubwa) na ina kitufe cha Download kinachoelea, kwa sababu maandishi yalikuwa madogo mno.
 - Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
@@ -121,6 +122,7 @@ Imekamilika:
 - Company profile mpya EN/SW (web + PDF), mpangilio wa simu, kitufe cha Download kinachoelea, link kwenye sidebar
 - Jina la kisheria + BRELA kwenye footer, invoices, mikataba, risiti, proposals, privacy policy, company profile na schema
 - Manage → Company Documents (nyaraka salama kwenye DB)
+- Manage → Credentials: vault ya logins za wateja (hosting, database, domain, email, admin) yenye 2FA + log
 - Bot za WhatsApp zinajirudisha zenyewe (bridge haiachi kujaribu + Django inaziwasha upya)
 - Link ya YouTube kwenye footer + schema; bei za domain na template kwenye homepage zinatoka vyanzo vyake (`TLD_PRICES`, `profile_brochure.py`)
 
@@ -133,11 +135,11 @@ Inaendelea:
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
-0. Baada ya merge: deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
+0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 1. Mmiliki: rekebisha Hero slides kwenye admin (bei za JamiiBot 5,000 na website 350,000).
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
 3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-11-30
+Ilisasishwa mwisho: 2026-12-07

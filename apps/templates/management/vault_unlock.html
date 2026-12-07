@@ -1,0 +1,7 @@
+{% extends 'management/base.html' %}
+{% block title %}Credentials · Thibitisha{% endblock %}
+{% block content %}
+{% include 'management/_vault_css.html' %}
+<a href="{% if p %}{% url 'vault_detail' p.pk %}{% else %}{% url 'vault_list' %}{% endif %}" class="cat" style="text-decoration:none">← Credentials</a>
+{% include 'management/_vault_unlock_box.html' with standalone=1 %}
+{% endblock %}
