@@ -1850,3 +1850,42 @@ class HomeProductPricesTest(TestCase):
         html = self.client.get('/').content.decode()
         self.assertIn('<small>Domains from</small><b>Tsh 22,000</b>', html)
         self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>+ 15,000/mo hosting</i>', html)
+
+
+class BotSelfHealTest(TestCase):
+    """Bot iliyokatika muda mrefu inawashwa upya yenyewe (si zile zinazohitaji QR)."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.core.cache import cache
+        from apps.chatbot.models import BotConfig, ChatbotClient
+        cache.clear()
+        user = User.objects.create_user('tembo', 'tembo@biashara.co.tz')
+        cl = ChatbotClient.objects.create(user=user, full_name='Tembo', business_name='Tembo Shop',
+                                          email='tembo@biashara.co.tz')
+        self.bot = BotConfig.objects.create(client=cl, bot_name='TemboBot', business_name='Tembo Shop',
+                                            description='Duka', status='active', is_active=True,
+                                            autostart=True, session_name='tembo')
+
+    def _run(self, status, down_minutes):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        type(self.bot).objects.filter(pk=self.bot.pk).update(
+            down_since=timezone.now() - timedelta(minutes=down_minutes) if down_minutes else None)
+        live = {'success': True, 'sessions': [{'session': 'tembo', 'status': status, 'last_error': 'close 408'}]}
+        with mock.patch('apps.chatbot.bridge.is_configured', return_value=True), \
+             mock.patch('apps.chatbot.bridge.list_sessions', return_value=live), \
+             mock.patch('apps.chatbot.bridge.restart_session', return_value={'success': True}) as restart, \
+             mock.patch('apps.notify.notify'):
+            call_command('check_bot_sessions', quiet=True)
+        return restart
+
+    def test_long_disconnect_is_restarted_once(self):
+        self.assertEqual(self._run('disconnected', 15).call_count, 1)
+        self.assertEqual(self._run('disconnected', 16).call_count, 0)    # si kila dakika 10
+
+    def test_short_disconnect_and_logged_out_are_left_alone(self):
+        self.assertEqual(self._run('disconnected', 3).call_count, 0)
+        self.assertEqual(self._run('logged_out', 60).call_count, 0)      # inahitaji QR, mtu aingilie
+        self.assertEqual(self._run('waiting_qr', 60).call_count, 0)

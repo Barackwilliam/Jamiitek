@@ -38,6 +38,14 @@ ZOMBIE_MINUTES = 30
 # inachukua sekunde; kutuma taarifa mara moja kungezalisha kelele.
 ALERT_AFTER_MINUTES = 10
 
+# KUJITIBU: session iliyokatika (si logged_out / waiting_qr — hizo zinahitaji
+# mtu ascan QR) kwa dakika hizi inaamriwa iwake upya kupitia bridge.
+# Kinga ya pili endapo bridge yenyewe itakwama (Des 2026 bot 11/11 zilibaki
+# chini baada ya bridge kukata tamaa). Mara moja kwa kila HEAL_EVERY kwa bot.
+HEAL_AFTER_MINUTES = 10
+HEAL_EVERY_MINUTES = 15
+HEALABLE = ('disconnected', 'starting', None)
+
 
 class Command(BaseCommand):
     help = "Vuta hali halisi ya sessions kutoka bridge, tuma taarifa zikishuka"
@@ -91,6 +99,8 @@ class Command(BaseCommand):
                 due = minutes >= ALERT_AFTER_MINUTES
                 fresh = not bot.alerted_at or bot.alerted_at < bot.down_since
 
+                self._maybe_heal(bot, s, minutes, quiet)
+
                 if (due and fresh) or opts['force_alert']:
                     down.append((bot, problem, minutes))
                     bot.alerted_at = now
@@ -126,6 +136,24 @@ class Command(BaseCommand):
                 self.stdout.write(f"  🔴 {bot.bot_name}: {problem} (dakika {mins})")
 
     # ──────────────────────────────────────────────────────────
+
+    def _maybe_heal(self, bot, s, minutes, quiet):
+        """Iamshe session iliyokatika muda mrefu. Inarudisha True ikiwa imejaribu."""
+        from django.core.cache import cache
+        from apps.chatbot import bridge
+
+        status = (s or {}).get('status')
+        zombie = status == 'connected'          # "maiti": imeunganishwa lakini kimya
+        if minutes < HEAL_AFTER_MINUTES or (status not in HEALABLE and not zombie):
+            return False
+        key = f'jamiitek:bot-heal:{bot.pk}'
+        if not cache.add(key, 1, HEAL_EVERY_MINUTES * 60):
+            return False                         # imeshajaribiwa hivi karibuni
+        res = bridge.restart_session(bot.session_name) if s else bridge.start_session(bot.session_name)
+        ok = bool((res or {}).get('success'))
+        if not quiet:
+            self.stdout.write(f"  🔧 {bot.bot_name}: {'imewashwa upya' if ok else 'kuwasha upya kumeshindwa'}")
+        return True
 
     def _diagnose(self, bot, s):
         """Inarudisha maelezo ya tatizo, au None ikiwa ni sawa."""
