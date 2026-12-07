@@ -45,7 +45,12 @@ const log = (session, ...args) => console.log(`[${session}]`, ...args);
 
 const RECONNECT_BASE_MS = 3000;
 const RECONNECT_MAX_MS  = 5 * 60 * 1000;   // dakika 5
+// Baada ya majaribio haya ya haraka, session HAIKATI TAMAA: inaendelea
+// kujaribu kila SLOW_RETRY_MS milele. Awali ilisimama kabisa baada ya 20,
+// kwa hiyo WhatsApp/mtandao ukikatika ~saa 1, bot ZOTE zilibaki chini
+// hadi mtu arestart bridge kwa mkono (Des 2026: 11/11 chini).
 const MAX_ATTEMPTS      = 20;
+const SLOW_RETRY_MS     = 5 * 60 * 1000;   // dakika 5
 
 // Ukubwa wa juu wa sauti tunayopakua. Voice note ya dakika moja ni
 // ~100KB; dakika tano ni ~500KB. 5MB inatosha kwa ujumbe wowote wa
@@ -267,17 +272,21 @@ class Session {
         if (this._reconnectTimer) return;
 
         this.attempts += 1;
-        if (this.attempts > MAX_ATTEMPTS) {
-            log(this.name, `imejaribu mara ${MAX_ATTEMPTS} — imesimama. Anzisha kwa mkono.`);
+        const slow = this.attempts > MAX_ATTEMPTS;
+        if (slow) {
             this.status = 'disconnected';
-            this.lastError = `imekata baada ya majaribio ${MAX_ATTEMPTS}`;
-            return;
+            // lastError ya kweli (mfano "close 405") inabaki; tunaongeza maelezo mara moja
+            if (!/kila dakika 5/.test(this.lastError || '')) {
+                this.lastError = `${this.lastError || 'imekatika'} · inajaribu kila dakika 5`;
+            }
         }
 
-        // Backoff: 3s, 6s, 12s, 24s ... hadi dakika 5
+        // Backoff: 3s, 6s, 12s, 24s ... hadi dakika 5; kisha kila dakika 5 milele
         const delay = immediate
             ? 2000
-            : Math.min(RECONNECT_BASE_MS * 2 ** (this.attempts - 1), RECONNECT_MAX_MS);
+            : slow
+                ? SLOW_RETRY_MS
+                : Math.min(RECONNECT_BASE_MS * 2 ** (this.attempts - 1), RECONNECT_MAX_MS);
 
         log(this.name, `inaunganisha upya baada ya ${Math.round(delay / 1000)}s (jaribio ${this.attempts})`);
 

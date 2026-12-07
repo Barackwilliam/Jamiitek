@@ -106,6 +106,8 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Hero ya homepage ibaki ya asili (`hero-devices.webp` + kiputo cha JamiiBot), kwa sababu mmiliki alikataa redesign (PR #113 ilirudishwa na PR #114).
 - Kwenye simu, company profile inajipanga upya (si kupunguzwa ukubwa) na ina kitufe cha Download kinachoelea, kwa sababu maandishi yalikuwa madogo mno.
 - Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
+- Bot za WhatsApp hazikati tamaa: bridge (`bridge/sessionManager.js`) inajaribu haraka mara 20 kisha kila dakika 5 milele, na `check_bot_sessions` (kila dakika 10) inawasha upya session iliyokatika >10 min (si logged_out/waiting_qr), kwa sababu Des 2026 bot 11/11 zilibaki chini baada ya bridge kusimama.
+- Bridge (`bridge/`) ni service tofauti Render (`jamiitek-bridge`, haimo `render.yaml`): ukibadilisha code yake, deploy service hiyo pia.
 
 ## 📐 Conventions
 - Naming: snake_case (Python), majina ya views/urls yanayoeleweka; CSS ya ukurasa iko ndani ya template yake.
@@ -119,6 +121,7 @@ Imekamilika:
 - Company profile mpya EN/SW (web + PDF), mpangilio wa simu, kitufe cha Download kinachoelea, link kwenye sidebar
 - Jina la kisheria + BRELA kwenye footer, invoices, mikataba, risiti, proposals, privacy policy, company profile na schema
 - Manage → Company Documents (nyaraka salama kwenye DB)
+- Bot za WhatsApp zinajirudisha zenyewe (bridge haiachi kujaribu + Django inaziwasha upya)
 - Link ya YouTube kwenye footer + schema; bei za domain na template kwenye homepage zinatoka vyanzo vyake (`TLD_PRICES`, `profile_brochure.py`)
 
 Inaendelea:
@@ -130,6 +133,7 @@ Inaendelea:
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
+0. Baada ya merge: deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 1. Mmiliki: rekebisha Hero slides kwenye admin (bei za JamiiBot 5,000 na website 350,000).
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
 3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
