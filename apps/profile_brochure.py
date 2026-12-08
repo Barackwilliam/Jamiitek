@@ -28,13 +28,15 @@ DEFAULT_TEAM = [
 ]
 
 TEMPLATE_HOSTING_PER_MONTH = 15000
+# Bei ya kuanzia ya website kamili (custom) — chanzo KIMOJA cha "websites from …"
+WEBSITE_FROM = 450000
 
 DEFAULT_PACKAGES = [
     {'name': 'Template website', 'headline': 'Ready design, live fast', 'price': 180000,
      'note': f'one-time + hosting TZS {TEMPLATE_HOSTING_PER_MONTH:,}/mo',
      'features': ['Professional ready-made design', 'Your name, photos and prices',
                   'Upgrade to custom any time']},
-    {'name': 'Custom website', 'headline': 'Designed for your brand', 'price': 350000,
+    {'name': 'Custom website', 'headline': 'Designed for your brand', 'price': WEBSITE_FROM,
      'note': 'one-time payment', 'badge': 'Most chosen',
      'features': ['Unique design, mobile-first', 'English & Kiswahili, SEO-ready',
                   'Dashboard to update content']},

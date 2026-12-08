@@ -9,6 +9,7 @@ SITE_URL = "https://www.jamiitek.com"
 SITE_NAME = "JamiiTek"
 SITE_LOGO = "https://www.jamiitek.com/static/images/logo.png"
 from apps.contact import contact as _contact
+from apps.profile_brochure import WEBSITE_FROM
 PHONE = _contact()["phone"]          # apps/contact.py — namba moja kila mahali
 EMAIL = "info@jamiitek.com"
 ADDRESS = "Dar es Salaam, Tanzania"
@@ -111,7 +112,7 @@ def local_business_schema():
         "url": SITE_URL,
         "telephone": PHONE,
         "email": EMAIL,
-        "priceRange": "TZS 150,000 - TZS 5,000,000",
+        "priceRange": f"TZS {WEBSITE_FROM:,} - TZS 5,000,000",
         "currenciesAccepted": "TZS",
         "paymentAccepted": "NMB Bank, M-Pesa, Airtel Money, Tigo Pesa",
         "address": {

@@ -25,8 +25,8 @@ from django.core.mail import send_mail
 
 #     faqs = [
 #         ("Je, JamiiTek ni nini?", "JamiiTek ni kampuni ya teknolojia Tanzania inayotengeneza websites, apps, na AI WhatsApp bots kwa biashara."),
-#         ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 15,000/month."),
-#         ("How much does a website cost in Tanzania?", "JamiiTek builds websites starting from TZS 150,000. Price depends on complexity, features, and design requirements."),
+#         ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 5,000/month."),
+#         ("How much does a website cost in Tanzania?", f"JamiiTek builds websites starting from TZS {WEBSITE_FROM:,}. Price depends on complexity, features, and design requirements."),
 #         ("Je, JamiiBot inafanya kazi vipi?", "JamiiBot inajibu maswali ya wateja kupitia WhatsApp kiotomatiki, saa 24 kwa lugha ya Kiswahili na Kiingereza."),
 #         ("Do you offer web hosting in Tanzania?", "Yes, JamiiTek offers reliable web hosting with 99.9% uptime, SSL certificates, and daily backups."),
 #         ("How long does website development take?", "Most websites are delivered within 2-6 weeks depending on scope and content availability."),
@@ -68,6 +68,7 @@ from django.shortcuts import render
 
 from .models import Team, BlogPost, Service
 from .site_content import HeroSlide, PortfolioItem, Testimonial
+from .profile_brochure import WEBSITE_FROM
 
 
 def home(request):
@@ -78,8 +79,8 @@ def home(request):
 
     faqs = [
         ("Je, JamiiTek ni nini?", "JamiiTek ni kampuni ya teknolojia Tanzania inayotengeneza websites, apps, na AI WhatsApp bots kwa biashara."),
-        ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 15,000/month."),
-        ("How much does a website cost in Tanzania?", "JamiiTek builds websites starting from TZS 150,000. Price depends on complexity, features, and design requirements."),
+        ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 5,000/month."),
+        ("How much does a website cost in Tanzania?", f"JamiiTek builds websites starting from TZS {WEBSITE_FROM:,}. Price depends on complexity, features, and design requirements."),
         ("Je, JamiiBot inafanya kazi vipi?", "JamiiBot inajibu maswali ya wateja kupitia WhatsApp kiotomatiki, saa 24 kwa lugha ya Kiswahili na Kiingereza."),
         ("Do you offer web hosting in Tanzania?", "Yes, JamiiTek offers reliable web hosting with 99.9% uptime, SSL certificates, and daily backups."),
         ("How long does website development take?", "Most websites are delivered within 2-6 weeks depending on scope and content availability."),
@@ -157,7 +158,7 @@ def service(request):
     # Build FAQ from DB questions
     faqs_data = [(q.question, q.answer) for q in questions] if questions else [
         ("What web services does JamiiTek offer?", "JamiiTek offers website development, mobile app development, AI WhatsApp bots, web hosting, domain registration, UI/UX design, and system integration."),
-        ("How much does website development cost in Tanzania?", "Websites start from TZS 150,000 for basic sites up to TZS 5,000,000+ for complex web applications."),
+        ("How much does website development cost in Tanzania?", f"Websites start from TZS {WEBSITE_FROM:,} for basic sites up to TZS 5,000,000+ for complex web applications."),
         ("Je, mnatengeneza website Tanzania?", "Ndiyo, JamiiTek inatengeneza websites za hali ya juu Tanzania kwa bei nafuu."),
         ("Do you build mobile apps?", "Yes, we develop Android and iOS apps using modern frameworks."),
     ]

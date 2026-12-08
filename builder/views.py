@@ -320,7 +320,8 @@ def create_site(request):
 
 def get_started(request):
     """Public chooser: order a website, buy one, or build it yourself."""
-    return render(request, 'builder/get_started.html')
+    from apps.profile_brochure import WEBSITE_FROM
+    return render(request, 'builder/get_started.html', {'website_from': f'{WEBSITE_FROM:,}'})
 
 
 

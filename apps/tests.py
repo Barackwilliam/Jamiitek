@@ -1687,7 +1687,7 @@ class CompanyProfileBrochureTest(TestCase):
     def test_brochure_shows_team_prices_and_qr(self):
         html = self.client.get('/company-profile/').content.decode()
         for text in ('William Eliya Chipindi', 'Debora Osward', 'Beatha Matembo', 'Grace William',
-                     '180,000', '350,000', '500,000', '650,000', '+255 750 910 158',
+                     '180,000', '450,000', '500,000', '650,000', '+255 750 910 158',
                      'data:image/png;base64,', '/static/profile/team1.', 'class="fab"', '/company-profile/pdf/'):
             self.assertIn(text, html, text)
         # Domain kutoka TLD_PRICES
@@ -1710,7 +1710,7 @@ class CompanyProfileBrochureTest(TestCase):
         self.assertTemplateUsed(r, 'docs/brochure_pages_sw.html')
         html = r.content.decode()
         for text in ('Wasifu wa', 'Huduma zetu', 'Kutana na', 'Website kamili', 'Mbunifu',
-                     'Pakua PDF', '?lang=en', '/company-profile/pdf/?lang=sw', '350,000'):
+                     'Pakua PDF', '?lang=en', '/company-profile/pdf/?lang=sw', '450,000'):
             self.assertIn(text, html, text)
         self.assertNotIn('Service Offering', html)
 
@@ -1889,3 +1889,21 @@ class BotSelfHealTest(TestCase):
         self.assertEqual(self._run('disconnected', 3).call_count, 0)
         self.assertEqual(self._run('logged_out', 60).call_count, 0)      # inahitaji QR, mtu aingilie
         self.assertEqual(self._run('waiting_qr', 60).call_count, 0)
+
+
+class WebsiteFromPriceTest(TestCase):
+    """Bei ya kuanzia ya website (450,000) inatoka WEBSITE_FROM kila mahali."""
+
+    def test_migration_inabadilisha_maandishi_ya_db(self):
+        import importlib
+        mig = importlib.import_module('apps.migrations.0072_website_from_450k')
+        self.assertEqual(mig._fix('Modern websites. From TZS 150,000.'), 'Modern websites. From TZS 450,000.')
+        self.assertEqual(mig._fix('Live in 10 minutes, from TZS 15,000/month.'), 'Live in 10 minutes, from TZS 5,000/month.')
+        self.assertEqual(mig._fix('Tsh 35,000 keki'), 'Tsh 35,000 keki')
+
+    def test_get_started_na_schema(self):
+        from apps.profile_brochure import WEBSITE_FROM
+        from apps.seo import schema
+        self.assertEqual(WEBSITE_FROM, 450000)
+        self.assertEqual(schema.local_business_schema()['priceRange'], 'TZS 450,000 - TZS 5,000,000')
+        self.assertContains(self.client.get('/get-started/'), 'From Tsh 450,000')
