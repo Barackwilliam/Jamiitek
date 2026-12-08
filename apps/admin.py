@@ -979,7 +979,7 @@ class CompanyProfileAdmin(admin.ModelAdmin):
                            'Leave a list empty ( [] ) to use the defaults. '
                            'Team: [{"name": "...", "role": "...", "skill": "...", '
                            '"photo": "https://... or profile/team1.jpg", "position": "50% 20%"}]. '
-                           'Packages: [{"name": "...", "headline": "...", "price": 350000, '
+                           'Packages: [{"name": "...", "headline": "...", "price": 450000, '
                            '"note": "one-time payment", "features": ["...", "..."], '
                            '"badge": "Most chosen", "dark": false}].',
         }),

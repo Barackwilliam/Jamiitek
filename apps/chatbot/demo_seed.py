@@ -20,6 +20,7 @@ from .models import (
 
 
 from apps.contact import contact as _contact
+from apps.profile_brochure import WEBSITE_FROM
 JAMIITEK_WHATSAPP = _contact()['phone_display']   # namba ya timu — inapokea handoff na "piga hapa"
 
 BUSINESS = {
@@ -66,7 +67,7 @@ SERVICES = [
      'Kuanzia TZS 5,000/mwezi', 'jamiibot, chatbot, bot, whatsapp, ai, msaidizi'),
     ('Website Development',
      'Tovuti za kisasa, za haraka na zinazovutia — za biashara, kampuni au binafsi.',
-     'Kuanzia TZS 350,000', 'website, tovuti, web, site'),
+     f'Kuanzia TZS {WEBSITE_FROM:,}', 'website, tovuti, web, site'),
     ('Mobile App Development',
      'Apps za Android na iOS kwa biashara yako — kutoka wazo hadi Play Store.',
      'Kuanzia TZS 650,000', 'app, mobile, android, ios, application, programu'),

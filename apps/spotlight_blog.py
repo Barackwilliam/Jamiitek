@@ -35,6 +35,8 @@ from difflib import SequenceMatcher
 
 from django.utils import timezone
 
+from .profile_brochure import WEBSITE_FROM
+
 logger = logging.getLogger(__name__)
 
 # Jumatatu=0, Jumatano=2, Jumamosi=5 (datetime.weekday())
@@ -91,7 +93,7 @@ CORE_FACTS = {
         'Answer a short questionnaire to get an instant proposal with pricing',
         'Fixed price and timeline agreed before work starts; the client reviews progress as it is built',
         'After launch JamiiTek keeps the site secure, backed up and supported on WhatsApp',
-        'Websites from TSh 150,000 depending on scope; most delivered in 2-6 weeks',
+        f'Websites from TSh {WEBSITE_FROM:,} depending on scope; most delivered in 2-6 weeks',
     ]),
     'payments': ('Mobile money and local payments', [
         'JamiiTek accepts M-Pesa, Tigo Pesa, Airtel Money, CRDB and NMB',

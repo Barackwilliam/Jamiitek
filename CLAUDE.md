@@ -77,7 +77,7 @@ python manage.py migrate && python manage.py runserver
 ```
 ```
 export DJANGO_SETTINGS_MODULE=jamiitek.test_settings DEBUG=true
-python manage.py collectstatic --noinput -v0 && python manage.py test   # ~429 tests
+python manage.py collectstatic --noinput -v0 && python manage.py test   # ~431 tests
 ```
 - `makemigrations` itumie `--settings=jamiitek.test_settings` (settings za kawaida zinahitaji SECRET_KEY).
 - PDF za company profile: `python manage.py build_profile_pdf [--lang en|sw|all] [--chromium <path>]` (inahitaji playwright).
@@ -98,7 +98,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 
 ## 🧭 Maamuzi muhimu
 - JamiiTek ni brand, jina la kisheria ni Jamii Digital Solutions; nyaraka rasmi zinaonyesha `{% contact "legal_line" %}` / `legal_short` (EN + `_sw`), kwa sababu usajili ni business name. KAMWE "JamiiTek Ltd".
-- Bei (TZS): template 180,000 + hosting 15,000/mwezi; website kamili kuanzia 350,000; mfumo kuanzia 500,000; app kuanzia 650,000; domain kutoka `TLD_PRICES` (.tz 22,000, .co.tz 25,000, .com 36,000), kwa sababu ndizo bei zilizothibitishwa na mmiliki.
+- Bei (TZS): template 180,000 + hosting 15,000/mwezi; website kamili kuanzia 450,000 (`WEBSITE_FROM` kwenye `apps/profile_brochure.py`, chanzo KIMOJA); mfumo kuanzia 500,000; app kuanzia 650,000; domain kutoka `TLD_PRICES` (.tz 22,000, .co.tz 25,000, .com 36,000), kwa sababu ndizo bei zilizothibitishwa na mmiliki.
 - Bei za JamiiBot (kwa mwezi): Starter 5,000, Business 10,000, Enterprise 15,000 (majaribio ya bure siku 7), kwa sababu zimethibitishwa na mmiliki; "from" yoyote ya JamiiBot iwe 5,000.
 - Namba za simu, jina la kisheria na bei za domain zina chanzo KIMOJA (`apps/contact.py`, `TLD_PRICES`); usiandike moja kwa moja kwenye templates, kwa sababu zilitofautiana mahali tofauti.
 - Company profile ni brochure ya kurasa 12 "design D" (bluu #2E5BFF, machungwa #FF6B2C, navy #0B1530, Space Grotesk + DM Sans), jalada la bluu "style B", EN + SW; PDF zinatengenezwa mapema na kuwekwa git (`apps/static/profile/JamiiTek-Company-Profile[-SW].pdf`), kwa sababu xhtml2pdf haiwezi kuichora — ukibadilisha brochure, tengeneza PDF upya na commit.
@@ -131,15 +131,15 @@ Inaendelea:
 - Kuthibitisha channel ya YouTube kwa simu (SMS ya Tanzania ilishindwa)
 
 ## 🐛 Bugs zinazojulikana
-- Hero slides (DB, admin → Hero slides, si code): maelezo ya JamiiBot yanasema "from TZS 15,000/month" → yawe 5,000; ya website yanaweza kusema "from TZS 150,000" → yawe 350,000. Mmiliki anayabadilisha kwenye admin.
+- Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
 0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
-1. Mmiliki: rekebisha Hero slides kwenye admin (bei za JamiiBot 5,000 na website 350,000).
+1. Baada ya deploy: angalia homepage ina "From TZS 450,000" (kadi ya Website Development) na hero ya JamiiBot ina 5,000.
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
 3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-07
+Ilisasishwa mwisho: 2026-12-08
