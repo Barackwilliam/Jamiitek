@@ -301,6 +301,41 @@ Contact form message from JamiiTek website
 
 
 
+NEWSLETTER_PER_IP_HOUR = 3      # maombi kwa IP moja kwa saa
+NEWSLETTER_GLOBAL_HOUR = 20     # wapya wote kwa saa (kinga ya bot zenye IP nyingi)
+NEWSLETTER_MIN_FILL_MS = 2000   # binadamu hachukui chini ya sekunde 2 kujaza
+
+
+def _newsletter_spam(request, ajax):
+    """True kama ombi la newsletter linaonekana la bot."""
+    from django.core.cache import cache
+    from .turnstile import get_client_ip
+
+    # Fomu halisi inatumwa na JS ya footer (jt-site.js) yenye header na muda wa kujaza
+    if not ajax:
+        return True
+    try:
+        filled_ms = int(request.POST.get('nt') or 0)
+    except ValueError:
+        filled_ms = 0
+    if filled_ms < NEWSLETTER_MIN_FILL_MS:
+        return True
+
+    ip_key = f'jamiitek:news-ip:{get_client_ip(request)}'
+    n = cache.get(ip_key, 0) + 1
+    cache.set(ip_key, n, 3600)
+    if n > NEWSLETTER_PER_IP_HOUR:
+        return True
+
+    glob_key = 'jamiitek:news-global'
+    g = cache.get(glob_key, 0) + 1
+    cache.set(glob_key, g, 3600)
+    if g > NEWSLETTER_GLOBAL_HOUR:
+        logger.warning('Newsletter: kikomo cha saa kimefikiwa (%s) — maombi yanatupwa', g)
+        return True
+    return False
+
+
 def newsletter_subscribe(request):
     """Fomu ya newsletter kwenye footer (Home, Services, About, Contact).
 
@@ -342,6 +377,12 @@ def newsletter_subscribe(request):
         validate_email(email)
     except ValidationError:
         return reply('invalid', 'Please enter a valid email address.', 400)
+
+    # Des 2026 bot ilijaza fomu hii kwa mamia ya email (na kila moja ikapata
+    # barua — "email bombing"). Ombi lisilopita vizuizi hivi linajibiwa "ok"
+    # bila kuhifadhiwa wala kutuma barua, ili bot isijue imezuiwa.
+    if _newsletter_spam(request, ajax):
+        return reply('ok', "You're subscribed. Asante!")
 
     # Aliyejiandikisha anahifadhiwa (Admin -> Newsletter subscribers) na anapata barua yeye mwenyewe.
     # Awali barua pekee iliyotumwa ilikuwa "New newsletter subscriber" kwenda kwa mmiliki.

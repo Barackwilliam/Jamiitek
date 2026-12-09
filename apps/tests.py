@@ -364,16 +364,25 @@ class NewsletterTest(TestCase):
     "Please fill in all fields". Sasa ina njia yake."""
     url = '/newsletter/subscribe/'
 
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def post(self, email, **extra):
+        data = {'email': email, 'nt': '3500'}
+        data.update(extra.pop('data', {}))
+        return self.client.post(self.url, data, HTTP_X_REQUESTED_WITH='XMLHttpRequest', **extra)
+
     def test_subscriber_is_saved_and_gets_the_welcome_email_not_the_owner(self):
         from .models import NewsletterSubscriber
-        r = self.client.post(self.url, {'email': 'Neema@Biashara.co.tz'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        r = self.post('Neema@Biashara.co.tz')
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.json()['ok'])
         self.assertTrue(NewsletterSubscriber.objects.filter(email='neema@biashara.co.tz').exists())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['neema@biashara.co.tz'])         # kwa aliyejiandikisha, si info@
         self.assertIn('subscribed', mail.outbox[0].subject)
-        self.client.post(self.url, {'email': 'neema@biashara.co.tz'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.post('neema@biashara.co.tz')
         self.assertEqual(len(mail.outbox), 1)                                  # mara ya pili: hakuna barua nyingine
         self.assertEqual(NewsletterSubscriber.objects.count(), 1)
 
@@ -384,7 +393,7 @@ class NewsletterTest(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
     def test_without_js_redirects_back_with_status(self):
-        r = self.client.post(self.url, {'email': 'juma@example.com'}, HTTP_REFERER='http://testserver/About/?x=1')
+        r = self.client.post(self.url, {'email': 'juma@example.com', 'nt': '3000'}, HTTP_REFERER='http://testserver/About/?x=1')
         self.assertRedirects(r, '/About/?subscribed=ok#site-footer', fetch_redirect_response=False)
 
     def test_foreign_referer_is_not_followed(self):
@@ -398,6 +407,33 @@ class NewsletterTest(TestCase):
 
     def test_get_redirects_home(self):
         self.assertRedirects(self.client.get(self.url), '/', fetch_redirect_response=False)
+
+    # ── Kinga ya bot (Des 2026: bot ilijaza mamia ya email) ──
+    def _saved(self):
+        from .models import NewsletterSubscriber
+        return NewsletterSubscriber.objects.count()
+
+    def test_bila_js_haihifadhi(self):
+        r = self.client.post(self.url, {'email': 'bot1@example.com', 'nt': '5000'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self._saved(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_haraka_mno_au_bila_muda_haihifadhi(self):
+        self.assertTrue(self.post('bot2@example.com', data={'nt': '300'}).json()['ok'])
+        self.client.post(self.url, {'email': 'bot3@example.com'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(self._saved(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_ip_moja_inazuiwa_baada_ya_3(self):
+        for i in range(5):
+            self.assertTrue(self.post(f'mtu{i}@example.com').json()['ok'])
+        self.assertEqual(self._saved(), 3)
+
+    def test_kikomo_cha_jumla_kwa_saa(self):
+        for i in range(25):
+            self.post(f'p{i}@example.com', REMOTE_ADDR=f'10.0.0.{i}')
+        self.assertEqual(self._saved(), 20)
 
 
 class SpotlightTest(TestCase):
