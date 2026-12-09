@@ -1105,7 +1105,8 @@ from .models import NewsletterSubscriber  # noqa: E402
 @admin.register(NewsletterSubscriber)
 class NewsletterSubscriberAdmin(admin.ModelAdmin):
     list_display = ('email', 'source', 'is_active', 'created_at')
-    list_filter = ('is_active',)
+    list_filter = ('is_active', 'created_at', 'source')
+    date_hierarchy = 'created_at'
     search_fields = ('email',)
 
 
