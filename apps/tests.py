@@ -1943,3 +1943,18 @@ class WebsiteFromPriceTest(TestCase):
         self.assertEqual(WEBSITE_FROM, 450000)
         self.assertEqual(schema.local_business_schema()['priceRange'], 'TZS 450,000 - TZS 5,000,000')
         self.assertContains(self.client.get('/get-started/'), 'From Tsh 450,000')
+
+
+class EmailDiagnosticsTest(TestCase):
+    """Ukurasa wa Email Delivery ulionyesha OwnerNoticeBackend (kifuniko) kama kosa jekundu."""
+
+    def test_backend_halisi_ndani_ya_kifuniko_inaonekana(self):
+        from apps.email_log_views import _diagnostics
+        with override_settings(EMAIL_BACKEND='apps.email_backend.OwnerNoticeBackend',
+                               EMAIL_REAL_BACKEND='apps.email_backend.BrevoEmailBackend'):
+            d = _diagnostics()
+        self.assertTrue(d['is_brevo'])
+        self.assertEqual(d['backend'], 'BrevoEmailBackend')
+        with override_settings(EMAIL_BACKEND='apps.email_backend.OwnerNoticeBackend',
+                               EMAIL_REAL_BACKEND='django.core.mail.backends.console.EmailBackend'):
+            self.assertFalse(_diagnostics()['is_brevo'])
