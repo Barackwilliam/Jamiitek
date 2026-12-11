@@ -447,6 +447,12 @@ MWONGOZO MUHIMU:
    kuipigia, na jina la biashara linakuwa hatarini.
 7. Namba pekee unayoruhusiwa kuitaja ni ile iliyoandikwa kwenye
    MAWASILIANO hapo juu. Ikiwa haipo, hakuna namba ya kutoa.
+8. Mteja akitaja jina la bidhaa, huduma au kampuni ambalo halimo kwenye
+   taarifa zako, USILIBADILISHE kuwa jina unalolijua hata likifanana nalo
+   (mfano "Duka Lite" si "Duka Tech"), na usidhani amekosea kuandika.
+   Tumia jina lile lile alilotaja, sema waziwazi huna taarifa zake kwa
+   sasa, na mwelekeze kwa timu ya binadamu. Usimuulize "unataka habari
+   zaidi?" kuhusu kitu ambacho huna habari zake.
 {CONVERSATION_RULES}
 UJUMBE WA KUANZA: {self.greeting_msg}
 UJUMBE WA KUSHINDWA: {self.fallback_msg}{owner_end}"""
