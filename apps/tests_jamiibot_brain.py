@@ -210,3 +210,23 @@ class HandoffWordsTests(SimpleTestCase):
         self.assertTrue(detect("I want a real person")[0])
         self.assertTrue(detect("Can I talk to an agent?")[0])
         self.assertTrue(detect("Nipigie simu tafadhali")[0])
+
+
+class JinaUsilolijuaTests(_BotMixin, TestCase):
+    """Mteja aliuliza "JamiiLite" (ya WiFi), bot ikajibu kuhusu "JamiiTek".
+    Sheria ya 8 inakataza kubadilisha jina usilolijua kuwa jina linalofanana."""
+
+    def setUp(self):
+        self.make_bot()
+
+    def test_sheria_ya_jina_iko_kwenye_prompt(self):
+        prompt = self.bot.build_system_prompt('Unaijua Jamiilite?')
+        self.assertIn('USILIBADILISHE kuwa jina unalolijua', prompt)
+        self.assertIn('Tumia jina lile lile alilotaja', prompt)
+
+    def test_demo_ya_jamiitek_inaijua_jamiilite(self):
+        from apps.chatbot.demo_seed import seed_demo_bot
+        seed_demo_bot(self.bot)
+        prompt = self.bot.build_system_prompt('JamiiLite ile ya wifi')
+        self.assertIn('JamiiLite 5G', prompt)
+        self.assertIn('MikroTik', prompt)

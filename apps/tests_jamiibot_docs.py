@@ -231,3 +231,76 @@ class PortalTests(_BotMixin, TestCase):
         r = self.client.post(f'/chatbot/knowledge/source/{doc.id}/', {'action': 'delete'})
         self.assertEqual(r.status_code, 404)
         self.assertTrue(BotDocument.objects.filter(id=doc.id).exists())
+
+
+# ── Mmiliki anaona kilichosomwa (Dec 12) ─────────────────────────
+
+APP_PAGE = b"""<html><head><title>JamiiLite 5G</title>
+<meta name="description" content="JamiiLite 5G ni mfumo wa kuuza WiFi hotspot kwa wenye router za MikroTik.">
+</head><body><div id="root"></div>
+<a href="/login/">Ingia</a><a href="/jisajili/">Jisajili</a><a href="/bei/">Bei</a></body></html>"""
+BEI = b"<html><head><title>Bei</title></head><body><p>Kifurushi cha saa moja ni TZS 500.</p></body></html>"
+
+
+class WhatWasReadTests(_BotMixin, TestCase):
+    def setUp(self):
+        self.make_bot()
+        self.client.force_login(self.bot.client.user)
+
+    def _read(self, pages):
+        with mock.patch('apps.chatbot.documents.socket.getaddrinfo', return_value=_addr('93.184.216.34')), \
+             mock.patch('apps.chatbot.documents.requests.get', side_effect=lambda u, **k: pages[u]) as get:
+            r = self.client.post('/chatbot/knowledge/', {'action': 'add_url', 'url': 'https://wifi.example/'},
+                                 follow=True)
+        return r, [c.args[0] for c in get.call_args_list]
+
+    def test_meta_text_is_kept_and_login_pages_are_skipped(self):
+        from apps.chatbot.models import BotDocument
+        r, opened = self._read({'https://wifi.example/': _resp(body=APP_PAGE),
+                                'https://wifi.example/bei/': _resp(body=BEI)})
+        doc = BotDocument.objects.get(bot=self.bot)
+        self.assertIn('mfumo wa kuuza WiFi hotspot', doc.content)
+        self.assertIn('TZS 500', doc.content)
+        self.assertNotIn('https://wifi.example/login/', opened)
+        self.assertNotIn('https://wifi.example/jisajili/', opened)
+        # Mmiliki anaona kurasa zilizosomwa, idadi ya herufi na onyo la maandishi machache
+        self.assertEqual([p for p, _n in documents.pages_of(doc)],
+                         ['https://wifi.example/', 'https://wifi.example/bei/'])
+        self.assertContains(r, '2 pages')
+        self.assertContains(r, 'Only ')
+        self.assertContains(r, 'See what Bora read')
+        self.assertContains(r, 'https://wifi.example/bei/')
+
+    def test_old_document_without_marks_shows_its_source(self):
+        from apps.chatbot.models import BotDocument
+        doc = BotDocument.objects.create(bot=self.bot, kind='url', title='T',
+                                         source='https://x.example/', content='Maandishi ya zamani.')
+        self.assertEqual(documents.pages_of(doc), [('https://x.example/', 20)])
+
+    def test_read_again_replaces_the_text(self):
+        from apps.chatbot.models import BotDocument
+        doc = BotDocument.objects.create(bot=self.bot, kind='url', title='Zamani',
+                                         source='https://wifi.example/', content='tupu')
+        with mock.patch('apps.chatbot.documents.socket.getaddrinfo', return_value=_addr('93.184.216.34')), \
+             mock.patch('apps.chatbot.documents.requests.get',
+                        side_effect=lambda u, **k: {'https://wifi.example/': _resp(body=APP_PAGE),
+                                                    'https://wifi.example/bei/': _resp(body=BEI)}[u]):
+            self.client.post(f'/chatbot/knowledge/source/{doc.id}/', {'action': 'refresh'})
+        doc.refresh_from_db()
+        self.assertEqual(doc.title, 'JamiiLite 5G')
+        self.assertIn('TZS 500', doc.content)
+
+    def test_test_box_shows_the_matching_website_part(self):
+        from apps.chatbot.models import BotDocument, BotFAQ
+        for i in range(40):     # maarifa makubwa: bot inachagua
+            BotFAQ.objects.create(bot=self.bot, question=f"Swali la viatu namba {i}",
+                                  answer="Viatu vya ngozi vinapatikana dukani kila siku " * 3)
+        BotDocument.objects.create(bot=self.bot, kind='url', title='JamiiLite 5G', source='https://wifi.example/',
+                                   content='Ukurasa: https://wifi.example/\nJamiiLite 5G ni mfumo wa WiFi hotspot.')
+        r = self.client.get('/chatbot/knowledge/', {'jaribu': 'Unaijua Jamiilite?'})
+        self.assertContains(r, 'Website / file')
+        self.assertContains(r, 'mfumo wa WiFi hotspot')
+        self.assertEqual(r.context['trial']['docs_used'], 1)
+
+        r = self.client.get('/chatbot/knowledge/', {'jaribu': 'Mnauza magari?'})
+        self.assertContains(r, 'Nothing from your website or files matched')
