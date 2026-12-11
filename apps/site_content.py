@@ -169,6 +169,28 @@ class PortfolioItem(ImageMixin):
     def __str__(self):
         return f'{self.title} — {self.client}' if self.client else self.title
 
+    @property
+    def display_name(self):
+        """Jina la kuonyesha. Baadhi ya kazi ziliingizwa na title ya "." tu,
+        kwa hiyo tunarudi kwa jina la mteja, kisha domain ya tovuti."""
+        title = (self.title or '').strip()
+        if any(ch.isalnum() for ch in title):
+            return title
+        if self.client.strip():
+            return self.client.strip()
+        if self.live_url:
+            host = self.live_url.split('//', 1)[-1].split('/', 1)[0]
+            return host[4:] if host.startswith('www.') else host
+        return 'Client project'
+
+    @property
+    def secure_url(self):
+        """live_url kwa https — link za http zinaonekana si salama na Google inapendelea https."""
+        url = (self.live_url or '').strip()
+        if url.startswith('http://'):
+            return 'https://' + url[len('http://'):]
+        return url
+
     # Onyesho la tovuti (HTML/CSS) kwa kazi isiyo na screenshot — au picha ikivunjika.
     MOCKS = [
         ('shop',   ('pos', 'shop', 'store', 'duka', 'market', 'commerce', 'retail')),

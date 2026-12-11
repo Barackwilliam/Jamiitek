@@ -117,6 +117,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',      # <- hapa
+    # onrender.com / jamiitek.com (bila www) → www.jamiitek.com (301) kwa kurasa za wageni tu
+    'apps.seo.canonical_host.CanonicalHostMiddleware',
     # HTML inabanwa (gzip) — ukurasa wa nyumbani 128KB → ~32KB kwenye data ya simu.
     # Iko CHINI ya WhiteNoise: static files (zilizobanwa tayari) hazipiti hapa.
     # Django 4.2+ inaongeza kinga ya BREACH yenyewe.

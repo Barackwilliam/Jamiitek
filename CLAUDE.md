@@ -110,6 +110,8 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
 - Bot za WhatsApp hazikati tamaa: bridge (`bridge/sessionManager.js`) inajaribu haraka mara 20 kisha kila dakika 5 milele, na `check_bot_sessions` (kila dakika 10) inawasha upya session iliyokatika >10 min (si logged_out/waiting_qr), kwa sababu Des 2026 bot 11/11 zilibaki chini baada ya bridge kusimama.
 - Bridge (`bridge/`) ni service tofauti Render (`jamiitek-bridge`, haimo `render.yaml`): ukibadilisha code yake, deploy service hiyo pia.
+- `jamiitek.onrender.com` na `jamiitek.com` (bila www) zinaelekezwa 301 kwenda `www.jamiitek.com` (`apps/seo/canonical_host.py`), kwa sababu Des 2026 search engines ziliorodhesha nakala ya onrender. Webhooks, API, cron, tasks, pay, bridge, admin/manage/portal na POST zote HAZIELEKEZWI (Meta/Pesapal/Brevo zimewekwa na URL ya onrender). Ukiongeza njia mpya ya mashine, iongeze kwenye `SKIP_PREFIXES`.
+- Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 
 ## 📐 Conventions
 - Naming: snake_case (Python), majina ya views/urls yanayoeleweka; CSS ya ukurasa iko ndani ya template yake.
@@ -126,6 +128,7 @@ Imekamilika:
 - Manage → Credentials: vault ya logins za wateja (hosting, database, domain, email, admin) yenye 2FA + log
 - Bot za WhatsApp zinajirudisha zenyewe (bridge haiachi kujaribu + Django inaziwasha upya)
 - Link ya YouTube kwenye footer + schema; bei za domain na template kwenye homepage zinatoka vyanzo vyake (`TLD_PRICES`, `profile_brochure.py`)
+- Ukaguzi wa tovuti (Des 11): redirect ya domain rasmi, majina/https za portfolio, link ya Privacy (Terms iliondolewa — hakuna ukurasa), bei za "templates" (Home + Get started) kutoka vyanzo vyake, maandishi ya "QUANTUM_UI" yameondolewa
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
@@ -134,8 +137,12 @@ Inaendelea:
 ## 🐛 Bugs zinazojulikana
 - Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
+- Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Render shell → `python manage.py optimize_images --apply` (faili za zamani hazifutwi).
+- Kazi 4 za portfolio ziko chini (Agrohub, Mudandaza — suspended; kilimocom.ct.ws — error; nalalahouse.com — domain imeisha): ondoa `is_featured` admin au zirudishe hewani.
+- Hakuna ukurasa wa Terms & Conditions (vifungu vya mkataba viko `docs/vifungu-vya-mkataba.md`).
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
+0. Baada ya deploy ya redirect: wasilisha `https://www.jamiitek.com/sitemap.xml` Google Search Console, endesha `optimize_images --apply`.
 0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 1. Baada ya deploy: futa spam za newsletter (Admin → Newsletter subscribers → chuja kwa tarehe → chagua zote → Delete). Angalia homepage ina "From TZS 450,000" (kadi ya Website Development) na hero ya JamiiBot ina 5,000.
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
@@ -143,4 +150,4 @@ Inaendelea:
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-09
+Ilisasishwa mwisho: 2026-12-11
