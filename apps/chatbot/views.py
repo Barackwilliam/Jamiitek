@@ -2160,11 +2160,22 @@ def chatbot_knowledge(request):
         from django.urls import reverse
         return redirect(reverse('chatbot_knowledge') + '#sources')
 
-    from . import documents
+    from . import documents, brain
     gaps = bot.knowledge_gaps.exclude(status='dismissed')
     docs = list(bot.documents.all())
+    # Mmiliki anaona kurasa zilizosomwa, maonyo, na maandishi yenyewe
+    for d in docs:
+        d.pages = documents.pages_of(d)
+        d.warnings = documents.warnings(d)
+    # "Jaribu swali": taarifa zipi bot ingetumia (bila kuita AI)
+    trial = None
+    question = (request.GET.get('jaribu') or '').strip()[:300]
+    if question:
+        trial = brain.explain(bot, question)
     return render(request, 'chatbot/portal/knowledge.html', {
         'documents': docs,
+        'trial': trial,
+        'whatsapp_number': bot.whatsapp_number,
         'doc_max': documents.MAX_DOCS,
         'doc_room': documents.room_left(bot),
         'doc_total_max': documents.TOTAL_MAX_CHARS,
@@ -2210,14 +2221,25 @@ def _add_document(request, bot):
         messages.error(request, "Something went wrong reading that. Please try again.")
         return None
 
-    note = " Only the first part was kept because it was very long." if cut else ""
-    messages.success(request, f"{bot.bot_name} has read “{doc.title}” and uses it from the next message.{note}")
+    _report_read(request, bot, doc, cut)
     return doc
+
+
+def _report_read(request, bot, doc, cut):
+    """Ujumbe kwa mmiliki: kurasa ngapi, herufi ngapi, na onyo kama ni kidogo mno."""
+    from . import documents
+    pages = documents.pages_of(doc)
+    note = " Only the first part was kept because it was very long." if cut else ""
+    what = (f"{len(pages)} page{'s' if len(pages) != 1 else ''}, " if doc.kind == 'url' else '')
+    messages.success(request, f"{bot.bot_name} has read “{doc.title}” ({what}{doc.chars:,} characters) "
+                              f"and uses it from the next message.{note}")
+    for w in documents.warnings(doc):
+        messages.warning(request, w)
 
 
 @login_required(login_url='/chatbot/login/')
 def chatbot_document_action(request, doc_id):
-    """toggle | delete"""
+    """toggle | delete | refresh (soma link upya)"""
     from django.urls import reverse
     from .models import BotDocument
     back = reverse('chatbot_knowledge') + '#sources'
@@ -2235,6 +2257,17 @@ def chatbot_document_action(request, doc_id):
         doc.is_active = not doc.is_active
         doc.save(update_fields=['is_active', 'updated_at'])
         messages.info(request, f"“{doc.title}” is {'on' if doc.is_active else 'off'}.")
+    elif action == 'refresh':
+        from . import documents
+        try:
+            doc, cut = documents.refresh(doc)
+        except documents.DocError as e:
+            messages.error(request, str(e))
+        except Exception:
+            logger.exception('kusoma link upya kumeshindwa')
+            messages.error(request, "Something went wrong reading that. Please try again.")
+        else:
+            _report_read(request, bot, doc, cut)
     return redirect(back)
 
 

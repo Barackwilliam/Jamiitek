@@ -68,6 +68,22 @@ textarea::placeholder{color:var(--text-3)}
 .src-m{font-family:var(--mono);font-size:10.5px;color:var(--text-3);margin-top:3px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .src.off .src-t{color:var(--text-3);text-decoration:line-through}
+.src{align-items:flex-start}
+.src-pg{list-style:none;margin:8px 0 0;padding:0;font-family:var(--mono);font-size:10.5px;color:var(--text-2);line-height:1.7}
+.src-pg li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src-pg li span{color:var(--text-3)}
+.src-warn{margin-top:8px;font-size:12px;line-height:1.6;color:var(--yellow);background:var(--yellow-d);
+  border:1px solid rgba(245,158,11,.22);border-radius:8px;padding:8px 11px}
+.src-read{margin-top:8px}
+.src-read summary{cursor:pointer;font-size:12px;color:var(--text-2)}
+.src-read pre,.try-t{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:11px;
+  line-height:1.6;color:var(--text-2);background:rgba(0,0,0,.3);border:1px solid var(--border);
+  border-radius:8px;padding:10px 12px;margin:8px 0 0;max-height:320px;overflow:auto}
+.try-row{display:flex;gap:8px;margin-top:14px}
+.try-row .inp{flex:1}
+.try-i{border-top:1px solid var(--border);padding-top:11px;margin-top:11px}
+.try-k{font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.7px}
+.try-none{margin-top:12px;font-size:12.5px;color:var(--yellow)}
 .tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
 .tab{border:1px solid var(--border);background:transparent;color:var(--text-2);border-radius:99px;
   padding:6px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
@@ -150,8 +166,25 @@ textarea::placeholder{color:var(--text-3)}
       <div class="src-i"><i class="fas {% if d.kind == 'url' %}fa-globe{% elif d.kind == 'file' %}fa-file-lines{% else %}fa-note-sticky{% endif %}"></i></div>
       <div class="src-b">
         <div class="src-t">{{ d.title }}</div>
-        <div class="src-m">{% if d.source %}{{ d.source }} · {% endif %}{{ d.chars|floatformat:0 }} characters · added {{ d.created_at|timesince }} ago</div>
+        <div class="src-m">{% if d.source %}{{ d.source }} · {% endif %}{{ d.chars|floatformat:0 }} characters · read {{ d.updated_at|timesince }} ago</div>
+        {% if d.kind == 'url' %}
+        <ul class="src-pg" aria-label="Pages read">
+          {% for link, n in d.pages %}<li>{{ link }} <span>· {{ n }} characters</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% for w in d.warnings %}<div class="src-warn">{{ w }}</div>{% endfor %}
+        <details class="src-read">
+          <summary>See what {{ bot.bot_name }} read</summary>
+          <pre>{{ d.content|truncatechars:20000 }}</pre>
+        </details>
       </div>
+      {% if d.kind == 'url' %}
+      <form method="post" action="{% url 'chatbot_document_action' d.id %}" data-busy>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="refresh">
+        <button type="submit" class="b" title="Read this link again" aria-label="Read {{ d.title }} again"><i class="fas fa-rotate"></i></button>
+      </form>
+      {% endif %}
       <form method="post" action="{% url 'chatbot_document_action' d.id %}">
         {% csrf_token %}
         <button type="submit" name="action" value="toggle" class="b" title="{% if d.is_active %}Turn off{% else %}Turn on{% endif %}">
@@ -166,6 +199,37 @@ textarea::placeholder{color:var(--text-3)}
     {% endfor %}
   </div>
   <div class="hint">{{ documents|length }} of {{ doc_max }} sources · room left: {{ doc_room }} of {{ doc_total_max }} characters</div>
+  {% endif %}
+</div>
+
+<div class="lead" id="test">
+  <h2>Test what {{ bot.bot_name }} knows</h2>
+  <p>
+    Type a question the way a customer would. You'll see exactly which of your
+    services, FAQs and website or file parts {{ bot.bot_name }} would use to answer it.
+    {% if whatsapp_number %}This is the bot for {{ whatsapp_number }}.{% endif %}
+  </p>
+  <form method="get" action="#test" class="try-row">
+    <input class="inp" type="text" name="jaribu" maxlength="300" required value="{{ trial.question|default:'' }}" placeholder="For example: How much is the WiFi system?">
+    <button type="submit" class="b b-go"><i class="fas fa-magnifying-glass"></i> Test</button>
+  </form>
+  {% if trial %}
+    {% if trial.selected %}
+      <div class="hint">{{ trial.items|length }} part{{ trial.items|length|pluralize }} matched this question{% if trial.docs_used %}, {{ trial.docs_used }} from your website or files{% endif %}. Best match first.</div>
+    {% else %}
+      <div class="hint">Your bot's knowledge is short, so it reads all of it for every question.</div>
+    {% endif %}
+    {% if trial.selected and not trial.docs_used %}
+      <div class="try-none">Nothing from your website or files matched. If the answer is on your website, open "See what {{ bot.bot_name }} read" above and check it's there.</div>
+    {% endif %}
+    {% for kind, text, score in trial.items %}
+    <div class="try-i">
+      <div class="try-k">{{ kind }}{% if trial.selected %} · match {{ score }}{% endif %}</div>
+      <div class="try-t">{{ text|truncatechars:900 }}</div>
+    </div>
+    {% empty %}
+    <div class="try-none">{{ bot.bot_name }} has nothing to answer this with yet. Add it above, or as a service or FAQ.</div>
+    {% endfor %}
   {% endif %}
 </div>
 

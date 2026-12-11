@@ -158,18 +158,16 @@ def document_pieces(bot):
     return out
 
 
-def select(bot, question='', context=''):
-    """
-    (services_text, faqs_text, products_text, docs_text, selected) — maandishi ya kuingiza
-    kwenye prompt. `selected` ni False kama maarifa yote yametumwa.
-    """
+def _choose(bot, question='', context=''):
+    """(vipande vilivyochaguliwa, alama zake, selected?, products) — moyo wa `select`."""
     services, faqs, products = knowledge_pieces(bot)
     docs = document_pieces(bot)
     every = services + faqs + products + docs
     total = sum(len(p.text) for p in every)
+    scores = [0.0] * len(every)
 
     if not question or total <= SMALL_KB_CHARS:
-        chosen = every
+        chosen_idx = list(range(len(every)))
         selected = False
     else:
         # Swali la sasa lina uzito mara mbili ya ujumbe uliotangulia
@@ -191,8 +189,17 @@ def select(bot, question='', context=''):
                 if p.kind == 'service' and used + len(p.text) <= BUDGET_CHARS:
                     chosen_idx.append(i)
                     used += len(p.text)
-        chosen = [every[i] for i in sorted(chosen_idx)]
         selected = True
+    chosen_idx = sorted(chosen_idx)
+    return [every[i] for i in chosen_idx], [scores[i] for i in chosen_idx], selected, products
+
+
+def select(bot, question='', context=''):
+    """
+    (services_text, faqs_text, products_text, docs_text, selected) — maandishi ya kuingiza
+    kwenye prompt. `selected` ni False kama maarifa yote yametumwa.
+    """
+    chosen, _scores, selected, products = _choose(bot, question, context)
 
     def join(kind, sep):
         return sep.join(p.text for p in chosen if p.kind == kind)
@@ -210,6 +217,21 @@ def select(bot, question='', context=''):
             products_text = (products_text + '\n' if products_text else '') + \
                 f"(Bidhaa zote tulizonazo: {', '.join(names)})"
     return services_text, faqs_text, products_text, docs_text, selected
+
+
+def explain(bot, question):
+    """
+    Kwa dashibodi ("Jaribu swali"): taarifa zipi zingeingia kwenye bot kwa swali hili.
+    Inarudisha dict: question, selected, items [(aina, maandishi, alama)], docs_used, total.
+    Haiiti AI — ni bure na ya papo hapo.
+    """
+    chosen, scores, selected, _p = _choose(bot, question)
+    labels = {'service': 'Service', 'faq': 'FAQ', 'product': 'Product', 'doc': 'Website / file'}
+    items = [(labels.get(p.kind, p.kind), p.text, round(sc, 2)) for p, sc in zip(chosen, scores)]
+    if selected:
+        items.sort(key=lambda x: -x[2])
+    return {'question': question, 'selected': selected, 'items': items,
+            'docs_used': sum(1 for p in chosen if p.kind == 'doc')}
 
 
 def all_knowledge_text(bot):

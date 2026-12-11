@@ -46,6 +46,17 @@ FILE_TYPES = ('.pdf', '.docx', '.txt', '.md', '.csv')
 
 CHUNK_CHARS = 700
 
+# Kila ukurasa wa tovuti unaanza na mstari huu ndani ya BotDocument.content,
+# ili dashibodi imwonyeshe mmiliki kurasa zipi zilisomwa (bila kubadilisha DB).
+PAGE_MARK = 'Ukurasa: '
+THIN_CHARS = 400                 # chini ya hapa: mwonye mmiliki kwamba bot ilisoma kidogo sana
+
+# Kurasa za kuingia/kujisajili/kikapu hazina maelezo ya biashara — tunaziruka
+SKIP_PATH = re.compile(
+    r'(^|/)(login|logout|log-in|signin|sign-in|signup|sign-up|register|jisajili|ingia|'
+    r'password|reset|forgot|admin|wp-admin|wp-login\.php|account|accounts|cart|checkout|'
+    r'cdn-cgi|feed)(/|$|\.)', re.I)
+
 
 class DocError(Exception):
     """Kosa la kumwonyesha mmiliki (kwa Kiingereza — portal iko kwa Kiingereza)."""
@@ -139,6 +150,13 @@ def html_to_text(html):
     for bad in doc.xpath('//script|//style|//noscript|//svg|//iframe|//template'):
         bad.drop_tree()
     title = (doc.findtext('.//title') or '').strip()
+    # Tovuti za JavaScript mara nyingi zina maelezo kwenye meta tu
+    meta = ''
+    for xp in ('//meta[@name="description"]/@content', '//meta[@property="og:description"]/@content'):
+        found = [m.strip() for m in doc.xpath(xp) if m and m.strip()]
+        if found:
+            meta = found[0]
+            break
     links = [a.get('href') for a in doc.xpath('//a[@href]')]
     # Kila kipengele cha "block" kinaanza mstari mpya, ili aya zisigandane
     for el in doc.xpath('//p|//div|//li|//h1|//h2|//h3|//h4|//h5|//h6|//tr|//br|//section|//article'):
@@ -146,8 +164,10 @@ def html_to_text(html):
     for li in doc.xpath('//li'):
         li.text = '- ' + (li.text or '')
     body = doc.find('.//body')
-    text = (body if body is not None else doc).text_content()
-    return title, tidy(text), links
+    text = tidy((body if body is not None else doc).text_content())
+    if meta and meta not in text:
+        text = f"{meta}\n\n{text}" if text else meta
+    return title, text, links
 
 
 def _decode(body, encoding):
@@ -186,7 +206,7 @@ def read_url(url):
         raise DocError("That link isn't a web page or a PDF.")
 
     title, text, links = html_to_text(_decode(body, enc))
-    pages = [text]
+    pages = [f"{PAGE_MARK}{url}\n{text}"] if text else []
     host = urlsplit(url).hostname
     seen = {urldefrag(url)[0].rstrip('/')}
     for href in links:
@@ -197,6 +217,8 @@ def read_url(url):
         if p.scheme not in ('http', 'https') or p.hostname != host:
             continue
         if re.search(r'\.(jpe?g|png|gif|webp|svg|zip|mp4|mp3|css|js|xml|ico)$', p.path, re.I):
+            continue
+        if SKIP_PATH.search(p.path):
             continue
         key = nxt.rstrip('/')
         if key in seen:
@@ -209,11 +231,12 @@ def read_url(url):
         if 'html' not in c:
             continue
         sub_title, sub_text, _ = html_to_text(_decode(b, e))
-        if sub_text and sub_text not in pages:
-            pages.append(f"{sub_title}\n{sub_text}" if sub_title else sub_text)
+        if sub_text and not any(sub_text in pg for pg in pages):
+            body_text = f"{sub_title}\n{sub_text}" if sub_title else sub_text
+            pages.append(f"{PAGE_MARK}{_u}\n{body_text}")
 
-    text = '\n\n'.join(t for t in pages if t)
-    if len(text) < 40:
+    text = '\n\n'.join(pages)
+    if len(re.sub(rf'(?m)^{PAGE_MARK}\S*$', '', text).strip()) < 40:
         raise DocError("That page has almost no text the bot can read.")
     return (title or _short_title(url))[:200], text
 
@@ -301,4 +324,44 @@ def save(bot, kind, title, source, text):
     cut = len(text) > limit
     doc = BotDocument.objects.create(bot=bot, kind=kind, title=(title or 'Untitled')[:200],
                                      source=(source or '')[:500], content=text[:limit])
+    return doc, cut
+
+
+# ── Kumwonyesha mmiliki kilichosomwa ─────────────────────────────
+
+def pages_of(doc):
+    """[(link, herufi)] za kurasa zilizosomwa. Nyaraka za zamani (bila alama) = chanzo kimoja."""
+    content = doc.content or ''
+    parts = re.split(rf'(?m)^{PAGE_MARK}(\S+)$', content)
+    if len(parts) < 3:
+        return [(doc.source or doc.title, len(content.strip()))]
+    out = []
+    for i in range(1, len(parts) - 1, 2):
+        out.append((parts[i], len(parts[i + 1].strip())))
+    return out
+
+
+def warnings(doc):
+    """Maonyo kwa mmiliki: bot ilisoma kidogo mno, au kurasa nyingi hazikusomeka."""
+    out = []
+    text = re.sub(rf'(?m)^{PAGE_MARK}\S*$', '', doc.content or '').strip()
+    if len(text) < THIN_CHARS:
+        out.append(f"Only {len(text)} characters were read. The page may load its text "
+                   "with JavaScript or show a sign-in form. Check what was read below, and "
+                   "if it's missing your details, paste them in the Paste text tab.")
+    return out
+
+
+def refresh(doc):
+    """Inasoma link upya na kubadilisha maandishi ya nyaraka. Inarudisha (doc, ilikatwa?)."""
+    if doc.kind != 'url' or not doc.source:
+        raise DocError("Only website links can be read again.")
+    title, text = read_url(doc.source)
+    text = tidy(text)
+    room = room_left(doc.bot) + len(doc.content or '')
+    limit = min(DOC_MAX_CHARS, room)
+    cut = len(text) > limit
+    doc.title = (title or doc.title)[:200]
+    doc.content = text[:limit]
+    doc.save(update_fields=['title', 'content', 'updated_at'])
     return doc, cut
