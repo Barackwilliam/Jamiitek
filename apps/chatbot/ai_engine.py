@@ -69,7 +69,7 @@ PROVIDERS = {
 }
 
 MODEL_CHOICES = [
-    ('', 'Groq (default ya mfumo)'),
+    ('', 'JamiiTek AI — Gemini Flash ya bure, Groq akiba (default)'),
     (GEMINI, 'Gemini Flash — key ya mteja (Groq akiba)'),
     (OPENAI, 'OpenAI — key ya mteja (Groq akiba)'),
     (DEEPSEEK, 'DeepSeek — key ya mteja (Groq akiba)'),
@@ -81,6 +81,26 @@ MODEL_CHOICES = [
 
 # Sheria za mmiliki zikiwepo, AI inapunguziwa "ubunifu" ili izifuate kikamilifu.
 RULES_TEMPERATURE = 0.3
+
+# ── Gemini ya bure kwa bot za default ─────────────────────────────
+# Mmiliki (Des 2026) alichagua Gemini ya BURE kwa JamiiBot: Kiswahili chake
+# ni bora kuliko Llama ya Groq. Groq inabaki akiba: Gemini ikifikia kikomo
+# (429) au ikishindwa, jibu linatoka Groq bila mteja kujua.
+#
+# Key: `JAMIIBOT_GEMINI_API_KEY` (inapendekezwa — project tofauti ya Google
+# AI Studio, kwa sababu kikomo cha bure ni cha kila project; hivyo bot
+# hazimalizi kikomo cha blog/proposals). Ikikosekana: GEMINI_API_KEY ya mfumo.
+# `JAMIIBOT_AI=groq` inarudisha bot zote kwenye Groq papo hapo, bila deploy ya code.
+GEMINI_COOL_KEY = 'jamiibot:gemini_cool'
+GEMINI_COOL_429 = 10 * 60      # kikomo kimefika — usijaribu tena kwa dakika 10
+GEMINI_COOL_ERR = 60           # hitilafu nyingine — dakika 1
+
+
+def jamiibot_gemini_key():
+    if os.getenv('JAMIIBOT_AI', '').strip().lower() == 'groq':
+        return ''
+    return (getattr(settings, 'JAMIIBOT_GEMINI_API_KEY', '') or os.getenv('JAMIIBOT_GEMINI_API_KEY', '')
+            or getattr(settings, 'GEMINI_API_KEY', '') or os.getenv('GEMINI_API_KEY', ''))
 
 
 def verify_provider_key(provider, key, timeout=10):
@@ -202,12 +222,66 @@ class BotAIEngine:
         text = ''.join(b.text for b in response.content if b.type == 'text')
         return text, response.usage.input_tokens + response.usage.output_tokens
 
+    @property
+    def uses_free_gemini(self):
+        """Bot ya default (ai_model tupu) inajibu kwa Gemini ya bure kwanza.
+        Bot iliyochagua model ya Groq au AI ya key yake inabaki na chaguo lake."""
+        chosen = (getattr(self.bot, 'ai_model', '') or '').strip()
+        return chosen == '' and bool(jamiibot_gemini_key())
+
+    def _free_gemini_reply(self, messages, start_time):
+        """Jibu la Gemini ya bure, au None (basi Groq inajibu)."""
+        from django.core.cache import cache
+        from apps import llm
+        try:
+            if cache.get(GEMINI_COOL_KEY):
+                return None
+        except Exception:
+            pass
+        try:
+            # api_key inapitishwa wazi: kushindwa kwa bot hakuwashi onyo la /manage
+            text, _ = llm.gemini_chat(messages, 600, self.temperature, timeout=20,
+                                      model=llm.flash_model(), api_key=jamiibot_gemini_key())
+        except Exception as exc:
+            limited = '429' in str(exc) or 'quota' in str(exc).lower()
+            try:
+                cache.set(GEMINI_COOL_KEY, 1, GEMINI_COOL_429 if limited else GEMINI_COOL_ERR)
+            except Exception:
+                pass
+            logger.warning('Gemini (bure) imeshindwa kwa bot %s (%s) — natumia Groq', self.bot.id, exc)
+            return None
+        if not (text or '').strip():
+            return None
+        return {'success': True, 'content': clean_reply(text.strip()), 'tokens': 0,
+                'latency_ms': int((time.time() - start_time) * 1000), 'model': 'gemini', 'is_handoff': False}
+
+    @staticmethod
+    def _same_message(stored, incoming):
+        a, b = (stored or '').strip(), (incoming or '').strip()
+        if not a or not b:
+            return False
+        return a == b or a.startswith(b.rstrip(' …')[:200]) or b.startswith(a[:200])
+
     def build_messages(self, conversation, new_user_message: str) -> list:
-        messages = []
-        messages.append({
+        limit  = getattr(self.bot, 'max_context_msgs', 10)
+        recent = list(conversation.messages.order_by('-created_at')[:limit * 2])
+        recent.reverse()
+        # views.py inahifadhi ujumbe wa mteja KABLA ya kuita AI, kisha
+        # tunauongeza tena hapa chini — AI ilikuwa inaona swali lile lile
+        # mara mbili mfululizo (tokens mara mbili, na "mteja ameuliza tena").
+        if recent and recent[-1].role == 'user' and self._same_message(recent[-1].content, new_user_message):
+            recent.pop()
+
+        # Muktadha wa kuchagua maarifa: swali fupi kama "na bei yake?"
+        # linaeleweka tu pamoja na yaliyotangulia.
+        prev_user = next((m.content for m in reversed(recent) if m.role == 'user'), '')
+        prev_bot = next((m.content for m in reversed(recent) if m.role == 'assistant'), '')
+        context = f"{prev_user} {(prev_bot or '')[:300]}".strip()
+
+        messages = [{
             "role":    "system",
-            "content": self.bot.build_system_prompt()
-        })
+            "content": self.bot.build_system_prompt(question=new_user_message, context=context),
+        }]
         # Kumbukumbu ya mteja huyu — inaingia kama sehemu ya system
         # prompt, si kama ujumbe. Ni mambo yanayodumu (alichonunua,
         # anapoishi, alichoahidiwa), si nakala ya mazungumzo.
@@ -224,9 +298,21 @@ class BotAIEngine:
                 ),
             })
 
-        limit  = getattr(self.bot, 'max_context_msgs', 10)
-        recent = list(conversation.messages.order_by('-created_at')[:limit * 2])
-        recent.reverse()
+        # Oda za mteja huyu — ukweli kutoka database, si kumbukumbu ya AI.
+        from . import brain
+        orders = brain.orders_text(conversation)
+        if orders:
+            messages.append({
+                "role": "system",
+                "content": (
+                    "ODA ZA MTEJA HUYU (kutoka mfumo — ni sahihi):\n"
+                    f"{orders}\n\n"
+                    "Akiuliza kuhusu oda yake, jibu kwa taarifa hizi tu. Usiahidi siku "
+                    "ya kufika wala usiseme imelipwa kama hali haisemi hivyo; kwa "
+                    "maswali ya usafirishaji yasiyo hapa, sema mmiliki atathibitisha."
+                ),
+            })
+
         for msg in recent:
             if msg.role == 'user':
                 messages.append({"role": "user",      "content": msg.content})
@@ -259,8 +345,65 @@ class BotAIEngine:
             return {'success': True, 'content': self.bot.human_handoff_msg,
                     'tokens': 0, 'latency_ms': 0, 'is_handoff': True}
 
+        try:
+            messages = self.build_messages(conversation, user_message)
+        except Exception as e:
+            logger.exception(f"build_messages imeshindwa kwa bot {self.bot.id}: {e}")
+            return {'success': False, 'content': TECH_ERROR_MSG, 'tokens': 0, 'latency_ms': 0, 'error': str(e)}
+
+        result = self._complete(messages, start_time)
+        if not result.get('success'):
+            return result
+        return self._checked(messages, user_message, result, start_time, conversation)
+
+    def _checked(self, messages, user_message, result, start_time, conversation=None):
+        """
+        Kagua jibu kabla ya kutuma (guard.py): bei au namba ya simu iliyobuniwa
+        -> AI inaandika upya MARA MOJA -> ikibuni tena, jibu salama.
+        """
+        from . import brain, guard
+        try:
+            # Si prompt nzima: sheria za mazungumzo zina mifano ya namba ("bei ya 1,000")
+            # ambayo ingeruhusu kila kizidisho chake. Maarifa ya bot + kumbukumbu + oda tu.
+            knowledge = brain.all_knowledge_text(self.bot) + '\n' + '\n'.join(
+                m['content'] for m in messages[1:] if m['role'] == 'system')
+            if conversation is not None:   # namba ya mteja mwenyewe si "iliyobuniwa"
+                meta = getattr(conversation, 'metadata', None) or {}
+                knowledge += f"\n{conversation.customer_phone} {meta.get('provided_phone', '')}"
+
+            ok, problems = guard.check(result['content'], knowledge)
+        except Exception:
+            logger.exception('ukaguzi wa jibu umeshindwa — natuma jibu kama lilivyo')
+            return result
+        if ok:
+            return result
+
+        logger.warning('[bot %s] jibu lilibuni %s — naandika upya', self.bot.id, ', '.join(problems))
+        retry = messages + [
+            {"role": "assistant", "content": result['content']},
+            {"role": "user", "content": guard.CORRECTION.format(items=', '.join(problems))},
+        ]
+        second = self._complete(retry, start_time)
+        if second.get('success'):
+            ok2, problems2 = guard.check(second['content'], knowledge)
+            if ok2:
+                second['tokens'] = (second.get('tokens') or 0) + (result.get('tokens') or 0)
+                second['guarded'] = problems
+                return second
+        lang = guard.reply_language(self.bot, user_message)
+        logger.warning('[bot %s] jibu salama limetumwa badala ya %s', self.bot.id, ', '.join(problems))
+        return dict(result, content=guard.SAFE_REPLY[lang], guarded=problems,
+                    tokens=(result.get('tokens') or 0) + (second.get('tokens') or 0),
+                    latency_ms=int((time.time() - start_time) * 1000))
+
+    def _complete(self, messages, start_time) -> dict:
+        """Mnyororo wa AI: key ya mteja -> Gemini ya bure (bot za default) -> Groq."""
         if self.provider:
-            reply = self._provider_reply(self.build_messages(conversation, user_message), start_time)
+            reply = self._provider_reply(messages, start_time)
+            if reply:
+                return reply
+        elif self.uses_free_gemini:
+            reply = self._free_gemini_reply(messages, start_time)
             if reply:
                 return reply
 
@@ -269,8 +412,6 @@ class BotAIEngine:
             return {'success': False, 'content': self.bot.fallback_msg, 'tokens': 0, 'latency_ms': 0, 'error': 'GROQ_API_KEY not configured'}
 
         try:
-            messages = self.build_messages(conversation, user_message)
-
             payload = {
                 "model":       self.model,
                 "messages":    messages,

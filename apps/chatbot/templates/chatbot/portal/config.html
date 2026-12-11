@@ -241,11 +241,11 @@
   <div class="jt-card f1" style="max-width:640px">
     <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6"></i> Your bot's AI</span></div>
     <div class="jt-card-body">
-      <p class="ts mb-3" style="color:var(--text2);line-height:1.7">Groq is free and included. To use another AI, choose it and paste your own API key. If your key fails, the bot replies with Groq.</p>
+      <p class="ts mb-3" style="color:var(--text2);line-height:1.7">JamiiTek AI is free and included: Gemini Flash for natural Swahili, with Groq as backup. To use another AI, choose it and paste your own API key. If your key fails, the bot replies with Groq.</p>
       <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="section" value="ai">
         <div class="toggle-block mb-3">
           <label class="toggle-row" style="cursor:pointer">
-            <div class="tl">Groq (Default)</div>
+            <div class="tl">JamiiTek AI (Default)</div>
             <input type="radio" name="ai_engine" value="groq" {% if ai_engine == 'groq' %}checked{% endif %}>
           </label>
           {% for e in ai_engines %}

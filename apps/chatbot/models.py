@@ -335,17 +335,18 @@ class BotConfig(models.Model):
     def is_connected(self):
         return self.connection_status == 'connected'
 
-    def build_system_prompt(self):
-        """Build the AI system prompt from bot configuration."""
-        services_text = ""
-        for svc in self.services.filter(is_active=True):
-            services_text += f"\n- {svc.name}: {svc.description}"
-            if svc.price:
-                services_text += f" (Bei: {svc.price})"
+    def build_system_prompt(self, question='', context=''):
+        """
+        System prompt ya bot.
 
-        faqs_text = ""
-        for faq in self.faqs.filter(is_active=True):
-            faqs_text += f"\nQ: {faq.question}\nA: {faq.answer}\n"
+        `question` (ujumbe wa mteja) na `context` (ujumbe wake uliotangulia)
+        zikitolewa, maarifa makubwa yanachujwa — FAQ, huduma na bidhaa
+        zinazohusika na swali tu (brain.select). Bila hizo, au maarifa
+        yakiwa madogo, kila kitu kinaingia kama zamani.
+        """
+        from . import brain
+        services_text, faqs_text, products_text, selected = brain.select(
+            self, question, context)
 
         lang_instruction = {
             'sw':    "Jibu KILA WAKATI kwa Kiswahili tu.",
@@ -395,6 +396,21 @@ SHERIA ZA MMILIKI>>>
             owner_end = ("\n\nKUMBUKA: Kabla ya kutuma kila jibu, hakikisha linafuata SHERIA ZA "
                          "MMILIKI zote zilizo juu kabisa, neno kwa neno. Zinashinda kila kitu kingine.")
 
+        products_block = ''
+        if products_text:
+            order_hint = (" Mteja akitaka kuagiza, mwambie aandike *bidhaa* "
+                          "(au *products*) ili achague na kuagiza hapa hapa kwenye chat."
+                          if self.shop_enabled else '')
+            products_block = (
+                "\nBIDHAA ZETU (bei na stock kutoka mfumo — ni sahihi, unaweza kuzitaja):\n"
+                f"{products_text}\n"
+                "Bidhaa iliyoandikwa IMEISHA, sema imeisha kwa sasa; usiahidi itarudi lini."
+                f"{order_hint}\n")
+        selected_note = ''
+        if selected:
+            selected_note = ("\n(Hapo juu ni sehemu ya taarifa zetu inayohusiana na swali hili. "
+                             "Kama jibu halimo, usibuni — sema huna taarifa hiyo kwa sasa.)\n")
+
         prompt = f"""{owner_top}Wewe ni {self.bot_name}, msaidizi wa AI wa {self.business_name}.
 
 MAELEZO YAKO:
@@ -408,8 +424,11 @@ HUDUMA TUNAZOTOA:
 
 MASWALI YA MARA KWA MARA (FAQ):
 {faqs_text if faqs_text else "Hakuna FAQ zilizowekwa — tumia akili yako na maelezo ya biashara."}
-
+{products_block}{selected_note}
 {contact_text}
+
+MUDA WA SASA: {brain.now_text()}
+Tumia muda huu kwa maswali ya "leo", "kesho", "sasa hivi" au kama mko wazi.
 
 MWONGOZO MUHIMU:
 1. Kama hujui jibu, sema ukweli na elekeza kwenye timu ya binadamu.
