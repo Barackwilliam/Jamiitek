@@ -148,13 +148,24 @@ def knowledge_pieces(bot):
     return services, faqs, products
 
 
+def document_pieces(bot):
+    """Vipande vya nyaraka (tovuti, PDF...) — kila kimoja kinabeba jina la chanzo chake."""
+    from .documents import chunks
+    out = []
+    for title, content in bot.documents.filter(is_active=True).values_list('title', 'content'):
+        for part in chunks(content):
+            out.append(Piece('doc', f"[{title}]\n{part}"))
+    return out
+
+
 def select(bot, question='', context=''):
     """
-    (services_text, faqs_text, products_text, selected) — maandishi ya kuingiza
+    (services_text, faqs_text, products_text, docs_text, selected) — maandishi ya kuingiza
     kwenye prompt. `selected` ni False kama maarifa yote yametumwa.
     """
     services, faqs, products = knowledge_pieces(bot)
-    every = services + faqs + products
+    docs = document_pieces(bot)
+    every = services + faqs + products + docs
     total = sum(len(p.text) for p in every)
 
     if not question or total <= SMALL_KB_CHARS:
@@ -189,6 +200,7 @@ def select(bot, question='', context=''):
     services_text = join('service', '\n')
     faqs_text = join('faq', '\n\n')
     products_text = join('product', '\n')
+    docs_text = join('doc', '\n\n')
 
     # Bot ikichagua: mpe pia majina ya bidhaa zote (si maelezo), ili ijue
     # kwamba bidhaa ipo hata kama si miongoni mwa zilizochaguliwa.
@@ -197,13 +209,14 @@ def select(bot, question='', context=''):
         if names:
             products_text = (products_text + '\n' if products_text else '') + \
                 f"(Bidhaa zote tulizonazo: {', '.join(names)})"
-    return services_text, faqs_text, products_text, selected
+    return services_text, faqs_text, products_text, docs_text, selected
 
 
 def all_knowledge_text(bot):
     """Maarifa YOTE ya bot (kwa ukaguzi wa namba — guard.py)."""
     services, faqs, products = knowledge_pieces(bot)
     parts = [p.text for p in services + faqs + products]
+    parts += list(bot.documents.filter(is_active=True).values_list('content', flat=True))
     parts += [bot.description or '', bot.custom_rules or '', bot.whatsapp_number or '',
               bot.payment_instructions or '', bot.greeting_msg or '', bot.fallback_msg or '',
               bot.human_handoff_msg or '']

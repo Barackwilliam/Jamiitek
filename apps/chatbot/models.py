@@ -345,7 +345,7 @@ class BotConfig(models.Model):
         yakiwa madogo, kila kitu kinaingia kama zamani.
         """
         from . import brain
-        services_text, faqs_text, products_text, selected = brain.select(
+        services_text, faqs_text, products_text, docs_text, selected = brain.select(
             self, question, context)
 
         lang_instruction = {
@@ -406,6 +406,10 @@ SHERIA ZA MMILIKI>>>
                 f"{products_text}\n"
                 "Bidhaa iliyoandikwa IMEISHA, sema imeisha kwa sasa; usiahidi itarudi lini."
                 f"{order_hint}\n")
+        docs_block = ''
+        if docs_text:
+            docs_block = ("\nTAARIFA KUTOKA TOVUTI NA NYARAKA ZETU (mmiliki ameziweka — ni sahihi):\n"
+                          f"{docs_text}\n")
         selected_note = ''
         if selected:
             selected_note = ("\n(Hapo juu ni sehemu ya taarifa zetu inayohusiana na swali hili. "
@@ -424,7 +428,7 @@ HUDUMA TUNAZOTOA:
 
 MASWALI YA MARA KWA MARA (FAQ):
 {faqs_text if faqs_text else "Hakuna FAQ zilizowekwa — tumia akili yako na maelezo ya biashara."}
-{products_block}{selected_note}
+{products_block}{docs_block}{selected_note}
 {contact_text}
 
 MUDA WA SASA: {brain.now_text()}
@@ -646,6 +650,51 @@ class KnowledgeGap(models.Model):
 
     def __str__(self):
         return f"{self.question[:60]} (x{self.times_asked})"
+
+
+# ─────────────────────────────────────────────
+# NYARAKA — bot inajifunza kutoka link au faili
+# ─────────────────────────────────────────────
+class BotDocument(models.Model):
+    """
+    Maandishi ambayo mmiliki ameipa bot isome: ukurasa wa tovuti yake,
+    faili (PDF, Word, TXT, CSV) au maandishi aliyobandika.
+
+    Tunahifadhi MAANDISHI tu, si faili lenyewe — Render ya bure haina
+    diski ya kudumu, na faili halihitajiki tena baada ya kusomwa.
+
+    Kila ujumbe wa mteja, `brain.select` inakata maandishi haya vipande
+    na kuchukua vinavyohusika na swali tu, kama FAQ. Kwa hiyo hata PDF
+    ya kurasa 30 haiongezi tokens kwenye kila ujumbe.
+
+    Mmiliki ndiye anayeongeza na kufuta; mteja hawezi kuongeza chochote.
+    """
+
+    KIND_CHOICES = [
+        ('url',  'Website link'),
+        ('file', 'File'),
+        ('text', 'Pasted text'),
+    ]
+
+    bot        = models.ForeignKey(BotConfig, on_delete=models.CASCADE, related_name='documents')
+    kind       = models.CharField(max_length=8, choices=KIND_CHOICES)
+    title      = models.CharField(max_length=200)
+    source     = models.CharField(max_length=500, blank=True,
+                                  help_text="Link au jina la faili lilikotoka")
+    content    = models.TextField(help_text="Maandishi yaliyosomwa")
+    is_active  = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.bot.bot_name})"
+
+    @property
+    def chars(self):
+        return len(self.content or '')
 
 
 # ─────────────────────────────────────────────

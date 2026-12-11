@@ -2133,8 +2133,19 @@ def chatbot_knowledge(request):
         from django.urls import reverse
         return redirect(reverse('chatbot_knowledge') + '#rules')
 
+    if request.method == 'POST' and request.POST.get('action') in ('add_url', 'add_file', 'add_text'):
+        _add_document(request, bot)
+        from django.urls import reverse
+        return redirect(reverse('chatbot_knowledge') + '#sources')
+
+    from . import documents
     gaps = bot.knowledge_gaps.exclude(status='dismissed')
+    docs = list(bot.documents.all())
     return render(request, 'chatbot/portal/knowledge.html', {
+        'documents': docs,
+        'doc_max': documents.MAX_DOCS,
+        'doc_room': documents.room_left(bot),
+        'doc_total_max': documents.TOTAL_MAX_CHARS,
         'rules_max': RULES_MAX,
         'client': bot.client,    # menyu ya pembeni inahitaji client (bila hiyo: "Complete Setup")
         'bot': bot,
@@ -2146,6 +2157,63 @@ def chatbot_knowledge(request):
 
 
 RULES_MAX = 8000
+
+
+def _add_document(request, bot):
+    """Link, faili au maandishi -> BotDocument. Makosa yanaonyeshwa kwa mmiliki."""
+    from . import documents
+    action = request.POST.get('action')
+    try:
+        if action == 'add_url':
+            url = request.POST.get('url', '').strip()
+            if not url:
+                raise documents.DocError("Paste a link first.")
+            title, text = documents.read_url(url)
+            doc, cut = documents.save(bot, 'url', title, url, text)
+        elif action == 'add_file':
+            f = request.FILES.get('file')
+            if not f:
+                raise documents.DocError("Choose a file first.")
+            title, text = documents.read_file(f)
+            doc, cut = documents.save(bot, 'file', title, f.name, text)
+        else:
+            text = request.POST.get('text', '')
+            title = request.POST.get('title', '').strip() or 'Notes'
+            doc, cut = documents.save(bot, 'text', title, '', text)
+    except documents.DocError as e:
+        messages.error(request, str(e))
+        return None
+    except Exception:
+        logger.exception('kuongeza nyaraka kumeshindwa')
+        messages.error(request, "Something went wrong reading that. Please try again.")
+        return None
+
+    note = " Only the first part was kept because it was very long." if cut else ""
+    messages.success(request, f"{bot.bot_name} has read “{doc.title}” and uses it from the next message.{note}")
+    return doc
+
+
+@login_required(login_url='/chatbot/login/')
+def chatbot_document_action(request, doc_id):
+    """toggle | delete"""
+    from django.urls import reverse
+    from .models import BotDocument
+    back = reverse('chatbot_knowledge') + '#sources'
+    if request.method != 'POST':
+        return redirect(back)
+    bot = _own_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    doc = get_object_or_404(BotDocument, id=doc_id, bot=bot)
+    action = request.POST.get('action', '')
+    if action == 'delete':
+        doc.delete()
+        messages.info(request, f"Removed “{doc.title}”. The bot no longer uses it.")
+    elif action == 'toggle':
+        doc.is_active = not doc.is_active
+        doc.save(update_fields=['is_active', 'updated_at'])
+        messages.info(request, f"“{doc.title}” is {'on' if doc.is_active else 'off'}.")
+    return redirect(back)
 
 
 @login_required(login_url='/chatbot/login/')
