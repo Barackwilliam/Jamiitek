@@ -112,7 +112,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Bot za WhatsApp hazikati tamaa: bridge (`bridge/sessionManager.js`) inajaribu haraka mara 20 kisha kila dakika 5 milele, na `check_bot_sessions` (kila dakika 10) inawasha upya session iliyokatika >10 min (si logged_out/waiting_qr), kwa sababu Des 2026 bot 11/11 zilibaki chini baada ya bridge kusimama.
 - Bridge (`bridge/`) ni service tofauti Render (`jamiitek-bridge`, haimo `render.yaml`): ukibadilisha code yake, deploy service hiyo pia.
 - `jamiitek.onrender.com` na `jamiitek.com` (bila www) zinaelekezwa 301 kwenda `www.jamiitek.com` (`apps/seo/canonical_host.py`), kwa sababu Des 2026 search engines ziliorodhesha nakala ya onrender. Webhooks, API, cron, tasks, pay, bridge, admin/manage/portal na POST zote HAZIELEKEZWI (Meta/Pesapal/Brevo zimewekwa na URL ya onrender). Ukiongeza njia mpya ya mashine, iongeze kwenye `SKIP_PREFIXES`.
-- Kila huduma kuu (website, app, chatbot, WiFi) ina ukurasa wake EN + SW (`apps/seo/landing.py`, hreflang + Service/FAQ schema), kwa sababu Des 2026 huduma zote zilikuwa `/service/` moja na Google haikuwa na ukurasa wa kuonyesha kwa kila utafutaji. Ongeza huduma mpya hapo, si template mpya.
+- Kila huduma kuu (website, app, chatbot, WiFi) ina ukurasa wake EN + SW (`apps/seo/landing.py`, hreflang + Service/FAQ schema); Kiingereza ndiyo chaguo-msingi (x-default, footer, viungo), kwa sababu mmiliki aliagiza hivyo, kwa sababu Des 2026 huduma zote zilikuwa `/service/` moja na Google haikuwa na ukurasa wa kuonyesha kwa kila utafutaji. Ongeza huduma mpya hapo, si template mpya.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 
 ## 📐 Conventions

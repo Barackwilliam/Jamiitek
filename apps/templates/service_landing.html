@@ -1,7 +1,8 @@
 {% extends 'site/base.html' %}
 {% load jt_contact %}
 {% comment %}
-  Ukurasa wa huduma moja kwa Google (EN + SW). Maudhui: apps/seo/landing.py,
+  Ukurasa wa huduma moja kwa Google (EN + SW). Kiingereza ndiyo lugha kuu (x-default,
+  footer, viungo); Kiswahili ni chaguo la pili. Maudhui: apps/seo/landing.py,
   view: apps/seo/views.py → service_landing.
 {% endcomment %}
 {% block html_lang %}{{ lang }}{% endblock %}
@@ -49,7 +50,7 @@
         <a class="btn btn--gold" href="{{ cta_url }}"{% if cta_ext %} target="_blank" rel="noopener"{% endif %}>{{ p.cta }}</a>
         <a class="btn btn--wa" href="https://wa.me/{% contact 'wa' %}" target="_blank" rel="noopener">WhatsApp</a>
       </div>
-      <p class="lp-lang">{% if lang == 'en' %}Soma kwa Kiswahili: <a href="{{ other_url }}" hreflang="sw" lang="sw">{{ p.name }} kwa Kiswahili</a>{% else %}Read in English: <a href="{{ other_url }}" hreflang="en" lang="en">English version</a>{% endif %}</p>
+      <p class="lp-lang">{% if lang == 'en' %}This page is also available in <a href="{{ other_url }}" hreflang="sw">Kiswahili</a>.{% else %}Read in English: <a href="{{ other_url }}" hreflang="en" lang="en">English version</a>{% endif %}</p>
     </div>
   </div>
 </section>

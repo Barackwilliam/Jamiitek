@@ -2052,3 +2052,11 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         home = self.client.get('/', HTTP_HOST='www.jamiitek.com')
         self.assertContains(home, 'href="/services/wifi-hotspot-billing-system-tanzania/"')
         self.assertContains(home, 'href="/services/website-design-tanzania/"')
+
+    def test_english_is_the_default_language(self):
+        # Kiingereza ni lugha kuu: x-default ni EN, na ukurasa wa EN hauna maandishi ya Kiswahili zaidi ya jina la lugha
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, 'hreflang="x-default" href="https://www.jamiitek.com/services/website-design-tanzania/"')
+        self.assertContains(r, 'also available in <a href="/sw/huduma/kutengeneza-website-tanzania/" hreflang="sw">Kiswahili</a>')
+        self.assertNotContains(r, 'Soma kwa Kiswahili')
+        self.assertNotContains(r, 'Huduma kwa Kiswahili')
