@@ -562,7 +562,9 @@ class SeoAuditFixesTest(NoPingMixin, TestCase):
         self.addCleanup(cache.clear)
 
     def test_sitemaps_and_robots_use_the_canonical_domain_only(self):
-        xml = self.client.get('/sitemap.xml', HTTP_HOST='jamiitek.onrender.com').content.decode()
+        # onrender.com sasa inaelekezwa www (CanonicalHostMiddleware); sitemap ya www ndiyo rasmi
+        self.assertEqual(self.client.get('/sitemap.xml', HTTP_HOST='jamiitek.onrender.com').status_code, 301)
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='www.jamiitek.com').content.decode()
         locs = re.findall(r'<loc>([^<]*)</loc>', xml)
         self.assertTrue(locs)
         self.assertTrue(all(u.startswith('https://www.jamiitek.com/') for u in locs), locs)
@@ -572,7 +574,7 @@ class SeoAuditFixesTest(NoPingMixin, TestCase):
         # Kurasa za kudumu hazina lastmod ya "leo" ya kubuni
         home = re.search(r'<url><loc>https://www.jamiitek.com/</loc>(.*?)</url>', xml, re.S).group(1)
         self.assertNotIn('<lastmod>', home)
-        robots = self.client.get('/robots.txt', HTTP_HOST='jamiitek.com').content.decode()
+        robots = self.client.get('/robots.txt', HTTP_HOST='www.jamiitek.com').content.decode()
         self.assertIn('Sitemap: https://www.jamiitek.com/sitemap.xml', robots)
 
     def test_company_profile_link_only_when_profile_exists(self):
@@ -1958,3 +1960,43 @@ class EmailDiagnosticsTest(TestCase):
         with override_settings(EMAIL_BACKEND='apps.email_backend.OwnerNoticeBackend',
                                EMAIL_REAL_BACKEND='django.core.mail.backends.console.EmailBackend'):
             self.assertFalse(_diagnostics()['is_brevo'])
+
+
+class CanonicalHostRedirectTest(NoPingMixin, TestCase):
+    """onrender.com na jamiitek.com (bila www) zinaelekezwa www — webhooks na API haziguswi."""
+
+    def test_visitor_pages_redirect_to_www(self):
+        for host in ('jamiitek.onrender.com', 'jamiitek.com'):
+            r = self.client.get('/contact/?a=1', HTTP_HOST=host)
+            self.assertEqual(r.status_code, 301, host)
+            self.assertEqual(r['Location'], 'https://www.jamiitek.com/contact/?a=1')
+
+    def test_www_is_not_redirected(self):
+        r = self.client.get('/', HTTP_HOST='www.jamiitek.com')
+        self.assertNotEqual(r.status_code, 301)
+
+    def test_machine_paths_and_posts_are_not_redirected(self):
+        for path in ('/chatbot/webhook/', '/pay/ipn/', '/webhooks/brevo/', '/api/site-status/x/',
+                     '/cron/sync/', '/tasks/daily/', '/admin/', '/portal/'):
+            r = self.client.get(path, HTTP_HOST='jamiitek.onrender.com')
+            self.assertNotEqual(r.status_code, 301, path)
+        r = self.client.post('/contact/', {}, HTTP_HOST='jamiitek.onrender.com')
+        self.assertNotEqual(r.status_code, 301)
+
+
+class PortfolioDisplayTest(TestCase):
+    """Kazi zenye title ya "." zinaonyesha jina la mteja/domain; link za http zinakuwa https."""
+
+    def test_display_name_falls_back(self):
+        from apps.models import PortfolioItem
+        self.assertEqual(PortfolioItem(title='Duka la Mama').display_name, 'Duka la Mama')
+        self.assertEqual(PortfolioItem(title='.', client='Wemasa').display_name, 'Wemasa')
+        self.assertEqual(PortfolioItem(title='.', live_url='http://www.hikerstore.co.tz/').display_name,
+                         'hikerstore.co.tz')
+        self.assertEqual(PortfolioItem(title=' . ').display_name, 'Client project')
+
+    def test_secure_url(self):
+        from apps.models import PortfolioItem
+        self.assertEqual(PortfolioItem(live_url='http://a.co.tz/x').secure_url, 'https://a.co.tz/x')
+        self.assertEqual(PortfolioItem(live_url='https://a.co.tz').secure_url, 'https://a.co.tz')
+        self.assertEqual(PortfolioItem().secure_url, '')

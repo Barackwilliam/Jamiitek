@@ -4,7 +4,7 @@
   Kigezo: p (PortfolioItem)
 {% endcomment %}
 <div class="wm wm--{{ p.mock }}" aria-hidden="true"><div class="wm__s">
-  <div class="wm__nav"><b><i></i>{{ p.title|truncatechars:20 }}</b><span></span><span></span><em>{% if p.mock == 'shop' %}POS{% elif p.mock == 'safari' %}Book{% elif p.mock == 'estate' %}List{% elif p.mock == 'school' %}Login{% elif p.mock == 'food' %}Order{% else %}Contact{% endif %}</em></div>
+  <div class="wm__nav"><b><i></i>{{ p.display_name|truncatechars:20 }}</b><span></span><span></span><em>{% if p.mock == 'shop' %}POS{% elif p.mock == 'safari' %}Book{% elif p.mock == 'estate' %}List{% elif p.mock == 'school' %}Login{% elif p.mock == 'food' %}Order{% else %}Contact{% endif %}</em></div>
   {% if p.mock == 'shop' %}
   <div class="wm-pos">
     <div class="wm-pos__grid">
@@ -29,7 +29,7 @@
   {% elif p.mock == 'food' %}
   <div class="wm-fd"><p><i>🍛</i><span>Pilau ya nyama</span><b>8,000</b></p><p><i>🍟</i><span>Chipsi mayai</span><b>5,000</b></p><p><i>🍌</i><span>Ndizi nyama</span><b>7,000</b></p><em>Agiza kwa WhatsApp</em></div>
   {% else %}
-  <div class="wm-bz"><div><small>{{ p.category|default:"Business"|upper }}</small><b>{{ p.title }}</b><em>Get started →</em></div><span></span></div>
+  <div class="wm-bz"><div><small>{{ p.category|default:"Business"|upper }}</small><b>{{ p.display_name }}</b><em>Get started →</em></div><span></span></div>
   <div class="wm-cards"><p><i style="--c:#DBEAFE"></i><b>Services</b><small>What we do</small></p><p><i style="--c:#FDE7C8"></i><b>About</b><small>Our story</small></p><p><i style="--c:#DCFCE7"></i><b>Contact</b><small>Talk to us</small></p></div>
   {% endif %}
 </div></div>

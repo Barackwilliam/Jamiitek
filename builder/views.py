@@ -321,7 +321,10 @@ def create_site(request):
 def get_started(request):
     """Public chooser: order a website, buy one, or build it yourself."""
     from apps.profile_brochure import WEBSITE_FROM
-    return render(request, 'builder/get_started.html', {'website_from': f'{WEBSITE_FROM:,}'})
+    from apps.views import _product_prices
+    # Bei zote kutoka vyanzo vyake — zilitofautiana na Home (150k / 15k badala ya 450,000 / 180,000)
+    return render(request, 'builder/get_started.html',
+                  {'website_from': f'{WEBSITE_FROM:,}', **_product_prices()})
 
 
 

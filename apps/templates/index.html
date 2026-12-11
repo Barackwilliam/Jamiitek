@@ -491,16 +491,16 @@
     <div class="wk__track" id="wkTrack" tabindex="0" aria-label="Project gallery, scrollable">
       {% for p in portfolio %}
       <article class="wk__card">
-        <a class="wk__link" href="{% url 'portfolio' %}#p-{{ p.pk }}" aria-label="{{ p.title }} — see it in our portfolio"></a>
+        <a class="wk__link" href="{% url 'portfolio' %}#p-{{ p.pk }}" aria-label="{{ p.display_name }} — see it in our portfolio"></a>
         <div class="win__bar" aria-hidden="true"><i></i><i></i><i></i>
-          <span class="win__url">{% if p.live_url %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg><b>{{ p.live_url|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</b>{% else %}{{ p.title }} · preview{% endif %}</span></div>
+          <span class="win__url">{% if p.live_url %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg><b>{{ p.live_url|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</b>{% else %}{{ p.display_name }} · preview{% endif %}</span></div>
         <div class="wk__media">
-          {% if p.image %}<img src="{{ p.image }}" alt="{{ p.title }}{% if p.client %} — {{ p.client }}{% endif %}" width="1600" height="1000" loading="lazy" decoding="async" data-hide-broken>
-          {% else %}<div class="mock mk{% cycle 0 1 2 3 %}" aria-hidden="true"><div class="mock__nav"><b>{{ p.title }}</b><span><i></i><i></i><i></i></span></div><span class="mock__h"></span><span class="mock__h s"></span><span class="mock__p"></span><div class="mock__g"><i></i><i></i><i></i></div></div>{% endif %}
+          {% if p.image %}<img src="{{ p.image }}" alt="{{ p.display_name }}{% if p.client %} — {{ p.client }}{% endif %}" width="1600" height="1000" loading="lazy" decoding="async" data-hide-broken>
+          {% else %}<div class="mock mk{% cycle 0 1 2 3 %}" aria-hidden="true"><div class="mock__nav"><b>{{ p.display_name }}</b><span><i></i><i></i><i></i></span></div><span class="mock__h"></span><span class="mock__h s"></span><span class="mock__p"></span><div class="mock__g"><i></i><i></i><i></i></div></div>{% endif %}
         </div>
         <div class="wk__meta">
           {% if p.category %}<span class="wk__cat">{{ p.category }}</span>{% endif %}
-          <h3>{{ p.title }}</h3>
+          <h3>{{ p.display_name }}</h3>
           {% if p.summary %}<p>{{ p.summary }}</p>{% endif %}
           {% if p.client or p.year or p.live_url %}<div class="wk__foot">
             <span>{% if p.client %}{{ p.client }}{% endif %}{% if p.client and p.year %} &middot; {% endif %}{% if p.year %}{{ p.year }}{% endif %}</span>

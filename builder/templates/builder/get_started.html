@@ -6,7 +6,7 @@
   onyesho la kila moja → msaidizi wa kuchagua → jedwali la kulinganisha →
   vilivyojumuishwa → maswali. Hakuna maktaba za nje; JS ndogo chini.
   Bei/muda ni zilezile zinazotajwa Home: custom kuanzia WEBSITE_FROM ya apps/profile_brochure.py (wiki 2–6),
-  templates kuanzia Tsh 15,000/mwezi, builder bure.
+  templates kuanzia bei ya "Template website" (DEFAULT_PACKAGES) + hosting kwa mwezi, builder bure.
 {% endcomment %}
 {% block title %}Get a Business Website in Tanzania — AI or Custom | JamiiTek{% endblock %}
 {% block og_title %}Get a Business Website in Tanzania — AI or Custom | JamiiTek{% endblock %}
@@ -266,7 +266,7 @@
           <span class="pc__tag">Ready-made</span>
           <h3>Launch a ready-made design</h3>
           <p>Browse professionally designed websites, preview them live on phone and desktop, pick one — we set it up with your name, logo and content.</p>
-          <div class="pc__meta"><span><small>Time</small><b>Hours</b></span><span><small>Price</small><b>From Tsh 15k/mo</b></span><span><small>Who builds</small><b>Us, for you</b></span></div>
+          <div class="pc__meta"><span><small>Time</small><b>Hours</b></span><span><small>Price</small><b>From Tsh {{ template_price }}</b></span><span><small>Who builds</small><b>Us, for you</b></span></div>
           <ul>
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Designs for shops, tourism, food, schools, NGOs</li>
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Hosting, SSL and backups included</li>
@@ -282,7 +282,7 @@
           <span class="pc__tag">Custom · Full service</span>
           <h3>Order a custom website</h3>
           <p>Tell us what you need in a short questionnaire. You get a proposal with a fixed price and timeline, and our team designs and builds everything.</p>
-          <div class="pc__meta"><span><small>Time</small><b>2–6 weeks</b></span><span><small>Price</small><b>From Tsh 150k</b></span><span><small>Who builds</small><b>JamiiTek team</b></span></div>
+          <div class="pc__meta"><span><small>Time</small><b>2–6 weeks</b></span><span><small>Price</small><b>From Tsh {{ website_from }}</b></span><span><small>Who builds</small><b>JamiiTek team</b></span></div>
           <ul>
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Unique design built around your brand</li>
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Shops, bookings, systems, payments &amp; integrations</li>
@@ -321,7 +321,7 @@
         <thead><tr><th></th><th style="--k:#7C5CFF"><small>AI</small>Let AI build it</th><th style="--k:#16A34A"><small>Free</small>Build it yourself</th><th style="--k:#0E9BC8"><small>Ready-made</small>Template</th><th style="--k:#1B4C8C"><small>Full service</small>Custom website</th></tr></thead>
         <tbody>
           <tr><th>Time to launch</th><td><b>Under a minute</b></td><td><b>~10 minutes</b></td><td><b>Hours</b></td><td><b>2–6 weeks</b></td></tr>
-          <tr><th>Price</th><td>Free to try</td><td>Free</td><td>From Tsh 15,000/mo</td><td>From Tsh {{ website_from }}</td></tr>
+          <tr><th>Price</th><td>Free to try</td><td>Free</td><td>From Tsh {{ template_price }} + {{ template_hosting }}/mo</td><td>From Tsh {{ website_from }}</td></tr>
           <tr><th>Who does the work</th><td>AI writes, you review</td><td>You</td><td>We set it up</td><td>Our team, start to finish</td></tr>
           <tr><th>Free yourname.jamiitek.com</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="n">Own domain</td></tr>
           <tr><th>Your own .co.tz / .com</th><td>Add any time</td><td>Add any time</td><td>Add any time</td><td class="y">✓ Included setup</td></tr>
