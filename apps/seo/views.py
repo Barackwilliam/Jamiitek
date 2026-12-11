@@ -186,3 +186,78 @@ def llms_txt(request):
         txt = '\n'.join(lines) + '\n'
         cache.set(key, txt, 3600)
     return HttpResponse(txt, content_type='text/plain; charset=utf-8')
+
+
+def service_landing(request, slug, lang):
+    """
+    Ukurasa wa huduma moja (EN /services/<slug>/ au SW /sw/huduma/<slug>/).
+    Maudhui yako apps/seo/landing.py; kila ukurasa una toleo la lugha nyingine
+    (hreflang), Service + FAQ + Breadcrumb schema.
+    """
+    from django.http import Http404
+    from django.shortcuts import render
+    from apps.seo import landing
+    from apps.seo.schema import (
+        organization_schema, service_schema, faq_schema, breadcrumb_schema, render_schemas,
+    )
+    found = landing.BY_SLUG.get(slug)
+    if not found or found[1] != lang:
+        raise Http404
+    key = found[0]
+    page = dict(landing.PAGES[key][lang])
+    other = 'sw' if lang == 'en' else 'en'
+    url = landing.page_url(key, lang)
+
+    low_price = None
+    price_rows = list(page['price_rows'])
+    if key == 'chatbot':
+        from apps.chatbot.models import SubscriptionPlan
+        plan = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        if plan:
+            low_price = plan.price_tzs
+            price_rows.append(('JamiiBot', f"{'from' if lang == 'en' else 'kuanzia'} TZS {plan.price_tzs:,}"
+                                           f"{'/month' if lang == 'en' else '/mwezi'}"))
+        price_rows.append(('Free trial' if lang == 'en' else 'Majaribio bure', '7 days' if lang == 'en' else 'siku 7'))
+    elif key == 'website':
+        low_price = landing.TEMPLATE_FROM
+    elif key == 'app':
+        low_price = landing.APP_FROM
+
+    if key == 'chatbot':
+        cta_url, cta_ext = '/chatbot/register/', False
+    elif key == 'wifi':
+        cta_url, cta_ext = landing.WIFI_SIGNUP, True
+    else:
+        cta_url, cta_ext = '/get-started/', False
+
+    home = 'Home' if lang == 'en' else 'Mwanzo'
+    services = 'Services' if lang == 'en' else 'Huduma'
+    crumbs = [(home, '/'), (services, '/service/'), (page['name'], url)]
+
+    related = [(landing.PAGES[k][lang]['name'], landing.page_url(k, lang))
+               for k in landing.PAGES if k != key]
+
+    context = {
+        'p': page,
+        'key': key,
+        'lang': lang,
+        'price_rows': price_rows,
+        'cta_url': cta_url,
+        'cta_ext': cta_ext,
+        'related': related,
+        'crumbs': crumbs,
+        'wifi_url': landing.WIFI_URL,
+        'url_en': landing.page_url(key, 'en'),
+        'url_sw': landing.page_url(key, 'sw'),
+        'other_url': landing.page_url(key, other),
+        'page_title': page['title'],
+        'page_desc': page['desc'],
+        'canonical': f"https://www.jamiitek.com{url}",
+        'schema_markup': render_schemas(
+            organization_schema(),
+            service_schema(page['name'], page['desc'], url, lang, low_price),
+            breadcrumb_schema(crumbs),
+            faq_schema(page['faqs']),
+        ),
+    }
+    return render(request, 'service_landing.html', context)

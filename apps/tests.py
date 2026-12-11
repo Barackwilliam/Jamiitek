@@ -2000,3 +2000,55 @@ class PortfolioDisplayTest(TestCase):
         self.assertEqual(PortfolioItem(live_url='http://a.co.tz/x').secure_url, 'https://a.co.tz/x')
         self.assertEqual(PortfolioItem(live_url='https://a.co.tz').secure_url, 'https://a.co.tz')
         self.assertEqual(PortfolioItem().secure_url, '')
+
+
+class ServiceLandingPagesTest(NoPingMixin, TestCase):
+    """Kurasa za huduma kwa Google (EN + SW): zipo, zina hreflang, schema na ziko kwenye sitemap."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_every_page_renders_in_both_languages(self):
+        from apps.seo.landing import PAGES, page_url
+        for key in PAGES:
+            en, sw = page_url(key, 'en'), page_url(key, 'sw')
+            for lang, url in (('en', en), ('sw', sw)):
+                r = self.client.get(url, HTTP_HOST='www.jamiitek.com')
+                self.assertEqual(r.status_code, 200, url)
+                html = r.content.decode()
+                self.assertIn(f'<html lang="{lang}"', html)
+                self.assertIn(f'<link rel="canonical" href="https://www.jamiitek.com{url}">', html)
+                self.assertIn(f'hreflang="en" href="https://www.jamiitek.com{en}"', html)
+                self.assertIn(f'hreflang="sw" href="https://www.jamiitek.com{sw}"', html)
+                self.assertIn('"@type": "Service"', html)
+                self.assertIn('"@type": "FAQPage"', html)
+                self.assertEqual(html.count('<h1'), 1, url)
+
+    def test_slug_only_works_under_its_own_language(self):
+        r = self.client.get('/services/kutengeneza-website-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+        r = self.client.get('/sw/huduma/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+
+    def test_prices_come_from_their_sources(self):
+        from apps.profile_brochure import WEBSITE_FROM
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, f'TZS {WEBSITE_FROM:,}')
+        from apps.chatbot.models import SubscriptionPlan
+        cheapest = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
+        if cheapest:
+            self.assertContains(r, f'TZS {cheapest.price_tzs:,}/mwezi')
+        self.assertContains(r, 'siku 7')
+
+    def test_pages_are_in_the_sitemap_and_footer(self):
+        from apps.seo.landing import all_pages, page_url
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='www.jamiitek.com').content.decode()
+        for key, lang in all_pages():
+            self.assertIn(f'<loc>https://www.jamiitek.com{page_url(key, lang)}</loc>', xml)
+        home = self.client.get('/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(home, 'href="/services/wifi-hotspot-billing-system-tanzania/"')
+        self.assertContains(home, 'href="/services/website-design-tanzania/"')

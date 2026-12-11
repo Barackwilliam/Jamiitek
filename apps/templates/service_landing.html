@@ -1,0 +1,99 @@
+{% extends 'site/base.html' %}
+{% load jt_contact %}
+{% comment %}
+  Ukurasa wa huduma moja kwa Google (EN + SW). Maudhui: apps/seo/landing.py,
+  view: apps/seo/views.py → service_landing.
+{% endcomment %}
+{% block html_lang %}{{ lang }}{% endblock %}
+{% block hreflang %}
+<link rel="alternate" hreflang="en" href="https://www.jamiitek.com{{ url_en }}">
+<link rel="alternate" hreflang="sw" href="https://www.jamiitek.com{{ url_sw }}">
+<link rel="alternate" hreflang="x-default" href="https://www.jamiitek.com{{ url_en }}">
+{% endblock %}
+
+{% block head %}
+<style>
+.lp-pts{display:grid;gap:16px;margin-top:8px}
+@media (min-width:860px){.lp-pts{grid-template-columns:repeat(2,1fr);gap:20px}}
+.lp-pt{padding:22px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.lp-pt h3{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}
+.lp-pt p{margin:0;color:var(--muted)}
+.lp-price{max-width:620px;margin:0 auto;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.lp-price div{display:flex;justify-content:space-between;gap:16px;padding:16px 20px;border-top:1px solid var(--line)}
+.lp-price div:first-child{border-top:0}
+.lp-price b{white-space:nowrap}
+.lp-rel{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.lp-rel a{padding:9px 14px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:14.5px}
+.lp-lang{font-size:14px;margin-top:18px;color:var(--muted)}
+.lp-lang a{text-decoration:underline}
+.faq{max-width:820px;margin-inline:auto;display:grid;gap:10px}
+.faq details{border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line);transition:box-shadow .3s}
+.faq details[open]{box-shadow:0 0 0 1px var(--gold),var(--sh-1)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;cursor:pointer;list-style:none;font:600 16px/1.4 'Sora';letter-spacing:-.015em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--paper);font:500 20px/1 'Inter';transition:transform .35s var(--ease),background .3s}
+.faq details[open] summary::after{transform:rotate(45deg);background:var(--amber)}
+.faq .a{padding:0 20px 20px;color:var(--muted)}
+.faq .a{padding:0 20px 20px;color:var(--muted)}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="ph" data-live>
+  <div class="wrap ph__in">
+    <div>
+      <nav class="crumb" aria-label="Breadcrumb">{% for name, href in crumbs %}{% if not forloop.last %}<a href="{{ href }}">{{ name }}</a><i></i>{% else %}<span>{{ name }}</span>{% endif %}{% endfor %}</nav>
+      <h1>{{ p.h1 }}</h1>
+      <p class="ph__lead">{{ p.lead }}</p>
+      <div class="acts">
+        <a class="btn btn--gold" href="{{ cta_url }}"{% if cta_ext %} target="_blank" rel="noopener"{% endif %}>{{ p.cta }}</a>
+        <a class="btn btn--wa" href="https://wa.me/{% contact 'wa' %}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <p class="lp-lang">{% if lang == 'en' %}Soma kwa Kiswahili: <a href="{{ other_url }}" hreflang="sw" lang="sw">{{ p.name }} kwa Kiswahili</a>{% else %}Read in English: <a href="{{ other_url }}" hreflang="en" lang="en">English version</a>{% endif %}</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sh"><span class="eyebrow">{% if lang == 'en' %}What you get{% else %}Unachopata{% endif %}</span>
+      <h2>{% if lang == 'en' %}Why businesses in Tanzania choose JamiiTek{% else %}Kwa nini biashara Tanzania zinachagua JamiiTek{% endif %}</h2></div>
+    <div class="lp-pts">
+      {% for title, text in p.points %}<div class="lp-pt"><h3>{{ title }}</h3><p>{{ text }}</p></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if price_rows %}
+<section class="sec" style="background:var(--paper)">
+  <div class="wrap">
+    <div class="sh sh--c"><span class="eyebrow">{% if lang == 'en' %}Prices{% else %}Bei{% endif %}</span>
+      <h2>{% if lang == 'en' %}Clear prices in TZS{% else %}Bei wazi kwa TZS{% endif %}</h2></div>
+    <div class="lp-price">{% for label, value in price_rows %}<div><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}</div>
+    {% if key == 'chatbot' %}<p style="text-align:center;margin-top:16px"><a href="{% url 'jamiibot_landing' %}" style="text-decoration:underline">{% if lang == 'en' %}See all JamiiBot plans{% else %}Ona vifurushi vyote vya JamiiBot{% endif %}</a></p>{% endif %}
+    {% if key == 'wifi' %}<p style="text-align:center;margin-top:16px"><a href="{{ wifi_url }}" target="_blank" rel="noopener" style="text-decoration:underline">{% if lang == 'en' %}See how JamiiLite 5G works{% else %}Ona jinsi JamiiLite 5G inavyofanya kazi{% endif %}</a></p>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sh sh--c"><span class="eyebrow">{% if lang == 'en' %}Questions{% else %}Maswali{% endif %}</span>
+      <h2>{% if lang == 'en' %}Common questions{% else %}Maswali yanayoulizwa mara nyingi{% endif %}</h2></div>
+    <div class="faq">
+      {% for q, a in p.faqs %}<details{% if forloop.first %} open{% endif %}><summary>{{ q }}</summary><div class="a">{{ a }}</div></details>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="background:var(--paper)">
+  <div class="wrap">
+    <div class="sh sh--c"><h2>{% if lang == 'en' %}Other services{% else %}Huduma nyingine{% endif %}</h2></div>
+    <div class="lp-rel">
+      {% for name, href in related %}<a href="{{ href }}">{{ name }}</a>{% endfor %}
+      <a href="{% url 'portfolio' %}">{% if lang == 'en' %}Our work{% else %}Kazi zetu{% endif %}</a>
+      <a href="{% url 'contact' %}">{% if lang == 'en' %}Contact us{% else %}Wasiliana nasi{% endif %}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
