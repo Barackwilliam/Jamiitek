@@ -1400,7 +1400,22 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     # optionally ask the user to describe what they need.
     # Awali picha/faili bila maelezo zilipata MAJIBU MAWILI: shukrani ya
     # kupokea, kisha AI ikajibu tena "[Mteja alituma picha]". Sasa ni moja.
-    if msg_type == 'image' and not media_caption:
+    # Picha: bot inaiona (vision.py) na maelezo yanaingia kwenye ujumbe wa
+    # mteja. Tunasasisha pia ujumbe uliohifadhiwa, ili jibu linalofuata
+    # likumbuke picha ilikuwa ya nini (historia ilikuwa na "[Picha]" tu).
+    seen = ''
+    if msg_type == 'image' and msg_data.get('image_base64'):
+        from . import vision
+        seen = vision.describe(bot, msg_data['image_base64'], msg_data.get('image_mime'), media_caption)
+        if seen:
+            saved = conv.messages.filter(role='user').order_by('-id').first()
+            if saved:
+                saved.content = vision.ai_text(seen, media_caption)
+                saved.save(update_fields=['content'])
+
+    if seen:
+        ai_text = vision.ai_text(seen, media_caption)
+    elif msg_type == 'image' and not media_caption:
         ack = "Nimepokea picha yako 📷 Nieleze kidogo unachohitaji nikusaidie."
         _send_and_save(wa, conv, from_phone, ack)
         return
@@ -1727,6 +1742,13 @@ def _baileys_to_msg_data(payload: dict) -> dict:
 
     if payload.get('location'):
         data['location'] = payload['location']
+
+    # Picha: bridge inaipakua na kuituma kama base64. Haielezwi hapa —
+    # duka linaweza kuihitaji kama uthibitisho wa malipo kwanza, na
+    # kuieleza kunatumia kikomo cha Gemini (angalia `_process_message`).
+    if msg_type == 'image' and payload.get('image_base64'):
+        data['image_base64'] = payload['image_base64']
+        data['image_mime'] = payload.get('image_mime', 'image/jpeg')
 
     # ── Sauti -> maandishi ────────────────────────────────────────
     # Bila hii, voice note ilikuwa inakuwa "[Sauti]" na AI ikijibu
