@@ -2167,6 +2167,8 @@ def chatbot_knowledge(request):
     for d in docs:
         d.pages = documents.pages_of(d)
         d.warnings = documents.warnings(d)
+        d.organized_from = documents.organized_from(d)
+        d.body = documents.body_of(d.content)
     # "Jaribu swali": taarifa zipi bot ingetumia (bila kuita AI)
     trial = None
     question = (request.GET.get('jaribu') or '').strip()[:300]
@@ -2197,22 +2199,28 @@ def _add_document(request, bot):
     from . import documents
     action = request.POST.get('action')
     try:
+        if bot.documents.count() >= documents.MAX_DOCS:
+            raise documents.DocError(f"You can add up to {documents.MAX_DOCS} sources. Remove one first.")
+        # Link na faili: soma -> chambua na panga (digest.py) -> hifadhi
         if action == 'add_url':
             url = request.POST.get('url', '').strip()
             if not url:
                 raise documents.DocError("Paste a link first.")
             title, text = documents.read_url(url)
-            doc, cut = documents.save(bot, 'url', title, url, text)
+            content, state = documents.prepare(bot, 'url', title, text)
+            doc, cut = documents.save(bot, 'url', title, url, content)
         elif action == 'add_file':
             f = request.FILES.get('file')
             if not f:
                 raise documents.DocError("Choose a file first.")
             title, text = documents.read_file(f)
-            doc, cut = documents.save(bot, 'file', title, f.name, text)
+            content, state = documents.prepare(bot, 'file', title, text)
+            doc, cut = documents.save(bot, 'file', title, f.name, content)
         else:
             text = request.POST.get('text', '')
             title = request.POST.get('title', '').strip() or 'Notes'
             doc, cut = documents.save(bot, 'text', title, '', text)
+            state = 'pasted'
     except documents.DocError as e:
         messages.error(request, str(e))
         return None
@@ -2221,18 +2229,28 @@ def _add_document(request, bot):
         messages.error(request, "Something went wrong reading that. Please try again.")
         return None
 
-    _report_read(request, bot, doc, cut)
+    _report_read(request, bot, doc, cut, state)
     return doc
 
 
-def _report_read(request, bot, doc, cut):
-    """Ujumbe kwa mmiliki: kurasa ngapi, herufi ngapi, na onyo kama ni kidogo mno."""
+def _report_read(request, bot, doc, cut, state='pasted'):
+    """Ujumbe kwa mmiliki: kurasa ngapi, kilichobaki baada ya kupangwa, na maonyo."""
     from . import documents
     pages = documents.pages_of(doc)
     note = " Only the first part was kept because it was very long." if cut else ""
-    what = (f"{len(pages)} page{'s' if len(pages) != 1 else ''}, " if doc.kind == 'url' else '')
-    messages.success(request, f"{bot.bot_name} has read “{doc.title}” ({what}{doc.chars:,} characters) "
-                              f"and uses it from the next message.{note}")
+    what = f"{len(pages)} page{'s' if len(pages) != 1 else ''}, " if doc.kind == 'url' else ''
+    raw_n = documents.organized_from(doc)
+    if state == 'ok' and raw_n:
+        kept = len(documents.body_of(doc.content))
+        messages.success(request, f"{bot.bot_name} read “{doc.title}” ({what}{raw_n:,} characters), "
+                                  f"kept the useful parts and organized them ({kept:,} characters). "
+                                  f"It uses them from the next message.{note}")
+    else:
+        messages.success(request, f"{bot.bot_name} has read “{doc.title}” ({what}{doc.chars:,} characters) "
+                                  f"and uses it from the next message.{note}")
+    if state == 'raw':
+        messages.warning(request, "It couldn't be organized right now, so it was saved as read. "
+                                  "Press the read-again button later to organize it.")
     for w in documents.warnings(doc):
         messages.warning(request, w)
 
@@ -2260,14 +2278,14 @@ def chatbot_document_action(request, doc_id):
     elif action == 'refresh':
         from . import documents
         try:
-            doc, cut = documents.refresh(doc)
+            doc, cut, state = documents.refresh(doc)
         except documents.DocError as e:
             messages.error(request, str(e))
         except Exception:
             logger.exception('kusoma link upya kumeshindwa')
             messages.error(request, "Something went wrong reading that. Please try again.")
         else:
-            _report_read(request, bot, doc, cut)
+            _report_read(request, bot, doc, cut, state)
     return redirect(back)
 
 

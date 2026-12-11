@@ -139,7 +139,7 @@ textarea::placeholder{color:var(--text-3)}
     {% csrf_token %}
     <input type="hidden" name="action" value="add_url">
     <input class="inp" type="url" name="url" required placeholder="https://yourbusiness.co.tz">
-    <div class="hint">The bot reads this page and up to 5 more pages on the same website.</div>
+    <div class="hint">The bot reads this page and up to 5 more pages on the same website, then keeps only what helps customers (services, prices, contacts, hours) and leaves out menus and sign-in pages.</div>
     <div class="row"><button type="submit" class="b b-go"><i class="fas fa-book-open"></i> Read this link</button></div>
   </form>
 
@@ -173,9 +173,10 @@ textarea::placeholder{color:var(--text-3)}
         </ul>
         {% endif %}
         {% for w in d.warnings %}<div class="src-warn">{{ w }}</div>{% endfor %}
+        {% if d.organized_from %}<div class="src-m">Organized from {{ d.organized_from }} characters read · keeps only what helps customers</div>{% endif %}
         <details class="src-read">
-          <summary>See what {{ bot.bot_name }} read</summary>
-          <pre>{{ d.content|truncatechars:20000 }}</pre>
+          <summary>See what {{ bot.bot_name }} {% if d.organized_from %}kept{% else %}read{% endif %}</summary>
+          <pre>{{ d.body|truncatechars:20000 }}</pre>
         </details>
       </div>
       {% if d.kind == 'url' %}
