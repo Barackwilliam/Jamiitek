@@ -137,12 +137,12 @@ Inaendelea:
 ## 🐛 Bugs zinazojulikana
 - Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
-- Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Render shell → `python manage.py optimize_images --apply` (faili za zamani hazifutwi).
+- Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Manage → Punguza picha → "Punguza sasa" (superuser; inaendesha `optimize_images --apply` nyuma, kwa sababu Render free plan haina Shell; faili za zamani hazifutwi).
 - Kazi 4 za portfolio ziko chini (Agrohub, Mudandaza — suspended; kilimocom.ct.ws — error; nalalahouse.com — domain imeisha): ondoa `is_featured` admin au zirudishe hewani.
 - Hakuna ukurasa wa Terms & Conditions (vifungu vya mkataba viko `docs/vifungu-vya-mkataba.md`).
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
-0. Baada ya deploy ya redirect: wasilisha `https://www.jamiitek.com/sitemap.xml` Google Search Console, endesha `optimize_images --apply`.
+0. Baada ya deploy ya redirect: wasilisha `https://www.jamiitek.com/sitemap.xml` Google Search Console, bonyeza Manage → Punguza picha → "Punguza sasa".
 0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 1. Baada ya deploy: futa spam za newsletter (Admin → Newsletter subscribers → chuja kwa tarehe → chagua zote → Delete). Angalia homepage ina "From TZS 450,000" (kadi ya Website Development) na hero ya JamiiBot ina 5,000.
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.

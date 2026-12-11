@@ -2000,3 +2000,53 @@ class PortfolioDisplayTest(TestCase):
         self.assertEqual(PortfolioItem(live_url='http://a.co.tz/x').secure_url, 'https://a.co.tz/x')
         self.assertEqual(PortfolioItem(live_url='https://a.co.tz').secure_url, 'https://a.co.tz')
         self.assertEqual(PortfolioItem().secure_url, '')
+
+
+class ManageOptimizeImagesTest(TestCase):
+    """Kitufe cha kupunguza picha (Render free plan haina Shell) — superuser tu."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.staff = User.objects.create_user('staff', password='x', is_staff=True)
+        self.boss = User.objects.create_superuser('boss', password='x')
+
+    def test_staff_asiye_superuser_hazuiwi_kuona(self):
+        self.client.force_login(self.staff)
+        r = self.client.get('/manage/optimize-images/')
+        self.assertEqual(r.status_code, 302)
+
+    def test_superuser_anaanzisha_kazi_na_kuona_matokeo(self):
+        from apps import management_views as mv
+        self.client.force_login(self.boss)
+        self.assertEqual(self.client.get('/manage/optimize-images/').status_code, 200)
+
+        class Mara:  # thread inayoendesha papo hapo, ili test ione matokeo
+            def __init__(self, target, args, daemon):
+                self.target, self.args = target, args
+            def start(self):
+                self.target(*self.args)
+
+        with mock.patch('threading.Thread', Mara), \
+                mock.patch('django.core.management.call_command') as cc, \
+                mock.patch('django.db.connection.close'):
+            cc.side_effect = lambda *a, **k: k['stdout'].write('Picha 3: 1.5 MB → 0.2 MB')
+            r = self.client.post('/manage/optimize-images/', {'mode': 'apply'})
+        self.assertEqual(r.status_code, 302)
+        cc.assert_called_once()
+        self.assertTrue(cc.call_args.kwargs['apply'])
+        from django.core.cache import cache
+        state = cache.get(mv.OPTIMIZE_STATE_KEY)
+        self.assertEqual(state['status'], 'done')
+        self.assertContains(self.client.get('/manage/optimize-images/'), 'Picha 3: 1.5 MB')
+
+    def test_preview_haibadilishi_kitu(self):
+        self.client.force_login(self.boss)
+        with mock.patch('threading.Thread') as T:
+            self.client.post('/manage/optimize-images/', {'mode': 'preview'})
+        from apps import management_views as mv
+        calls = [c for c in T.call_args_list if c.kwargs.get('target') is mv._run_optimize_images]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].kwargs['args'], (False,))
