@@ -344,6 +344,9 @@ GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
 # AI_PROVIDER=groq kwenye Render inarudisha Groq kuwa mkuu bila deploy.
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+# JamiiBot: key ya Gemini ya bure ya project TOFAUTI (kikomo cha bure ni cha kila project),
+# ili bot zisimalize kikomo cha blog/proposals. Ikiachwa tupu, inatumia GEMINI_API_KEY.
+JAMIIBOT_GEMINI_API_KEY = os.getenv('JAMIIBOT_GEMINI_API_KEY', '')
 
 # Google Search Console — ukaguzi wa SEO wa kila wiki (apps/seo/gsc.py).
 # JSON ya service account (au base64 yake); ruhusa ya kusoma tu.

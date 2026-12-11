@@ -59,6 +59,23 @@ textarea::placeholder{color:var(--text-3)}
 .on{font-family:var(--mono);font-size:10.5px;color:var(--green);background:var(--green-d);
   border-radius:99px;padding:3px 10px;margin-left:8px;vertical-align:middle}
 
+.src{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.src:first-of-type{border-top:0}
+.src-i{width:32px;height:32px;border-radius:8px;background:var(--card-s);display:flex;
+  align-items:center;justify-content:center;color:var(--text-2);flex-shrink:0}
+.src-b{flex:1;min-width:0}
+.src-t{font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src-m{font-family:var(--mono);font-size:10.5px;color:var(--text-3);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src.off .src-t{color:var(--text-3);text-decoration:line-through}
+.tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:transparent;color:var(--text-2);border-radius:99px;
+  padding:6px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.tab[aria-selected="true"]{background:var(--purple-d);color:var(--text);border-color:rgba(245,166,35,.3)}
+.pane[hidden]{display:none}
+.inp{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 14px;color:var(--text);font-size:13.5px;font-family:inherit}
+.inp:focus{outline:2px solid rgba(245,166,35,.4);outline-offset:1px}
 .sect{font-family:var(--mono);font-size:10.5px;color:var(--text-3);text-transform:uppercase;
   letter-spacing:1.1px;margin:30px 0 13px}
 .empty{text-align:center;padding:52px 20px;color:var(--text-3)}
@@ -86,6 +103,70 @@ textarea::placeholder{color:var(--text-3)}
       <span class="rules-n"><span id="rules-n">{{ bot.custom_rules|length }}</span> / {{ rules_max }}</span>
     </div>
   </form>
+</div>
+
+<div class="lead" id="sources">
+  <h2>Teach from your website or files</h2>
+  <p>
+    Give {{ bot.bot_name }} your website link, a price list, a menu or a brochure.
+    It reads it once and answers customers from it. Only the parts that match each
+    question are used, so long files don't slow it down.
+  </p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab" role="tab" aria-selected="true" data-pane="p-url"><i class="fas fa-link"></i> Website link</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-pane="p-file"><i class="fas fa-file-arrow-up"></i> File</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-pane="p-text"><i class="fas fa-align-left"></i> Paste text</button>
+  </div>
+
+  <form method="post" class="pane" id="p-url" data-busy>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_url">
+    <input class="inp" type="url" name="url" required placeholder="https://yourbusiness.co.tz">
+    <div class="hint">The bot reads this page and up to 5 more pages on the same website.</div>
+    <div class="row"><button type="submit" class="b b-go"><i class="fas fa-book-open"></i> Read this link</button></div>
+  </form>
+
+  <form method="post" enctype="multipart/form-data" class="pane" id="p-file" hidden data-busy>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_file">
+    <input class="inp" type="file" name="file" required accept=".pdf,.docx,.txt,.md,.csv">
+    <div class="hint">PDF, Word (.docx), TXT or CSV, up to 5 MB. Scanned pictures can't be read.</div>
+    <div class="row"><button type="submit" class="b b-go"><i class="fas fa-book-open"></i> Read this file</button></div>
+  </form>
+
+  <form method="post" class="pane" id="p-text" hidden data-busy>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_text">
+    <input class="inp" type="text" name="title" maxlength="200" placeholder="Title, for example: Delivery and returns" style="margin-bottom:8px">
+    <textarea name="text" required placeholder="Paste anything your customers ask about…"></textarea>
+    <div class="row"><button type="submit" class="b b-go"><i class="fas fa-check"></i> Save</button></div>
+  </form>
+
+  {% if documents %}
+  <div style="margin-top:18px">
+    {% for d in documents %}
+    <div class="src{% if not d.is_active %} off{% endif %}">
+      <div class="src-i"><i class="fas {% if d.kind == 'url' %}fa-globe{% elif d.kind == 'file' %}fa-file-lines{% else %}fa-note-sticky{% endif %}"></i></div>
+      <div class="src-b">
+        <div class="src-t">{{ d.title }}</div>
+        <div class="src-m">{% if d.source %}{{ d.source }} · {% endif %}{{ d.chars|floatformat:0 }} characters · added {{ d.created_at|timesince }} ago</div>
+      </div>
+      <form method="post" action="{% url 'chatbot_document_action' d.id %}">
+        {% csrf_token %}
+        <button type="submit" name="action" value="toggle" class="b" title="{% if d.is_active %}Turn off{% else %}Turn on{% endif %}">
+          {% if d.is_active %}On{% else %}Off{% endif %}
+        </button>
+      </form>
+      <form method="post" action="{% url 'chatbot_document_action' d.id %}" onsubmit="return confirm('Remove “{{ d.title|escapejs }}”?');">
+        {% csrf_token %}
+        <button type="submit" name="action" value="delete" class="b b-x" style="margin-left:0" aria-label="Remove {{ d.title }}"><i class="fas fa-trash"></i></button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="hint">{{ documents|length }} of {{ doc_max }} sources · room left: {{ doc_room }} of {{ doc_total_max }} characters</div>
+  {% endif %}
 </div>
 
 <div class="lead">
@@ -174,6 +255,18 @@ textarea::placeholder{color:var(--text-3)}
   const csrf = '{{ csrf_token }}';
   const rules = document.getElementById('rules-box'), n = document.getElementById('rules-n');
   if (rules && n) rules.addEventListener('input', () => { n.textContent = rules.value.length; });
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+      document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== tab.dataset.pane; });
+    });
+  });
+  document.querySelectorAll('form[data-busy]').forEach(f => {
+    f.addEventListener('submit', () => {
+      const b = f.querySelector('button[type=submit]');
+      if (b) { b.disabled = true; b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reading…'; }
+    });
+  });
   document.querySelectorAll('[data-draft]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.draft;
