@@ -9,10 +9,21 @@ SITE_URL = "https://www.jamiitek.com"
 SITE_NAME = "JamiiTek"
 SITE_LOGO = "https://www.jamiitek.com/static/images/logo.png"
 from apps.contact import contact as _contact
+from apps.profile_brochure import WEBSITE_FROM
 PHONE = _contact()["phone"]          # apps/contact.py — namba moja kila mahali
 EMAIL = "info@jamiitek.com"
 ADDRESS = "Dar es Salaam, Tanzania"
 FOUNDING_YEAR = "2020"
+
+
+YOUTUBE_CHANNEL_ID_URL = "https://www.youtube.com/channel/UCc3sqibSgctHd2gshbb_vOg"
+
+
+def _social_profiles():
+    from django.conf import settings
+    links = [u for u in getattr(settings, 'SOCIAL_LINKS', {}).values() if u]
+    # Anwani ya kudumu ya channel (haibadiliki hata handle ikibadilika)
+    return links + [YOUTUBE_CHANNEL_ID_URL]
 
 
 def organization_schema():
@@ -22,6 +33,10 @@ def organization_schema():
         "@type": "Organization",
         "@id": f"{SITE_URL}/#organization",
         "name": SITE_NAME,
+        # Jina la kisheria na usajili wa BRELA (apps/contact.py)
+        "legalName": _contact()["legal_name"],
+        "identifier": {"@type": "PropertyValue", "propertyID": "BRELA Business Name Registration",
+                       "value": _contact()["reg_no"]},
         "url": SITE_URL,
         "logo": SITE_LOGO,
         "foundingDate": FOUNDING_YEAR,
@@ -45,8 +60,10 @@ def organization_schema():
                 "availableLanguage": ["English", "Swahili"]
             }
         ],
+        # Wasifu rasmi wa kampuni kwenye mitandao (YouTube, n.k.) — Google inaviunganisha na website
         "sameAs": [
             f"https://wa.me/{_contact()['wa']}",
+            *_social_profiles(),
         ],
         "areaServed": {
             "@type": "GeoCircle",
@@ -95,7 +112,7 @@ def local_business_schema():
         "url": SITE_URL,
         "telephone": PHONE,
         "email": EMAIL,
-        "priceRange": "TZS 150,000 - TZS 5,000,000",
+        "priceRange": f"TZS {WEBSITE_FROM:,} - TZS 5,000,000",
         "currenciesAccepted": "TZS",
         "paymentAccepted": "NMB Bank, M-Pesa, Airtel Money, Tigo Pesa",
         "address": {
@@ -166,7 +183,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Starter Plan",
-                "price": "15000",
+                "price": "5000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "5,000 messages per month",
@@ -175,7 +192,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Business Plan",
-                "price": "30000",
+                "price": "10000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "10,000 messages per month — Most Popular",
@@ -184,7 +201,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Enterprise Plan",
-                "price": "60000",
+                "price": "15000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "Unlimited messages per month",
@@ -250,3 +267,21 @@ def render_schemas(*schemas):
         for s in combined
     )
     return scripts
+
+def service_schema(name, description, url, lang, low_price=None):
+    """Service — ukurasa wa huduma moja (landing page), unaounganishwa na Organization."""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": f"{SITE_URL}{url}#service",
+        "name": name,
+        "description": description,
+        "url": f"{SITE_URL}{url}",
+        "inLanguage": lang,
+        "provider": {"@id": f"{SITE_URL}/#organization"},
+        "areaServed": {"@type": "Country", "name": "Tanzania"},
+    }
+    if low_price:
+        data["offers"] = {"@type": "Offer", "price": str(low_price), "priceCurrency": "TZS",
+                          "url": f"{SITE_URL}{url}"}
+    return data

@@ -314,11 +314,11 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 11h12.2l-4.6-4.6L13 5l7 7-7 7-1.4-1.4 4.6-4.6H4z"/></svg></button>
       </form>
       <div class="tlds" role="group" aria-label="Domain prices">
-        <button type="button" class="tld" data-tld=".com"><b>.com</b><small>Tsh 30,000</small></button>
-        <button type="button" class="tld on" data-tld=".co.tz"><b>.co.tz</b><small>Tsh 25,000</small></button>
-        <button type="button" class="tld" data-tld=".tz"><b>.tz</b><small>Tsh 15,000</small></button>
-        <button type="button" class="tld" data-tld=".org"><b>.org</b><small>Tsh 30,000</small></button>
-        <button type="button" class="tld" data-tld=".net"><b>.net</b><small>Tsh 30,000</small></button>
+        <button type="button" class="tld" data-tld=".com"><b>.com</b><small>Tsh {{ tld_prices.com }}</small></button>
+        <button type="button" class="tld on" data-tld=".co.tz"><b>.co.tz</b><small>Tsh {{ tld_prices.co_tz }}</small></button>
+        <button type="button" class="tld" data-tld=".tz"><b>.tz</b><small>Tsh {{ tld_prices.tz }}</small></button>
+        <button type="button" class="tld" data-tld=".org"><b>.org</b><small>Tsh {{ tld_prices.org }}</small></button>
+        <button type="button" class="tld" data-tld=".net"><b>.net</b><small>Tsh {{ tld_prices.net }}</small></button>
       </div>
       <div class="dres" id="domRes" role="status" aria-live="polite"></div>
     </div>
@@ -403,7 +403,7 @@
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Renewal reminders before expiry</li>
           </ul>
           <div class="prod__ft">
-            <p class="prod__px"><small>Domains from</small><b>Tsh 15,000</b> <i>/yr</i></p>
+            <p class="prod__px"><small>Domains from</small><b>Tsh {{ domain_from }}</b> <i>/yr</i></p>
             <a class="btn btn--line btn--sm" href="#domains">Check a domain</a>
           </div>
         </div>
@@ -465,7 +465,7 @@
             <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Orders straight to WhatsApp</li>
           </ul>
           <div class="prod__ft">
-            <p class="prod__px"><small>Templates from</small><b>Tsh 15,000</b> <i>/mo</i></p>
+            <p class="prod__px"><small>Templates from</small><b>Tsh {{ template_price }}</b> <i>· 1st year hosting free, then {{ template_hosting }}/mo</i></p>
             <a class="btn btn--line btn--sm" href="/builder/">Start building</a>
           </div>
         </div>
@@ -491,16 +491,16 @@
     <div class="wk__track" id="wkTrack" tabindex="0" aria-label="Project gallery, scrollable">
       {% for p in portfolio %}
       <article class="wk__card">
-        <a class="wk__link" href="{% url 'portfolio' %}#p-{{ p.pk }}" aria-label="{{ p.title }} — see it in our portfolio"></a>
+        <a class="wk__link" href="{% url 'portfolio' %}#p-{{ p.pk }}" aria-label="{{ p.display_name }} — see it in our portfolio"></a>
         <div class="win__bar" aria-hidden="true"><i></i><i></i><i></i>
-          <span class="win__url">{% if p.live_url %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg><b>{{ p.live_url|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</b>{% else %}{{ p.title }} · preview{% endif %}</span></div>
+          <span class="win__url">{% if p.live_url %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg><b>{{ p.live_url|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</b>{% else %}{{ p.display_name }} · preview{% endif %}</span></div>
         <div class="wk__media">
-          {% if p.image %}<img src="{{ p.image }}" alt="{{ p.title }}{% if p.client %} — {{ p.client }}{% endif %}" width="1600" height="1000" loading="lazy" decoding="async" data-hide-broken>
-          {% else %}<div class="mock mk{% cycle 0 1 2 3 %}" aria-hidden="true"><div class="mock__nav"><b>{{ p.title }}</b><span><i></i><i></i><i></i></span></div><span class="mock__h"></span><span class="mock__h s"></span><span class="mock__p"></span><div class="mock__g"><i></i><i></i><i></i></div></div>{% endif %}
+          {% if p.image %}<img src="{{ p.image }}" alt="{{ p.display_name }}{% if p.client %} — {{ p.client }}{% endif %}" width="1600" height="1000" loading="lazy" decoding="async" data-hide-broken>
+          {% else %}<div class="mock mk{% cycle 0 1 2 3 %}" aria-hidden="true"><div class="mock__nav"><b>{{ p.display_name }}</b><span><i></i><i></i><i></i></span></div><span class="mock__h"></span><span class="mock__h s"></span><span class="mock__p"></span><div class="mock__g"><i></i><i></i><i></i></div></div>{% endif %}
         </div>
         <div class="wk__meta">
           {% if p.category %}<span class="wk__cat">{{ p.category }}</span>{% endif %}
-          <h3>{{ p.title }}</h3>
+          <h3>{{ p.display_name }}</h3>
           {% if p.summary %}<p>{{ p.summary }}</p>{% endif %}
           {% if p.client or p.year or p.live_url %}<div class="wk__foot">
             <span>{% if p.client %}{{ p.client }}{% endif %}{% if p.client and p.year %} &middot; {% endif %}{% if p.year %}{{ p.year }}{% endif %}</span>

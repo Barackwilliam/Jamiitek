@@ -45,12 +45,21 @@ const log = (session, ...args) => console.log(`[${session}]`, ...args);
 
 const RECONNECT_BASE_MS = 3000;
 const RECONNECT_MAX_MS  = 5 * 60 * 1000;   // dakika 5
+// Baada ya majaribio haya ya haraka, session HAIKATI TAMAA: inaendelea
+// kujaribu kila SLOW_RETRY_MS milele. Awali ilisimama kabisa baada ya 20,
+// kwa hiyo WhatsApp/mtandao ukikatika ~saa 1, bot ZOTE zilibaki chini
+// hadi mtu arestart bridge kwa mkono (Des 2026: 11/11 chini).
 const MAX_ATTEMPTS      = 20;
+const SLOW_RETRY_MS     = 5 * 60 * 1000;   // dakika 5
 
 // Ukubwa wa juu wa sauti tunayopakua. Voice note ya dakika moja ni
 // ~100KB; dakika tano ni ~500KB. 5MB inatosha kwa ujumbe wowote wa
 // kawaida, na inazuia mtu kutuma faili kubwa kuchoma bandwidth.
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
+// Picha zinatumwa Django kama base64. Django inakataa body kubwa kuliko
+// 2.5MB, kwa hiyo picha zaidi ya 1.5MB (≈2MB base64) zinarukwa — picha za
+// WhatsApp kwa kawaida ni 100–400KB.
+const MAX_IMAGE_BYTES = 1500 * 1024;
 
 // Baileys haitoi kosa lolote ikishindwa kufikia WhatsApp — inakaa kimya.
 // Bila hii, session inakwama 'starting' milele na dashboard inaonyesha
@@ -267,17 +276,21 @@ class Session {
         if (this._reconnectTimer) return;
 
         this.attempts += 1;
-        if (this.attempts > MAX_ATTEMPTS) {
-            log(this.name, `imejaribu mara ${MAX_ATTEMPTS} — imesimama. Anzisha kwa mkono.`);
+        const slow = this.attempts > MAX_ATTEMPTS;
+        if (slow) {
             this.status = 'disconnected';
-            this.lastError = `imekata baada ya majaribio ${MAX_ATTEMPTS}`;
-            return;
+            // lastError ya kweli (mfano "close 405") inabaki; tunaongeza maelezo mara moja
+            if (!/kila dakika 5/.test(this.lastError || '')) {
+                this.lastError = `${this.lastError || 'imekatika'} · inajaribu kila dakika 5`;
+            }
         }
 
-        // Backoff: 3s, 6s, 12s, 24s ... hadi dakika 5
+        // Backoff: 3s, 6s, 12s, 24s ... hadi dakika 5; kisha kila dakika 5 milele
         const delay = immediate
             ? 2000
-            : Math.min(RECONNECT_BASE_MS * 2 ** (this.attempts - 1), RECONNECT_MAX_MS);
+            : slow
+                ? SLOW_RETRY_MS
+                : Math.min(RECONNECT_BASE_MS * 2 ** (this.attempts - 1), RECONNECT_MAX_MS);
 
         log(this.name, `inaunganisha upya baada ya ${Math.round(delay / 1000)}s (jaribio ${this.attempts})`);
 
@@ -386,6 +399,7 @@ class Session {
         let msgType = 'text';
         let filename = '';
         let audio = null;
+        let image = null;
 
         if (m.conversation) {
             text = m.conversation;
@@ -394,6 +408,9 @@ class Session {
         } else if (m.imageMessage) {
             msgType = 'image';
             text = m.imageMessage.caption || '';
+            // Django inaiomba Gemini ieleze picha, ili bot ijibu kuhusu
+            // kilichomo (bidhaa, ujumbe wa malipo) badala ya "nieleze".
+            image = await this._downloadMedia(message, 'imageMessage', MAX_IMAGE_BYTES, 'image/jpeg');
         } else if (m.videoMessage) {
             msgType = 'video';
             text = m.videoMessage.caption || '';
@@ -435,6 +452,8 @@ class Session {
             audio_base64: audio ? audio.data : '',
             audio_mime:   audio ? audio.mime : '',
             audio_seconds: m.audioMessage?.seconds || 0,
+            image_base64: image ? image.data : '',
+            image_mime:   image ? image.mime : '',
             location: m.locationMessage ? {
                 latitude: m.locationMessage.degreesLatitude,
                 longitude: m.locationMessage.degreesLongitude,
@@ -442,6 +461,28 @@ class Session {
                 address: m.locationMessage.address || '',
             } : null,
         };
+    }
+
+    async _downloadMedia(message, field, maxBytes, fallbackMime) {
+        const info = message.message?.[field];
+        if (!info) return null;
+
+        const size = Number(info.fileLength || 0);
+        if (size && size > maxBytes) {
+            log(this.name, `  ${field} ni kubwa mno (${Math.round(size / 1024)}KB) — imerukwa`);
+            return null;
+        }
+
+        try {
+            const buf = await downloadMediaMessage(message, 'buffer', {},
+                { logger, reuploadRequest: this.sock.updateMediaMessage });
+            if (!buf || buf.length > maxBytes) return null;
+            log(this.name, `  ${field} imepakuliwa: ${Math.round(buf.length / 1024)}KB`);
+            return { data: buf.toString('base64'), mime: info.mimetype || fallbackMime };
+        } catch (e) {
+            log(this.name, `  kupakua ${field} kumeshindwa:`, e.message);
+            return null;
+        }
     }
 
     async _downloadAudio(message) {

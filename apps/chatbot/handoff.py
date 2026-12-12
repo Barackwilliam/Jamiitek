@@ -89,6 +89,16 @@ PROMISES = [
 ]
 
 
+NOT_HANDOFF = [
+    'human hair', 'human-hair', 'agent wa', 'mpesa agent', 'm-pesa agent', 'tigo pesa agent',
+    'airtel money agent', 'travel agent', 'real estate agent', 'clearing agent', 'agent banking',
+    'human resource', 'human rights', 'manager wa mradi',
+]
+
+# Mpaka wa neno: neno la handoff lisilingane ndani ya neno jingine ('human' ndani ya 'humanitarian')
+_TRIGGER_RX = [(kw, re.compile(r'(?<![a-z])' + re.escape(kw) + r'(?![a-z])')) for kw in TRIGGERS]
+
+
 def promised_handoff(reply):
     """
     Je, bot imeahidi kumuunganisha mteja na binadamu?
@@ -109,9 +119,14 @@ def detect(text):
     hiyo inapita kwenye `by='ai'`.
     """
     low = (text or '').lower()
+    # Bidhaa/huduma zenye maneno ya handoff ndani yake ("human hair",
+    # "wakala/agent wa M-Pesa") si ombi la binadamu. Awali duka la nywele
+    # lilimkabidhi kwa mmiliki kila mteja aliyeuliza bei ya "human hair".
+    for phrase in NOT_HANDOFF:
+        low = low.replace(phrase, ' ')
 
-    for kw in TRIGGERS:
-        if kw in low:
+    for kw, rx in _TRIGGER_RX:
+        if rx.search(low):
             return True, f"Mteja aliomba binadamu ({kw})"
 
     for kw in FRUSTRATION:

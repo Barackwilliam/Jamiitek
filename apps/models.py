@@ -308,18 +308,18 @@ class ManagedWebsite(ResolverMixin, models.Model):
     )
 
     # ── PUNGUZO KWA MALIPO YA MUDA MREFU ──
-    # Mteja akilipa miezi mingi kwa mkupuo, anapata punguzo.
-    # Hii inapunguza usumbufu wa malipo ya kila mwezi.
+    # Mteja akilipa miezi mingi kwa mkupuo, anapata punguzo: 5% kwa miezi 3, 6
+    # au 12 (uamuzi wa mmiliki, Nov 2026 — awali 5/10/20).
     discount_3m = models.DecimalField(
         max_digits=5, decimal_places=2, default=5,
         verbose_name='3-month discount (%)',
         help_text='Percent off when paying for 3 months at once')
     discount_6m = models.DecimalField(
-        max_digits=5, decimal_places=2, default=10,
+        max_digits=5, decimal_places=2, default=5,
         verbose_name='6-month discount (%)',
         help_text='Percent off when paying for 6 months at once')
     discount_12m = models.DecimalField(
-        max_digits=5, decimal_places=2, default=20,
+        max_digits=5, decimal_places=2, default=5,
         verbose_name='12-month discount (%)',
         help_text='Percent off when paying for 12 months at once')
 
@@ -1620,6 +1620,16 @@ class CompanyProfile(models.Model):
     address = models.CharField(max_length=200, default='Dar es Salaam, Tanzania')
 
     logo_url = models.URLField(blank=True)
+
+    # Brochure mpya (kurasa 12). Zikiwa tupu, apps/profile_brochure.py inatumia za msingi.
+    # team: [{"name","role","skill","photo","position"}] — photo ni URL au njia ya static
+    team = models.JSONField(default=list, blank=True)
+    # packages: [{"name","headline","price","note","features":[...],"badge","dark"}]
+    packages = models.JSONField(default=list, blank=True)
+    brochure_pdf_url = models.URLField(
+        blank=True, help_text='Optional: link to an uploaded PDF of the brochure. '
+                              'Empty = the PDF bundled with the site is used.')
+
     is_active = models.BooleanField(default=True,
                                     help_text='Only the active profile is shown publicly')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -2224,3 +2234,13 @@ class OwnerNoticeDay(models.Model):
 
     def __str__(self):
         return f'{self.date}: {self.sent_total} sent, {len(self.held or [])} in summary'
+
+
+# ── Ankara za renewal + uthibitisho wa malipo (apps/renewals.py) ──
+from .renewal_models import RenewalNotice, PaymentProof  # noqa: E402,F401
+
+# ── Nyaraka rasmi za kampuni (apps/company_docs_views.py) ──
+from .company_docs_models import CompanyDocument  # noqa: E402,F401
+
+# ── Credentials vault (apps/vault_views.py) ──
+from .vault_models import VaultEntry, VaultLog, VaultProject  # noqa: E402,F401

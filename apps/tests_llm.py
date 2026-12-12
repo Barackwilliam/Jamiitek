@@ -280,10 +280,39 @@ class JamiiBotModelChoiceTests(TestCase):
         self.assertTrue(ok)
         self.bot.refresh_from_db()
 
-    def test_default_bot_stays_on_groq(self):
-        res, _ = self._reply([_http(200, GROQ_OK)])
+    def test_default_bot_uses_free_gemini_first(self):
+        # Mmiliki alichagua Gemini ya bure (Des 2026): bot za default zinajibu kwa Gemini
+        res, post = self._reply([_http(200, GEMINI_OK)])
+        self.assertEqual(res["content"], "Makala safi ya Kiswahili.")
+        self.assertEqual(res["model"], "gemini")
+        self.assertEqual(post.call_args.kwargs["params"]["key"], "system-key")
+
+    def test_free_gemini_limit_falls_back_to_groq_and_cools_down(self):
+        from apps import llm
+        res, post = self._reply([_http(429, {"error": "quota"}), _http(200, GROQ_OK)])
         self.assertEqual(res["content"], "Jibu la Groq")
         self.assertEqual(res["model"], "llama-3.3-70b-versatile")
+        self.assertIsNone(llm.health())   # trafiki ya bot haiwashi onyo la /manage
+        res, post = self._reply([_http(200, GROQ_OK)])   # dakika 10: Gemini hairudiwi
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("groq.com", post.call_args.args[0])
+
+    @override_settings(JAMIIBOT_GEMINI_API_KEY="AIzaBotKey")
+    def test_dedicated_bot_gemini_key_is_preferred(self):
+        res, post = self._reply([_http(200, GEMINI_OK)])
+        self.assertEqual(post.call_args.kwargs["params"]["key"], "AIzaBotKey")
+
+    def test_groq_switch_turns_gemini_off(self):
+        with mock.patch.dict("os.environ", {"JAMIIBOT_AI": "groq"}):
+            res, post = self._reply([_http(200, GROQ_OK)])
+        self.assertEqual(res["model"], "llama-3.3-70b-versatile")
+
+    def test_bot_with_a_chosen_groq_model_stays_on_groq(self):
+        self.bot.ai_model = "openai/gpt-oss-120b"
+        self.bot.save()
+        res, post = self._reply([_http(200, GROQ_OK)])
+        self.assertEqual(res["model"], "openai/gpt-oss-120b")
+        self.assertIn("groq.com", post.call_args.args[0])
 
     def test_gemini_bot_uses_the_clients_own_key(self):
         self._give_key()
@@ -327,7 +356,7 @@ class JamiiBotModelChoiceTests(TestCase):
         r = self.client.get("/chatbot/config/")
         self.assertContains(r, "aistudio.google.com/apikey")
         self.assertContains(r, "Create API key")
-        self.assertContains(r, "Groq (Default)")
+        self.assertContains(r, "JamiiTek AI (Default)")
         self.assertContains(r, "Gemini (Custom)")
         with mock.patch("requests.get", return_value=_http(200, {"models": []})):
             self.client.post("/chatbot/config/", {"section": "ai", "ai_engine": "gemini",
@@ -526,7 +555,8 @@ class JamiiBotOwnKeyProvidersTests(TestCase):
         self.assertIn("SHERIA ZA MMILIKI NDIZO ZINASHINDA", prompt)
         self.assertTrue(prompt.rstrip().endswith("Zinashinda kila kitu kingine."))
         self.assertEqual(BotAIEngine(self.bot).temperature, 0.3)
-        res, post = self._reply([_http(200, GROQ_OK)])
+        with mock.patch.dict("os.environ", {"JAMIIBOT_AI": "groq"}):
+            res, post = self._reply([_http(200, GROQ_OK)])
         self.assertEqual(post.call_args.kwargs["json"]["temperature"], 0.3)
 
     def test_no_rules_keeps_prompt_unchanged(self):

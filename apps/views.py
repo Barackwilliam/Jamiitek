@@ -25,8 +25,8 @@ from django.core.mail import send_mail
 
 #     faqs = [
 #         ("Je, JamiiTek ni nini?", "JamiiTek ni kampuni ya teknolojia Tanzania inayotengeneza websites, apps, na AI WhatsApp bots kwa biashara."),
-#         ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 15,000/month."),
-#         ("How much does a website cost in Tanzania?", "JamiiTek builds websites starting from TZS 150,000. Price depends on complexity, features, and design requirements."),
+#         ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 5,000/month."),
+#         ("How much does a website cost in Tanzania?", f"JamiiTek builds websites starting from TZS {WEBSITE_FROM:,}. Price depends on complexity, features, and design requirements."),
 #         ("Je, JamiiBot inafanya kazi vipi?", "JamiiBot inajibu maswali ya wateja kupitia WhatsApp kiotomatiki, saa 24 kwa lugha ya Kiswahili na Kiingereza."),
 #         ("Do you offer web hosting in Tanzania?", "Yes, JamiiTek offers reliable web hosting with 99.9% uptime, SSL certificates, and daily backups."),
 #         ("How long does website development take?", "Most websites are delivered within 2-6 weeks depending on scope and content availability."),
@@ -68,6 +68,7 @@ from django.shortcuts import render
 
 from .models import Team, BlogPost, Service
 from .site_content import HeroSlide, PortfolioItem, Testimonial
+from .profile_brochure import WEBSITE_FROM
 
 
 def home(request):
@@ -78,8 +79,8 @@ def home(request):
 
     faqs = [
         ("Je, JamiiTek ni nini?", "JamiiTek ni kampuni ya teknolojia Tanzania inayotengeneza websites, apps, na AI WhatsApp bots kwa biashara."),
-        ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 15,000/month."),
-        ("How much does a website cost in Tanzania?", "JamiiTek builds websites starting from TZS 150,000. Price depends on complexity, features, and design requirements."),
+        ("What is JamiiBot?", "JamiiBot is an AI-powered WhatsApp chatbot that responds to customer questions 24/7 in Swahili and English, starting from TZS 5,000/month."),
+        ("How much does a website cost in Tanzania?", f"JamiiTek builds websites starting from TZS {WEBSITE_FROM:,}. Price depends on complexity, features, and design requirements."),
         ("Je, JamiiBot inafanya kazi vipi?", "JamiiBot inajibu maswali ya wateja kupitia WhatsApp kiotomatiki, saa 24 kwa lugha ya Kiswahili na Kiingereza."),
         ("Do you offer web hosting in Tanzania?", "Yes, JamiiTek offers reliable web hosting with 99.9% uptime, SSL certificates, and daily backups."),
         ("How long does website development take?", "Most websites are delivered within 2-6 weeks depending on scope and content availability."),
@@ -122,8 +123,28 @@ def home(request):
             "Tanzania. Built in Dar es Salaam — fast, secure and mobile-first."
         ),
         'canonical': 'https://www.jamiitek.com/',
+        # Bei za domain kwenye homepage zinasomwa kutoka domain_checker (sehemu moja tu)
+        'tld_prices': _tld_prices_display(),
+        **_product_prices(),
     }
     return render(request, 'index.html', context)
+
+
+def _product_prices():
+    """Bei za kadi za bidhaa kwenye homepage — kutoka vyanzo vyake (si kuandikwa moja kwa moja)."""
+    from .domain_checker import TLD_PRICES
+    from .profile_brochure import DEFAULT_PACKAGES, TEMPLATE_HOSTING_PER_MONTH
+    template = next(p['price'] for p in DEFAULT_PACKAGES if p['name'] == 'Template website')
+    return {
+        'domain_from': f'{min(TLD_PRICES.values()):,}',
+        'template_price': f'{template:,}',
+        'template_hosting': f'{TEMPLATE_HOSTING_PER_MONTH:,}',
+    }
+
+
+def _tld_prices_display():
+    from .domain_checker import TLD_PRICES
+    return {tld.strip('.').replace('.', '_'): f'{price:,}' for tld, price in TLD_PRICES.items()}
 
 # Elimu ya Ufahamu
 def service(request):
@@ -137,7 +158,7 @@ def service(request):
     # Build FAQ from DB questions
     faqs_data = [(q.question, q.answer) for q in questions] if questions else [
         ("What web services does JamiiTek offer?", "JamiiTek offers website development, mobile app development, AI WhatsApp bots, web hosting, domain registration, UI/UX design, and system integration."),
-        ("How much does website development cost in Tanzania?", "Websites start from TZS 150,000 for basic sites up to TZS 5,000,000+ for complex web applications."),
+        ("How much does website development cost in Tanzania?", f"Websites start from TZS {WEBSITE_FROM:,} for basic sites up to TZS 5,000,000+ for complex web applications."),
         ("Je, mnatengeneza website Tanzania?", "Ndiyo, JamiiTek inatengeneza websites za hali ya juu Tanzania kwa bei nafuu."),
         ("Do you build mobile apps?", "Yes, we develop Android and iOS apps using modern frameworks."),
     ]
@@ -280,6 +301,41 @@ Contact form message from JamiiTek website
 
 
 
+NEWSLETTER_PER_IP_HOUR = 3      # maombi kwa IP moja kwa saa
+NEWSLETTER_GLOBAL_HOUR = 20     # wapya wote kwa saa (kinga ya bot zenye IP nyingi)
+NEWSLETTER_MIN_FILL_MS = 2000   # binadamu hachukui chini ya sekunde 2 kujaza
+
+
+def _newsletter_spam(request, ajax):
+    """True kama ombi la newsletter linaonekana la bot."""
+    from django.core.cache import cache
+    from .turnstile import get_client_ip
+
+    # Fomu halisi inatumwa na JS ya footer (jt-site.js) yenye header na muda wa kujaza
+    if not ajax:
+        return True
+    try:
+        filled_ms = int(request.POST.get('nt') or 0)
+    except ValueError:
+        filled_ms = 0
+    if filled_ms < NEWSLETTER_MIN_FILL_MS:
+        return True
+
+    ip_key = f'jamiitek:news-ip:{get_client_ip(request)}'
+    n = cache.get(ip_key, 0) + 1
+    cache.set(ip_key, n, 3600)
+    if n > NEWSLETTER_PER_IP_HOUR:
+        return True
+
+    glob_key = 'jamiitek:news-global'
+    g = cache.get(glob_key, 0) + 1
+    cache.set(glob_key, g, 3600)
+    if g > NEWSLETTER_GLOBAL_HOUR:
+        logger.warning('Newsletter: kikomo cha saa kimefikiwa (%s) — maombi yanatupwa', g)
+        return True
+    return False
+
+
 def newsletter_subscribe(request):
     """Fomu ya newsletter kwenye footer (Home, Services, About, Contact).
 
@@ -321,6 +377,12 @@ def newsletter_subscribe(request):
         validate_email(email)
     except ValidationError:
         return reply('invalid', 'Please enter a valid email address.', 400)
+
+    # Des 2026 bot ilijaza fomu hii kwa mamia ya email (na kila moja ikapata
+    # barua — "email bombing"). Ombi lisilopita vizuizi hivi linajibiwa "ok"
+    # bila kuhifadhiwa wala kutuma barua, ili bot isijue imezuiwa.
+    if _newsletter_spam(request, ajax):
+        return reply('ok', "You're subscribed. Asante!")
 
     # Aliyejiandikisha anahifadhiwa (Admin -> Newsletter subscribers) na anapata barua yeye mwenyewe.
     # Awali barua pekee iliyotumwa ilikuwa "New newsletter subscriber" kwenda kwa mmiliki.

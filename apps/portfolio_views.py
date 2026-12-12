@@ -17,9 +17,9 @@ def portfolio_list(request):
     items = get_or_build('portfolio_list', lambda: list(PortfolioItem.objects.filter(is_featured=True)))
     sites = []
     for p in items:
-        entry = {'@type': 'WebSite', 'name': p.client or p.title, 'creator': {'@id': f'{SITE_URL}/#organization'}}
+        entry = {'@type': 'WebSite', 'name': p.client or p.display_name, 'creator': {'@id': f'{SITE_URL}/#organization'}}
         if p.live_url:
-            entry['url'] = p.live_url
+            entry['url'] = p.secure_url
         sites.append(entry)
     page = {
         '@context': 'https://schema.org',

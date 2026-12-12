@@ -1,0 +1,78 @@
+{% extends 'management/base.html' %}
+{% block title %}{% if p %}Hariri {{ p.name }}{% else %}Mradi mpya{% endif %} · Credentials{% endblock %}
+{% block content %}
+{% include 'management/_vault_css.html' %}
+<a href="{% if p %}{% url 'vault_detail' p.pk %}{% else %}{% url 'vault_list' %}{% endif %}" class="cat" style="text-decoration:none;display:inline-block;margin-bottom:12px">← Rudi</a>
+<div class="vh"><div><div class="vt">{% if p %}Hariri: {{ p.name }}{% else %}Mradi mpya{% endif %}</div>
+  <div class="vs">Password zinasimbwa kabla ya kuhifadhiwa.{% if p %} Ukiacha password tupu, ile ya zamani inabaki.{% endif %}</div></div>
+  {% if unlocked %}<span class="lock"><i class="fas fa-lock-open"></i> <span data-left="{{ unlocked }}"></span></span>{% endif %}</div>
+
+<form method="post" autocomplete="off" id="vaultForm">{% csrf_token %}
+<div class="card">
+  <div class="g3">
+    <div class="f"><label>Jina la website / app *</label><input name="name" value="{{ p.name|default:'' }}" required placeholder="mf. Kili Wild Adventure"></div>
+    <div class="f"><label>Aina</label><select name="kind">{% for k, l in kinds %}<option value="{{ k }}" {% if p.kind == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="f"><label>Link</label><input name="url" value="{{ p.url|default:'' }}" placeholder="mf. kiliwild.co.tz"></div>
+  </div>
+  <div class="g2">
+    <div class="f"><label>Mteja (kutoka Clients)</label><select name="client"><option value="">— hayupo —</option>
+      {% for c in clients %}<option value="{{ c.pk }}" {% if p.client_id == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="f"><label>…au andika jina la mteja</label><input name="client_name" value="{{ p.client_name|default:'' }}" placeholder="mf. Kili Wild Ltd"></div>
+  </div>
+  <div class="f" style="margin-bottom:0"><label>Maelezo</label><textarea name="notes" rows="2" placeholder="Mteja analipa hosting kila Januari…">{{ p.notes|default:'' }}</textarea></div>
+</div>
+
+<div id="secs">
+{% for e in entries %}
+<div class="sec" id="{% if e.pk %}e{{ e.pk }}{% endif %}" data-i="{{ forloop.counter0 }}">
+  <span class="n">SEHEMU {{ forloop.counter }}</span>
+  <input type="hidden" name="e-{{ forloop.counter0 }}-id" value="{{ e.pk|default:'' }}">
+  <input type="hidden" name="e-{{ forloop.counter0 }}-remove" value="" class="rmv">
+  <button type="button" class="rm" onclick="secRemove(this)"><i class="fas fa-trash"></i> Ondoa</button>
+  <div class="g3">
+    <div class="f"><label>Sehemu</label><select name="e-{{ forloop.counter0 }}-category">
+      {% for k, l in categories %}<option value="{{ k }}" {% if e.category == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="f"><label>Platform</label><input name="e-{{ forloop.counter0 }}-platform" value="{{ e.platform }}" placeholder="Render, Supabase, cPanel…"></div>
+    <div class="f"><label>Link ya kuingia</label><input name="e-{{ forloop.counter0 }}-login_url" value="{{ e.login_url }}" placeholder="mf. dashboard.render.com"></div>
+  </div>
+  <div class="g2">
+    <div class="f"><label>Email / Username</label><input name="e-{{ forloop.counter0 }}-username" value="{{ e.username }}" autocomplete="off"></div>
+    <div class="f"><label>Password{% if e.has_password %} (imewekwa — acha tupu kuibakisha){% endif %}</label>
+      <input type="password" name="e-{{ forloop.counter0 }}-password" autocomplete="new-password" {% if e.has_password %}placeholder="••••••••••••"{% endif %}></div>
+  </div>
+  <div class="f" style="margin-bottom:0"><label>Ziada (imesimbwa): API keys, DB password, backup codes…</label>
+    <textarea name="e-{{ forloop.counter0 }}-extra" rows="2">{{ e.secret.extra|default:'' }}</textarea></div>
+</div>
+{% endfor %}
+</div>
+<input type="hidden" name="e-count" id="eCount" value="{{ entries|length }}">
+
+<div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px">
+  <button type="button" class="jt-btn btn-ghost" style="font-size:13px" onclick="secAdd()"><i class="fas fa-plus"></i> Ongeza sehemu</button>
+  <button type="submit" class="jt-btn btn-cyan" style="font-size:13px"><i class="fas fa-lock"></i> Hifadhi kwa usalama</button>
+</div>
+</form>
+
+<script>
+function secAdd(){
+  var box = document.getElementById('secs'), cnt = document.getElementById('eCount');
+  var src = box.querySelector('.sec:last-child'), i = +cnt.value;
+  var el = src.cloneNode(true); el.id = ''; el.classList.remove('gone'); el.dataset.i = i;
+  el.querySelectorAll('[name]').forEach(function(f){
+    f.name = f.name.replace(/^e-\d+-/, 'e-' + i + '-');
+    if (f.tagName === 'SELECT') f.selectedIndex = 0; else { f.value = ''; f.placeholder = f.type === 'password' ? '' : f.placeholder; }
+    f.disabled = false;
+  });
+  el.querySelector('.rm').innerHTML = '<i class="fas fa-trash"></i> Ondoa';
+  el.querySelector('.n').textContent = 'SEHEMU ' + (box.children.length + 1);
+  el.querySelectorAll('label').forEach(function(l){ l.textContent = l.textContent.replace(/ \(imewekwa.*\)$/, ''); });
+  box.appendChild(el); cnt.value = i + 1; el.querySelector('input:not([type=hidden])').focus();
+}
+function secRemove(btn){
+  var sec = btn.closest('.sec'), r = sec.querySelector('.rmv'), on = r.value !== '1';
+  r.value = on ? '1' : ''; sec.classList.toggle('gone', on);
+  btn.innerHTML = on ? '<i class="fas fa-rotate-left"></i> Rudisha' : '<i class="fas fa-trash"></i> Ondoa';
+}
+</script>
+{% include 'management/_vault_js.html' %}
+{% endblock %}

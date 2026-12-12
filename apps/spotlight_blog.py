@@ -35,6 +35,9 @@ from difflib import SequenceMatcher
 
 from django.utils import timezone
 
+from .profile_brochure import WEBSITE_FROM
+from .domain_checker import TLD_PRICES
+
 logger = logging.getLogger(__name__)
 
 # Jumatatu=0, Jumatano=2, Jumamosi=5 (datetime.weekday())
@@ -80,7 +83,10 @@ CORE_FACTS = {
         'paid designs have one price shown on each template page (jamiitek.com/templates/), paid once when publishing',
     ]),
     'domains-hosting': ('Domains & managed hosting', [
-        'Domain registration for .co.tz (TSh 25,000/yr), .tz (TSh 15,000/yr), .com/.org/.net (TSh 30,000/yr)',
+        # Bei za domain zinatoka domain_checker.TLD_PRICES (chanzo kimoja) — zamani ziliandikwa hapa kwa mkono
+        # na zikatofautiana na homepage (.tz 15k badala ya 22k, .com 30k badala ya 36k).
+        f"Domain registration for .co.tz (TSh {TLD_PRICES['.co.tz']:,}/yr), .tz (TSh {TLD_PRICES['.tz']:,}/yr), "
+        f".com (TSh {TLD_PRICES['.com']:,}/yr), .org/.net (TSh {TLD_PRICES['.org']:,}/yr)",
         'JamiiTek registers the domain within 24 hours',
         'Managed hosting with 99.9% uptime guarantee, free SSL and daily backups',
         'DNS and email hosting, with renewal reminders before expiry',
@@ -91,7 +97,7 @@ CORE_FACTS = {
         'Answer a short questionnaire to get an instant proposal with pricing',
         'Fixed price and timeline agreed before work starts; the client reviews progress as it is built',
         'After launch JamiiTek keeps the site secure, backed up and supported on WhatsApp',
-        'Websites from TSh 150,000 depending on scope; most delivered in 2-6 weeks',
+        f'Websites from TSh {WEBSITE_FROM:,} depending on scope; most delivered in 2-6 weeks',
     ]),
     'payments': ('Mobile money and local payments', [
         'JamiiTek accepts M-Pesa, Tigo Pesa, Airtel Money, CRDB and NMB',

@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" prefix="og: https://ogp.me/ns#">
+<html lang="{% block html_lang %}en{% endblock %}" prefix="og: https://ogp.me/ns#">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,6 +16,7 @@
 <meta name="author" content="JamiiTek">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="{% block canonical %}{% if canonical %}{{ canonical }}{% else %}https://www.jamiitek.com{{ request.path }}{% endif %}{% endblock %}">
+{% block hreflang %}{% endblock %}
 <meta name="geo.region" content="TZ-02">
 <meta name="geo.placename" content="Dar es Salaam, Tanzania">
 <meta name="geo.position" content="-6.7924;39.2083">

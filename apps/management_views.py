@@ -1164,6 +1164,61 @@ def storage_health(request):
     return JsonResponse(storage.health())
 
 
+OPTIMIZE_STATE_KEY = 'manage:optimize_images:state'
+
+
+def _run_optimize_images(apply):
+    """Inaendesha `optimize_images` nyuma (thread) na kuhifadhi matokeo kwenye cache."""
+    import io
+    from django.core.cache import cache
+    from django.core.management import call_command
+    from django.db import connection
+    from django.utils import timezone
+
+    buf = io.StringIO()
+    try:
+        call_command('optimize_images', apply=apply, stdout=buf, stderr=buf)
+        status = 'done'
+    except Exception as e:  # tunaonyesha kosa badala ya kunyamaza
+        logger.exception('optimize_images kutoka Manage imeshindwa')
+        buf.write(f'\nKosa: {e}')
+        status = 'error'
+    finally:
+        connection.close()
+    cache.set(OPTIMIZE_STATE_KEY, {
+        'status': status, 'apply': apply, 'output': buf.getvalue(),
+        'finished_at': timezone.now(),
+    }, 60 * 60 * 24 * 7)
+
+
+@staff_required
+def manage_optimize_images(request):
+    """Punguza picha zilizopo Supabase kwa kitufe — Render free plan haina Shell
+    ya kuendesha `python manage.py optimize_images --apply`. Superuser tu."""
+    import threading
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    if not request.user.is_superuser:
+        messages.error(request, 'Superuser tu.')
+        return redirect('/manage/')
+    state = cache.get(OPTIMIZE_STATE_KEY) or {}
+    if request.method == 'POST':
+        if state.get('status') == 'running':
+            messages.info(request, 'Kazi bado inaendelea — subiri imalize.')
+        else:
+            apply = request.POST.get('mode') == 'apply'
+            cache.set(OPTIMIZE_STATE_KEY, {
+                'status': 'running', 'apply': apply, 'output': '',
+                'started_at': timezone.now(),
+            }, 60 * 30)   # ikikwama (instance ikizima), inajifuta baada ya dakika 30
+            threading.Thread(target=_run_optimize_images, args=(apply,), daemon=True).start()
+        return redirect('manage_optimize_images')
+    return render(request, 'management/optimize_images.html', {
+        'title': 'Punguza picha', 'nav': 'optimize_images', 'state': state,
+    })
+
+
 @staff_required
 def manage_portal_design(request):
     """Chagua muonekano wa Client Portal kwa wateja wote: Classic (ya sasa) au Neon Bento."""

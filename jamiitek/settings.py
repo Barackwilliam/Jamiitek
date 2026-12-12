@@ -117,6 +117,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',      # <- hapa
+    # onrender.com / jamiitek.com (bila www) → www.jamiitek.com (301) kwa kurasa za wageni tu
+    'apps.seo.canonical_host.CanonicalHostMiddleware',
     # HTML inabanwa (gzip) — ukurasa wa nyumbani 128KB → ~32KB kwenye data ya simu.
     # Iko CHINI ya WhiteNoise: static files (zilizobanwa tayari) hazipiti hapa.
     # Django 4.2+ inaongeza kinga ya BREACH yenyewe.
@@ -321,6 +323,9 @@ else:
 EMAIL_REAL_BACKEND = EMAIL_BACKEND
 EMAIL_BACKEND = 'apps.email_backend.OwnerNoticeBackend'
 OWNER_NOTICE_EMAIL = os.getenv('OWNER_NOTICE_EMAIL', 'info@jamiitek.com').strip()
+# Mmiliki anapata NAKALA KAMILI ya kila email ya mteja (pamoja na viambatisho), si taarifa fupi tu.
+# Barua za usalama (password reset, codes) zinabaki taarifa fupi. OWNER_COPY_FULL=0 = taarifa fupi kwa zote.
+OWNER_COPY_FULL = os.getenv('OWNER_COPY_FULL', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 # Email za siku zikifika hapa, taarifa za moja moja zinasimama; mmiliki anapata muhtasari mmoja baada ya
 # siku (apps/management/commands/owner_notice_summary.py). 0 = hakuna kikomo.
 OWNER_NOTICE_DAILY_LIMIT = int(os.getenv('OWNER_NOTICE_DAILY_LIMIT', '150') or 0)
@@ -339,6 +344,9 @@ GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
 # AI_PROVIDER=groq kwenye Render inarudisha Groq kuwa mkuu bila deploy.
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+# JamiiBot: key ya Gemini ya bure ya project TOFAUTI (kikomo cha bure ni cha kila project),
+# ili bot zisimalize kikomo cha blog/proposals. Ikiachwa tupu, inatumia GEMINI_API_KEY.
+JAMIIBOT_GEMINI_API_KEY = os.getenv('JAMIIBOT_GEMINI_API_KEY', '')
 
 # Google Search Console — ukaguzi wa SEO wa kila wiki (apps/seo/gsc.py).
 # JSON ya service account (au base64 yake); ruhusa ya kusoma tu.
@@ -451,7 +459,7 @@ SOCIAL_LINKS = {
     'instagram': os.getenv('SOCIAL_INSTAGRAM', ''),
     'github':    os.getenv('SOCIAL_GITHUB', 'https://github.com/Barackwilliam'),
     'twitter':   os.getenv('SOCIAL_TWITTER', ''),
-    'youtube':   os.getenv('SOCIAL_YOUTUBE', ''),
+    'youtube':   os.getenv('SOCIAL_YOUTUBE', 'https://www.youtube.com/@jamiitek'),
 }
 
 # ── Cloudflare Turnstile (Bot Protection) ──────────────

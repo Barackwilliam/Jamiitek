@@ -1,0 +1,73 @@
+<div class="toast" id="vaultToast"></div>
+<script>
+(function(){
+  var csrf = '{{ csrf_token }}', SHOW = 30, pending = null;
+  function toast(t){ var el = document.getElementById('vaultToast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.remove('on'); }, 1800); }
+  function copy(text){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } finally { ta.remove(); }
+    return Promise.resolve();
+  }
+  window.vaultCopyText = function(btn, text){ copy(text).then(function(){ toast('Imenakiliwa ✓'); }); };
+
+  // Muda uliobaki kabla vault haijajifunga
+  document.querySelectorAll('[data-left]').forEach(function(el){
+    var left = +el.dataset.left;
+    (function tick(){ if (left <= 0) { el.textContent = 'imefungwa'; return; }
+      el.textContent = Math.floor(left/60) + ':' + String(left%60).padStart(2,'0'); left--; setTimeout(tick, 1000); })();
+  });
+
+  function hide(row, id){
+    var val = row.querySelector('.val.pw'); val.classList.remove('shown'); val.querySelector('.sp').textContent = '••••••••••••';
+    var eye = val.querySelector('.ib'); eye.classList.remove('on'); eye.innerHTML = '<i class="fas fa-eye"></i>';
+    row.querySelector('.tmr').textContent = '';
+    var ex = document.getElementById('extra-' + id); if (ex) { ex.hidden = true; ex.textContent = ''; }
+    var hint = document.getElementById('extra-hint-' + id); if (hint) hint.hidden = false;
+    clearInterval(row._iv); row._shown = false;
+  }
+
+  window.vaultReveal = function(id, action, btn){
+    var row = btn.closest('[data-entry]');
+    if (action === 'view' && row._shown) { hide(row, id); return; }
+    var body = new FormData(); body.append('action', action);
+    fetch('/manage/credentials/entry/' + id + '/reveal/', {method: 'POST', body: body,
+      headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+    .then(function(r){ return r.json().then(function(d){ return {status: r.status, d: d}; }); })
+    .then(function(res){
+      if (res.d.locked) { pending = [id, action, btn]; vaultOpen(); return; }
+      if (!res.d.ok) { toast('Imeshindikana'); return; }
+      if (action === 'copy') { copy(res.d.password).then(function(){ toast('Password imenakiliwa ✓'); }); return; }
+      var val = row.querySelector('.val.pw'); val.classList.add('shown'); val.querySelector('.sp').textContent = res.d.password;
+      btn.classList.add('on'); btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+      var ex = document.getElementById('extra-' + id);
+      if (ex && res.d.extra) { ex.textContent = res.d.extra; ex.hidden = false; document.getElementById('extra-hint-' + id).hidden = true; }
+      row._shown = true; var left = SHOW, tmr = row.querySelector('.tmr');
+      clearInterval(row._iv);
+      (function t(){ tmr.textContent = '· inajificha 0:' + String(left).padStart(2,'0'); })();
+      row._iv = setInterval(function(){ left--; if (left <= 0) hide(row, id); else tmr.textContent = '· inajificha 0:' + String(left).padStart(2,'0'); }, 1000);
+    });
+  };
+
+  window.vaultOpen = function(){ var m = document.getElementById('vaultRea'); if (!m) return;
+    m.hidden = false; document.getElementById('vaultErr').textContent = ''; setTimeout(function(){ m.querySelector('input[name=code]').focus(); }, 30); };
+  window.vaultClose = function(){ var m = document.getElementById('vaultRea'); if (m) m.hidden = true; pending = null; };
+
+  var form = document.getElementById('vaultUnlockForm');
+  if (form && !document.getElementById('vaultRea').hasAttribute('style')) {
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      fetch(form.action, {method: 'POST', body: new FormData(form),
+        headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d.ok) { document.getElementById('vaultErr').textContent = d.error; return; }
+        var p = pending; vaultClose(); form.reset();
+        if (p) vaultReveal(p[0], p[1], p[2]); else location.reload();
+      });
+    });
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') vaultClose(); });
+})();
+</script>

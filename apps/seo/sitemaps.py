@@ -168,8 +168,24 @@ class TemplateCategorySitemap(Sitemap):
 
 
 # Combine all sitemaps
+class ServiceLandingSitemap(Sitemap):
+    """Kurasa za huduma (EN + SW) — apps/seo/landing.py."""
+    protocol = 'https'
+    changefreq = 'monthly'
+    priority = 0.9
+
+    def items(self):
+        from apps.seo.landing import all_pages
+        return all_pages()
+
+    def location(self, item):
+        from apps.seo.landing import page_url
+        return page_url(*item)
+
+
 sitemaps = {
     'static':     StaticPageSitemap(),
+    'services':   ServiceLandingSitemap(),
     'blog_index': BlogIndexSitemap(),
     'blog':       BlogSitemap(),
     'blog-authors': BlogAuthorSitemap(),

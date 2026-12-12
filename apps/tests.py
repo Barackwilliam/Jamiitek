@@ -184,17 +184,18 @@ class TemplateSeoTest(NoPingMixin, TestCase):
         self.assertNotIn('From year 2', detail)
 
         # Ada ya mwaka ikiwekwa, inaonekana kila mahali KABLA ya kulipa — si mshangao mwaka ujao
-        p = BuilderPricing.get(); p.yearly_hosting_price = 40000; p.remove_logo_price = 20000; p.save()
+        p = BuilderPricing.get(); p.yearly_hosting_price = 180000; p.remove_logo_price = 20000; p.save()
         detail = self.client.get(paid.get_absolute_url()).content.decode()
         self.assertIn('Pay once. First year of hosting included.', detail)
-        self.assertIn('From year 2: TSh 40,000 per year to stay online', detail)
+        self.assertIn('From year 2: TSh 15,000 a month (TSh 180,000 paid yearly) to stay online', detail)
         self.assertNotIn('No monthly fee', detail)
         faq = dict(self.client.get(paid.get_absolute_url()).context['faq'])
-        self.assertIn('From the second year, hosting is TSh 40,000 per year.', faq['How much does it cost?'])
-        self.assertIn('from year 2: TSh 40,000/year hosting', self.client.get(urls[1]).content.decode())
-        self.assertIn('<b>1 year</b>hosting included', self.client.get('/templates/').content.decode())
+        self.assertIn('From the second year, hosting with JamiiTek is TSh 15,000 a month (TSh 180,000 paid yearly).', faq['How much does it cost?'])
+        self.assertIn('host it somewhere else, you pay no hosting fee', faq['How much does it cost?'])
+        self.assertIn('from year 2: TSh 15,000/month hosting', self.client.get(urls[1]).content.decode())
+        self.assertIn('<b>1st year</b>hosting free', self.client.get('/templates/').content.decode())
         free = _tpl(name='Free Two', is_free=True)
-        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 40,000 per year',
+        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 15,000 a month',
                       self.client.get(free.get_absolute_url()).content.decode())
 
     def test_two_ways_to_buy_side_by_side(self):
@@ -364,16 +365,25 @@ class NewsletterTest(TestCase):
     "Please fill in all fields". Sasa ina njia yake."""
     url = '/newsletter/subscribe/'
 
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def post(self, email, **extra):
+        data = {'email': email, 'nt': '3500'}
+        data.update(extra.pop('data', {}))
+        return self.client.post(self.url, data, HTTP_X_REQUESTED_WITH='XMLHttpRequest', **extra)
+
     def test_subscriber_is_saved_and_gets_the_welcome_email_not_the_owner(self):
         from .models import NewsletterSubscriber
-        r = self.client.post(self.url, {'email': 'Neema@Biashara.co.tz'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        r = self.post('Neema@Biashara.co.tz')
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.json()['ok'])
         self.assertTrue(NewsletterSubscriber.objects.filter(email='neema@biashara.co.tz').exists())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['neema@biashara.co.tz'])         # kwa aliyejiandikisha, si info@
         self.assertIn('subscribed', mail.outbox[0].subject)
-        self.client.post(self.url, {'email': 'neema@biashara.co.tz'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.post('neema@biashara.co.tz')
         self.assertEqual(len(mail.outbox), 1)                                  # mara ya pili: hakuna barua nyingine
         self.assertEqual(NewsletterSubscriber.objects.count(), 1)
 
@@ -384,7 +394,7 @@ class NewsletterTest(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
     def test_without_js_redirects_back_with_status(self):
-        r = self.client.post(self.url, {'email': 'juma@example.com'}, HTTP_REFERER='http://testserver/About/?x=1')
+        r = self.client.post(self.url, {'email': 'juma@example.com', 'nt': '3000'}, HTTP_REFERER='http://testserver/About/?x=1')
         self.assertRedirects(r, '/About/?subscribed=ok#site-footer', fetch_redirect_response=False)
 
     def test_foreign_referer_is_not_followed(self):
@@ -398,6 +408,33 @@ class NewsletterTest(TestCase):
 
     def test_get_redirects_home(self):
         self.assertRedirects(self.client.get(self.url), '/', fetch_redirect_response=False)
+
+    # ── Kinga ya bot (Des 2026: bot ilijaza mamia ya email) ──
+    def _saved(self):
+        from .models import NewsletterSubscriber
+        return NewsletterSubscriber.objects.count()
+
+    def test_bila_js_haihifadhi(self):
+        r = self.client.post(self.url, {'email': 'bot1@example.com', 'nt': '5000'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self._saved(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_haraka_mno_au_bila_muda_haihifadhi(self):
+        self.assertTrue(self.post('bot2@example.com', data={'nt': '300'}).json()['ok'])
+        self.client.post(self.url, {'email': 'bot3@example.com'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(self._saved(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_ip_moja_inazuiwa_baada_ya_3(self):
+        for i in range(5):
+            self.assertTrue(self.post(f'mtu{i}@example.com').json()['ok'])
+        self.assertEqual(self._saved(), 3)
+
+    def test_kikomo_cha_jumla_kwa_saa(self):
+        for i in range(25):
+            self.post(f'p{i}@example.com', REMOTE_ADDR=f'10.0.0.{i}')
+        self.assertEqual(self._saved(), 20)
 
 
 class SpotlightTest(TestCase):
@@ -526,7 +563,9 @@ class SeoAuditFixesTest(NoPingMixin, TestCase):
         self.addCleanup(cache.clear)
 
     def test_sitemaps_and_robots_use_the_canonical_domain_only(self):
-        xml = self.client.get('/sitemap.xml', HTTP_HOST='jamiitek.onrender.com').content.decode()
+        # onrender.com sasa inaelekezwa www (CanonicalHostMiddleware); sitemap ya www ndiyo rasmi
+        self.assertEqual(self.client.get('/sitemap.xml', HTTP_HOST='jamiitek.onrender.com').status_code, 301)
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='www.jamiitek.com').content.decode()
         locs = re.findall(r'<loc>([^<]*)</loc>', xml)
         self.assertTrue(locs)
         self.assertTrue(all(u.startswith('https://www.jamiitek.com/') for u in locs), locs)
@@ -536,7 +575,7 @@ class SeoAuditFixesTest(NoPingMixin, TestCase):
         # Kurasa za kudumu hazina lastmod ya "leo" ya kubuni
         home = re.search(r'<url><loc>https://www.jamiitek.com/</loc>(.*?)</url>', xml, re.S).group(1)
         self.assertNotIn('<lastmod>', home)
-        robots = self.client.get('/robots.txt', HTTP_HOST='jamiitek.com').content.decode()
+        robots = self.client.get('/robots.txt', HTTP_HOST='www.jamiitek.com').content.decode()
         self.assertIn('Sitemap: https://www.jamiitek.com/sitemap.xml', robots)
 
     def test_company_profile_link_only_when_profile_exists(self):
@@ -1392,7 +1431,7 @@ class CustomerNotificationsGoToCustomersTest(TestCase):
                    EMAIL_REAL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
                    OWNER_NOTICE_EMAIL='info@jamiitek.com', EMAIL_HOST_USER='info@jamiitek.com')
 class OwnerNoticeTest(TestCase):
-    """Kila email ya mteja: mmiliki anapata taarifa fupi 'X ametumiwa: ...' — bila maudhui ya barua."""
+    """Kila email ya mteja: mmiliki anapata NAKALA kamili; za usalama (password) ni taarifa fupi tu."""
 
     def test_customer_email_is_followed_by_a_short_notice_to_the_owner(self):
         from .models import Client
@@ -1412,6 +1451,32 @@ class OwnerNoticeTest(TestCase):
         send_mail('[JamiiTek] Bot down', 'x', None, ['info@jamiitek.com'])
         EmailMessage('Receipt', 'x', None, ['juma@example.com'], bcc=['info@jamiitek.com']).send()
         self.assertEqual(len(mail.outbox), 2)                 # hakuna taarifa za ziada
+
+    def test_owner_gets_a_full_copy_of_customer_emails_with_attachments(self):
+        from .models import Client
+        from django.core.mail import EmailMultiAlternatives
+        from apps.utils.customer_email import send_customer_email
+        Client.objects.create(name='Asha Mussa', email='asha@biashara.co.tz')
+        send_customer_email('asha@biashara.co.tz', 'Invoice INV-2026-0001 — TZS 55,000',
+                            'Dear Asha,\n\nYour invoice is ready.', rows=[('Amount to pay', 'TZS 55,000')],
+                            category='renewal_invoice')
+        copy = mail.outbox[1]
+        self.assertEqual(copy.to, ['info@jamiitek.com'])
+        self.assertEqual(copy.subject, '📋 Copy · Invoice INV-2026-0001 — TZS 55,000')
+        html = copy.alternatives[0][0]
+        self.assertIn('Copy for you', html)
+        self.assertIn('Asha Mussa &lt;asha@biashara.co.tz&gt;', html)
+        self.assertIn('TZS 55,000', html)                                   # maudhui kamili
+        msg = EmailMultiAlternatives('Payment Receipt — RCP-1', 'x', None, ['asha@biashara.co.tz'])
+        msg.attach('RCP-1.pdf', b'%PDF-1.4', 'application/pdf')
+        msg.send()
+        self.assertEqual(mail.outbox[-1].attachments[0][0], 'RCP-1.pdf')   # kiambatisho kimo
+
+    @override_settings(OWNER_COPY_FULL=False)
+    def test_full_copy_can_be_turned_off(self):
+        from apps.utils.customer_email import send_customer_email
+        send_customer_email('juma@example.com', 'Hosting reminder', 'Hello,\n\nHi.', category='renewal')
+        self.assertIn('was sent: Hosting reminder', mail.outbox[1].subject)
 
     @override_settings(OWNER_NOTICE_EMAIL='')
     def test_notices_can_be_turned_off(self):
@@ -1437,7 +1502,7 @@ class OwnerNoticeDailyLimitTest(TestCase):
             send_customer_email(f'mteja{i}@example.com', f'Reminder {i}', 'Hello,\n\nHi.', category='renewal')
         to_owner = [m for m in mail.outbox if m.to == ['info@jamiitek.com']]
         self.assertEqual(len([m for m in mail.outbox if m.to != ['info@jamiitek.com']]), 4)   # wateja wote
-        self.assertEqual(sum('was sent' in m.subject for m in to_owner), 2)        # kabla ya kikomo
+        self.assertEqual(sum('Copy ·' in m.subject for m in to_owner), 2)          # nakala kabla ya kikomo
         self.assertEqual(sum('paused for today' in m.subject for m in to_owner), 1)  # mara moja tu
         day = OwnerNoticeDay.objects.get()
         self.assertEqual([h['subject'] for h in day.held], ['Reminder 2', 'Reminder 3'])
@@ -1715,3 +1780,422 @@ class BentoBillingTest(TestCase):
                                                          'payment_method': 'NMB Bank Transfer'})
         self.assertEqual(r.status_code, 302)
         self.assertTrue(ClientNotification.objects.filter(website=self.site).exists())
+
+
+class CompanyProfileBrochureTest(TestCase):
+    def setUp(self):
+        from apps.models import CompanyProfile
+        self.profile = CompanyProfile.objects.create(is_active=True, phone='0750910158')
+
+    def test_brochure_shows_team_prices_and_qr(self):
+        html = self.client.get('/company-profile/').content.decode()
+        for text in ('William Eliya Chipindi', 'Debora Osward', 'Beatha Matembo', 'Grace William',
+                     '180,000', '450,000', '500,000', '650,000', '+255 750 910 158',
+                     'data:image/png;base64,', '/static/profile/team1.', 'class="fab"', '/company-profile/pdf/'):
+            self.assertIn(text, html, text)
+        # Domain kutoka TLD_PRICES
+        self.assertIn('22,000', html)
+        self.assertIn('36,000', html)
+        self.assertNotIn('150,000', html)
+
+    def test_team_and_packages_editable_from_admin(self):
+        self.profile.team = [{'name': 'Asha Juma', 'role': 'Marketing', 'skill': 'Growth'}]
+        self.profile.packages = [{'name': 'Starter', 'price': 99000, 'features': ['One page']}]
+        self.profile.save()
+        html = self.client.get('/company-profile/').content.decode()
+        self.assertIn('Asha Juma', html)
+        self.assertIn('99,000', html)
+        self.assertNotIn('Beatha Matembo', html)
+
+    def test_swahili_uses_the_new_brochure(self):
+        r = self.client.get('/company-profile/?lang=sw')
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'docs/brochure_pages_sw.html')
+        html = r.content.decode()
+        for text in ('Wasifu wa', 'Huduma zetu', 'Kutana na', 'Website kamili', 'Mbunifu',
+                     'Pakua PDF', '?lang=en', '/company-profile/pdf/?lang=sw', '450,000'):
+            self.assertIn(text, html, text)
+        self.assertNotIn('Service Offering', html)
+
+    def test_swahili_pdf_is_the_bundled_swahili_brochure(self):
+        r = self.client.get('/company-profile/pdf/?lang=sw')
+        self.assertEqual(r['Content-Type'], 'application/pdf')
+        self.assertIn('Kiswahili', r['Content-Disposition'])
+        self.assertTrue(b''.join(r.streaming_content).startswith(b'%PDF'))
+
+    def test_pdf_download_is_the_bundled_brochure(self):
+        r = self.client.get('/company-profile/pdf/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r['Content-Type'], 'application/pdf')
+        self.assertIn('attachment', r['Content-Disposition'])
+        self.assertTrue(b''.join(r.streaming_content).startswith(b'%PDF'))
+
+    def test_sidebar_links_to_company_profile(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        side = html[html.find('<aside class="side'):html.find('</aside>')]
+        self.assertIn('href="/company-profile/"', side)
+        self.assertIn('Company Profile', side)
+
+    def test_pdf_url_override_redirects(self):
+        self.profile.brochure_pdf_url = 'https://cdn.example.com/profile.pdf'
+        self.profile.save()
+        r = self.client.get('/company-profile/pdf/')
+        self.assertRedirects(r, 'https://cdn.example.com/profile.pdf', fetch_redirect_response=False)
+
+
+class YouTubeChannelLinkTest(TestCase):
+    def test_footer_and_schema_link_to_youtube(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('href="https://www.youtube.com/@jamiitek"', html)
+        from apps.seo.schema import organization_schema
+        self.assertIn('https://www.youtube.com/@jamiitek', organization_schema()['sameAs'])
+
+
+class CompanyRegistrationTest(TestCase):
+    def test_footer_shows_legal_name_and_brela_number(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('JamiiTek — a brand of Jamii Digital Solutions · BRELA Reg. No. 723586', html)
+        self.assertNotIn('JamiiTek Ltd', html)
+
+    def test_schema_has_legal_name(self):
+        from apps.seo.schema import organization_schema
+        org = organization_schema()
+        self.assertEqual(org['legalName'], 'Jamii Digital Solutions')
+        self.assertEqual(org['identifier']['value'], '723586')
+
+    def test_brochure_shows_registration_in_both_languages(self):
+        from apps.models import CompanyProfile
+        CompanyProfile.objects.create(is_active=True)
+        self.assertContains(self.client.get('/company-profile/'), 'BRELA Reg. No. 723586')
+        self.assertContains(self.client.get('/company-profile/?lang=sw'), 'Usajili BRELA Na. 723586')
+
+    def test_tin_appears_once_set(self):
+        import os
+        from unittest import mock
+        from apps.contact import contact
+        with mock.patch.dict(os.environ, {'JAMIITEK_TIN': '123-456-789'}):
+            self.assertTrue(contact()['legal_line'].endswith('· TIN 123-456-789'))
+
+
+NO_2FA_MW = [m for m in __import__('django.conf', fromlist=['settings']).settings.MIDDLEWARE
+             if 'TwoFactor' not in m]
+
+
+@override_settings(MIDDLEWARE=NO_2FA_MW)
+class CompanyDocumentsTest(TestCase):
+    PDF = b'%PDF-1.4\n% cheti\n%%EOF'
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.staff = User.objects.create_user('mkuu', password='x', is_staff=True)
+
+    def _upload(self, data, name='cheti.pdf'):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return self.client.post('/manage/company-documents/', {
+            'title': 'Cheti cha Usajili BRELA', 'category': 'registration', 'number': '723586',
+            'issued_on': '2026-11-20', 'file': SimpleUploadedFile(name, data)})
+
+    def test_staff_can_store_and_open_certificate(self):
+        from apps.models import CompanyDocument
+        self.client.force_login(self.staff)
+        self.assertEqual(self._upload(self.PDF).status_code, 302)
+        doc = CompanyDocument.objects.get()
+        self.assertEqual((doc.number, doc.content_type, doc.category), ('723586', 'application/pdf', 'registration'))
+        page = self.client.get('/manage/company-documents/')
+        self.assertContains(page, 'Cheti cha Usajili BRELA')
+        self.assertContains(page, '723586')
+        r = self.client.get(f'/manage/company-documents/{doc.pk}/')
+        self.assertEqual(r['Content-Type'], 'application/pdf')
+        self.assertEqual(r.content, self.PDF)
+        self.assertIn('no-store', r['Cache-Control'])
+        r = self.client.get(f'/manage/company-documents/{doc.pk}/?download=1')
+        self.assertTrue(r['Content-Disposition'].startswith('attachment'))
+
+    def test_rejects_files_that_are_not_pdf_or_images(self):
+        from apps.models import CompanyDocument
+        self.client.force_login(self.staff)
+        self._upload(b'<html><script>alert(1)</script>', name='cheti.pdf')
+        self.assertFalse(CompanyDocument.objects.exists())
+
+    def test_outsiders_cannot_open_documents(self):
+        from django.contrib.auth.models import User
+        from apps.models import CompanyDocument
+        doc = CompanyDocument.objects.create(title='Cheti', file_name='c.pdf', content_type='application/pdf',
+                                             size=len(self.PDF), data=self.PDF)
+        r = self.client.get(f'/manage/company-documents/{doc.pk}/')
+        self.assertEqual(r.status_code, 302)
+        self.assertNotEqual(r.content, self.PDF)
+        self.client.force_login(User.objects.create_user('mteja', password='x'))
+        r = self.client.get(f'/manage/company-documents/{doc.pk}/')
+        self.assertNotEqual(r.content, self.PDF)
+
+
+class HomeDomainPricesTest(TestCase):
+    def test_homepage_domain_prices_come_from_tld_prices(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('<b>.com</b><small>Tsh 36,000</small>', html)
+        self.assertIn('<b>.tz</b><small>Tsh 22,000</small>', html)
+        self.assertIn('images/hero-devices', html)
+
+
+class HomeProductPricesTest(TestCase):
+    def test_domain_and_template_cards_show_confirmed_prices(self):
+        from django.core.cache import cache
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('<small>Domains from</small><b>Tsh 22,000</b>', html)
+        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>· 1st year hosting free, then 15,000/mo</i>', html)
+
+
+class OnePricePerThingTest(TestCase):
+    """Kila bei inatajwa kwa thamani moja kila mahali (wateja na wakala wa ChatGPT waliona bei mbili)."""
+
+    def test_domain_prices_agree_everywhere(self):
+        from apps.domain_checker import TLD_PRICES
+        from apps.spotlight_blog import CORE_FACTS
+        self.assertEqual((TLD_PRICES['.tz'], TLD_PRICES['.co.tz'], TLD_PRICES['.com']), (22000, 22000, 36000))
+        from django.template.loader import render_to_string
+        art = render_to_string('site/_svc_art.html', {'svc': {'art': 'globe'}})   # orodha ya domain ya Services/About
+        self.assertIn('<b>.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        self.assertIn('<b>.co.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        facts = ' '.join(CORE_FACTS['domains-hosting'][1])
+        self.assertIn('.tz (TSh 22,000/yr)', facts)
+        self.assertIn('.com (TSh 36,000/yr)', facts)
+
+    def test_jamiibot_search_data_matches_plan_page(self):
+        from apps.seo.schema import jamiibot_product_schema
+        prices = [o['price'] for o in jamiibot_product_schema()['offers']]
+        self.assertEqual(prices, ['5000', '10000', '15000'])
+
+
+class BotSelfHealTest(TestCase):
+    """Bot iliyokatika muda mrefu inawashwa upya yenyewe (si zile zinazohitaji QR)."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.core.cache import cache
+        from apps.chatbot.models import BotConfig, ChatbotClient
+        cache.clear()
+        user = User.objects.create_user('tembo', 'tembo@biashara.co.tz')
+        cl = ChatbotClient.objects.create(user=user, full_name='Tembo', business_name='Tembo Shop',
+                                          email='tembo@biashara.co.tz')
+        self.bot = BotConfig.objects.create(client=cl, bot_name='TemboBot', business_name='Tembo Shop',
+                                            description='Duka', status='active', is_active=True,
+                                            autostart=True, session_name='tembo')
+
+    def _run(self, status, down_minutes):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        type(self.bot).objects.filter(pk=self.bot.pk).update(
+            down_since=timezone.now() - timedelta(minutes=down_minutes) if down_minutes else None)
+        live = {'success': True, 'sessions': [{'session': 'tembo', 'status': status, 'last_error': 'close 408'}]}
+        with mock.patch('apps.chatbot.bridge.is_configured', return_value=True), \
+             mock.patch('apps.chatbot.bridge.list_sessions', return_value=live), \
+             mock.patch('apps.chatbot.bridge.restart_session', return_value={'success': True}) as restart, \
+             mock.patch('apps.notify.notify'):
+            call_command('check_bot_sessions', quiet=True)
+        return restart
+
+    def test_long_disconnect_is_restarted_once(self):
+        self.assertEqual(self._run('disconnected', 15).call_count, 1)
+        self.assertEqual(self._run('disconnected', 16).call_count, 0)    # si kila dakika 10
+
+    def test_short_disconnect_and_logged_out_are_left_alone(self):
+        self.assertEqual(self._run('disconnected', 3).call_count, 0)
+        self.assertEqual(self._run('logged_out', 60).call_count, 0)      # inahitaji QR, mtu aingilie
+        self.assertEqual(self._run('waiting_qr', 60).call_count, 0)
+
+
+class WebsiteFromPriceTest(TestCase):
+    """Bei ya kuanzia ya website (450,000) inatoka WEBSITE_FROM kila mahali."""
+
+    def test_migration_inabadilisha_maandishi_ya_db(self):
+        import importlib
+        mig = importlib.import_module('apps.migrations.0072_website_from_450k')
+        self.assertEqual(mig._fix('Modern websites. From TZS 150,000.'), 'Modern websites. From TZS 450,000.')
+        self.assertEqual(mig._fix('Live in 10 minutes, from TZS 15,000/month.'), 'Live in 10 minutes, from TZS 5,000/month.')
+        self.assertEqual(mig._fix('Tsh 35,000 keki'), 'Tsh 35,000 keki')
+
+    def test_get_started_na_schema(self):
+        from apps.profile_brochure import WEBSITE_FROM
+        from apps.seo import schema
+        self.assertEqual(WEBSITE_FROM, 450000)
+        self.assertEqual(schema.local_business_schema()['priceRange'], 'TZS 450,000 - TZS 5,000,000')
+        self.assertContains(self.client.get('/get-started/'), 'From Tsh 450,000')
+
+
+class EmailDiagnosticsTest(TestCase):
+    """Ukurasa wa Email Delivery ulionyesha OwnerNoticeBackend (kifuniko) kama kosa jekundu."""
+
+    def test_backend_halisi_ndani_ya_kifuniko_inaonekana(self):
+        from apps.email_log_views import _diagnostics
+        with override_settings(EMAIL_BACKEND='apps.email_backend.OwnerNoticeBackend',
+                               EMAIL_REAL_BACKEND='apps.email_backend.BrevoEmailBackend'):
+            d = _diagnostics()
+        self.assertTrue(d['is_brevo'])
+        self.assertEqual(d['backend'], 'BrevoEmailBackend')
+        with override_settings(EMAIL_BACKEND='apps.email_backend.OwnerNoticeBackend',
+                               EMAIL_REAL_BACKEND='django.core.mail.backends.console.EmailBackend'):
+            self.assertFalse(_diagnostics()['is_brevo'])
+
+
+class CanonicalHostRedirectTest(NoPingMixin, TestCase):
+    """onrender.com na jamiitek.com (bila www) zinaelekezwa www — webhooks na API haziguswi."""
+
+    def test_visitor_pages_redirect_to_www(self):
+        for host in ('jamiitek.onrender.com', 'jamiitek.com'):
+            r = self.client.get('/contact/?a=1', HTTP_HOST=host)
+            self.assertEqual(r.status_code, 301, host)
+            self.assertEqual(r['Location'], 'https://www.jamiitek.com/contact/?a=1')
+
+    def test_www_is_not_redirected(self):
+        r = self.client.get('/', HTTP_HOST='www.jamiitek.com')
+        self.assertNotEqual(r.status_code, 301)
+
+    def test_machine_paths_and_posts_are_not_redirected(self):
+        for path in ('/chatbot/webhook/', '/pay/ipn/', '/webhooks/brevo/', '/api/site-status/x/',
+                     '/cron/sync/', '/tasks/daily/', '/admin/', '/portal/'):
+            r = self.client.get(path, HTTP_HOST='jamiitek.onrender.com')
+            self.assertNotEqual(r.status_code, 301, path)
+        r = self.client.post('/contact/', {}, HTTP_HOST='jamiitek.onrender.com')
+        self.assertNotEqual(r.status_code, 301)
+
+
+class PortfolioDisplayTest(TestCase):
+    """Kazi zenye title ya "." zinaonyesha jina la mteja/domain; link za http zinakuwa https."""
+
+    def test_display_name_falls_back(self):
+        from apps.models import PortfolioItem
+        self.assertEqual(PortfolioItem(title='Duka la Mama').display_name, 'Duka la Mama')
+        self.assertEqual(PortfolioItem(title='.', client='Wemasa').display_name, 'Wemasa')
+        self.assertEqual(PortfolioItem(title='.', live_url='http://www.hikerstore.co.tz/').display_name,
+                         'hikerstore.co.tz')
+        self.assertEqual(PortfolioItem(title=' . ').display_name, 'Client project')
+
+    def test_secure_url(self):
+        from apps.models import PortfolioItem
+        self.assertEqual(PortfolioItem(live_url='http://a.co.tz/x').secure_url, 'https://a.co.tz/x')
+        self.assertEqual(PortfolioItem(live_url='https://a.co.tz').secure_url, 'https://a.co.tz')
+        self.assertEqual(PortfolioItem().secure_url, '')
+
+
+class ServiceLandingPagesTest(NoPingMixin, TestCase):
+    """Kurasa za huduma kwa Google (EN + SW): zipo, zina hreflang, schema na ziko kwenye sitemap."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_every_page_renders_in_both_languages(self):
+        from apps.seo.landing import PAGES, page_url
+        for key in PAGES:
+            en, sw = page_url(key, 'en'), page_url(key, 'sw')
+            for lang, url in (('en', en), ('sw', sw)):
+                r = self.client.get(url, HTTP_HOST='www.jamiitek.com')
+                self.assertEqual(r.status_code, 200, url)
+                html = r.content.decode()
+                self.assertIn(f'<html lang="{lang}"', html)
+                self.assertIn(f'<link rel="canonical" href="https://www.jamiitek.com{url}">', html)
+                self.assertIn(f'hreflang="en" href="https://www.jamiitek.com{en}"', html)
+                self.assertIn(f'hreflang="sw" href="https://www.jamiitek.com{sw}"', html)
+                self.assertIn('"@type": "Service"', html)
+                self.assertIn('"@type": "FAQPage"', html)
+                self.assertEqual(html.count('<h1'), 1, url)
+
+    def test_slug_only_works_under_its_own_language(self):
+        r = self.client.get('/services/kutengeneza-website-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+        r = self.client.get('/sw/huduma/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+
+    def test_prices_come_from_their_sources(self):
+        from apps.profile_brochure import WEBSITE_FROM
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, f'TZS {WEBSITE_FROM:,}')
+        # hosting ya template: mwaka wa kwanza bure, kisha bei ya kila mwezi (PR #128)
+        from apps.profile_brochure import TEMPLATE_HOSTING_PER_MONTH
+        self.assertContains(r, f'first year of hosting free, then TZS {TEMPLATE_HOSTING_PER_MONTH:,} a month')
+        from apps.chatbot.models import SubscriptionPlan
+        cheapest = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
+        if cheapest:
+            self.assertContains(r, f'TZS {cheapest.price_tzs:,}/mwezi')
+        self.assertContains(r, 'siku 7')
+
+    def test_pages_are_in_the_sitemap_and_footer(self):
+        from apps.seo.landing import all_pages, page_url
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='www.jamiitek.com').content.decode()
+        for key, lang in all_pages():
+            self.assertIn(f'<loc>https://www.jamiitek.com{page_url(key, lang)}</loc>', xml)
+        home = self.client.get('/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(home, 'href="/services/wifi-hotspot-billing-system-tanzania/"')
+        self.assertContains(home, 'href="/services/website-design-tanzania/"')
+
+    def test_english_is_the_default_language(self):
+        # Kiingereza ni lugha kuu: x-default ni EN, na ukurasa wa EN hauna maandishi ya Kiswahili zaidi ya jina la lugha
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, 'hreflang="x-default" href="https://www.jamiitek.com/services/website-design-tanzania/"')
+        self.assertContains(r, 'also available in <a href="/sw/huduma/kutengeneza-website-tanzania/" hreflang="sw">Kiswahili</a>')
+        self.assertNotContains(r, 'Soma kwa Kiswahili')
+        self.assertNotContains(r, 'Huduma kwa Kiswahili')
+
+
+class ManageOptimizeImagesTest(TestCase):
+    """Kitufe cha kupunguza picha (Render free plan haina Shell) — superuser tu."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.staff = User.objects.create_user('staff', password='x', is_staff=True)
+        self.boss = User.objects.create_superuser('boss', password='x')
+
+    def test_staff_asiye_superuser_hazuiwi_kuona(self):
+        self.client.force_login(self.staff)
+        r = self.client.get('/manage/optimize-images/')
+        self.assertEqual(r.status_code, 302)
+
+    def test_superuser_anaanzisha_kazi_na_kuona_matokeo(self):
+        from apps import management_views as mv
+        self.client.force_login(self.boss)
+        self.assertEqual(self.client.get('/manage/optimize-images/').status_code, 200)
+
+        class Mara:  # thread inayoendesha papo hapo, ili test ione matokeo
+            def __init__(self, target, args, daemon):
+                self.target, self.args = target, args
+            def start(self):
+                self.target(*self.args)
+
+        with mock.patch('threading.Thread', Mara), \
+                mock.patch('django.core.management.call_command') as cc, \
+                mock.patch('django.db.connection.close'):
+            cc.side_effect = lambda *a, **k: k['stdout'].write('Picha 3: 1.5 MB → 0.2 MB')
+            r = self.client.post('/manage/optimize-images/', {'mode': 'apply'})
+        self.assertEqual(r.status_code, 302)
+        cc.assert_called_once()
+        self.assertTrue(cc.call_args.kwargs['apply'])
+        from django.core.cache import cache
+        state = cache.get(mv.OPTIMIZE_STATE_KEY)
+        self.assertEqual(state['status'], 'done')
+        self.assertContains(self.client.get('/manage/optimize-images/'), 'Picha 3: 1.5 MB')
+
+    def test_preview_haibadilishi_kitu(self):
+        self.client.force_login(self.boss)
+        with mock.patch('threading.Thread') as T:
+            self.client.post('/manage/optimize-images/', {'mode': 'preview'})
+        from apps import management_views as mv
+        calls = [c for c in T.call_args_list if c.kwargs.get('target') is mv._run_optimize_images]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].kwargs['args'], (False,))

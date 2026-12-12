@@ -10,6 +10,8 @@ from builder import domain_views as site_domain_views
 from . import contract_views
 from . import proposal_views
 from . import docs_views
+from . import company_docs_views
+from . import vault_views
 from .views import select_website_type, dynamic_form, proposal_preview, generate_pdf
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
 from . import management_views
@@ -74,12 +76,25 @@ urlpatterns = [
     path('manage/invoices/<int:pk>/payments/<int:index>/remove/', docs_views.invoice_remove_payment, name='invoice_remove_payment'),
     path('manage/invoices/<int:pk>/payments/earlier/remove/', docs_views.invoice_clear_earlier_payment, name='invoice_clear_earlier_payment'),
     path('manage/invoices/<int:pk>/send/', docs_views.invoice_send, name='invoice_send'),
+    path('manage/invoices/<int:pk>/proofs/<int:proof_pk>/<str:action>/', docs_views.invoice_proof_review, name='invoice_proof_review'),
     path('manage/invoices/<int:pk>/duplicate/', docs_views.invoice_duplicate, name='invoice_duplicate'),
     path('manage/invoices/ai-assist/', docs_views.invoice_ai_assist, name='invoice_ai_assist'),
     path('invoice/<str:token>/', docs_views.invoice_view, name='invoice_view'),
     path('invoice/<str:token>/pdf/', docs_views.invoice_pdf, name='invoice_pdf'),
+    path('invoice/<str:token>/paid/', docs_views.invoice_proof, name='invoice_proof'),
 
 
+    path('manage/company-documents/', company_docs_views.company_docs, name='company_docs'),
+    path('manage/company-documents/<int:pk>/', company_docs_views.company_doc_file, name='company_doc_file'),
+    path('manage/company-documents/<int:pk>/delete/', company_docs_views.company_doc_delete, name='company_doc_delete'),
+    path('manage/credentials/', vault_views.vault_list, name='vault_list'),
+    path('manage/credentials/new/', vault_views.vault_form, name='vault_new'),
+    path('manage/credentials/unlock/', vault_views.vault_unlock, name='vault_unlock'),
+    path('manage/credentials/lock/', vault_views.vault_lock, name='vault_lock'),
+    path('manage/credentials/<int:pk>/', vault_views.vault_detail, name='vault_detail'),
+    path('manage/credentials/<int:pk>/edit/', vault_views.vault_form, name='vault_edit'),
+    path('manage/credentials/<int:pk>/delete/', vault_views.vault_delete, name='vault_delete'),
+    path('manage/credentials/entry/<int:pk>/reveal/', vault_views.vault_reveal, name='vault_reveal'),
     path('manage/receipts/', receipt_views.receipt_list, name='receipt_list'),
     path('manage/receipts/new/', receipt_views.receipt_new, name='receipt_new'),
     path('manage/receipts/new/<int:website_pk>/', receipt_views.receipt_new, name='receipt_new_for_website'),
@@ -166,6 +181,7 @@ urlpatterns = [
     path('manage/', management_views.management_dashboard, name='management_dashboard'),
     path('manage/ai/', management_views.manage_ai, name='manage_ai'),
     path('manage/portal-design/', management_views.manage_portal_design, name='manage_portal_design'),
+    path('manage/optimize-images/', management_views.manage_optimize_images, name='manage_optimize_images'),
     path('manage/builder/', builder_views.superadmin, name='manage_builder'),
     path('manage/websites/', management_views.website_list, name='website_list'),
     path('manage/websites/auto-suspend/', management_views.run_auto_suspend_view, name='run_auto_suspend'),

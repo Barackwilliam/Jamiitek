@@ -11,13 +11,16 @@ from apps.chatbot.manage_views import (
     jamiibot_landing
 )
 from apps.seo.sitemaps import sitemaps
-from apps.seo.views import robots_txt, news_sitemap, llms_txt
+from apps.seo.views import robots_txt, news_sitemap, llms_txt, service_landing
 from apps.indexnow import key_file as indexnow_key
 from apps.seo.manifest import web_manifest
 from builder import views as builder_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # Kurasa za huduma kwa Google (EN + SW) — apps/seo/landing.py
+    path('services/<slug:slug>/', service_landing, {'lang': 'en'}, name='service_landing_en'),
+    path('sw/huduma/<slug:slug>/', service_landing, {'lang': 'sw'}, name='service_landing_sw'),
     path('', include('apps.urls')),
     path('', include('apps.wafanyakazi.urls')),
     path('builder/', include('builder.urls')),

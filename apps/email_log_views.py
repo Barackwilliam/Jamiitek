@@ -110,6 +110,10 @@ def _diagnostics():
     zinaonekana hapa kwa mtazamo mmoja.
     """
     backend = getattr(settings, 'EMAIL_BACKEND', '')
+    # OwnerNoticeBackend ni kifuniko tu (taarifa kwa mmiliki); backend halisi
+    # (Brevo/SMTP/console) iko ndani yake kwenye EMAIL_REAL_BACKEND
+    if backend.endswith('OwnerNoticeBackend'):
+        backend = getattr(settings, 'EMAIL_REAL_BACKEND', '') or backend
     token = os.getenv('BREVO_WEBHOOK_TOKEN', '')
     alert = (os.getenv('ALERT_EMAIL', '') or os.getenv('EMAIL_HOST_USER', '')).strip()
     return {
