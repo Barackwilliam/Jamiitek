@@ -177,7 +177,8 @@ def faq(tpl):
         ('How much does it cost?',
          (f'{tpl.name} costs TSh {tpl.price:,}, paid one time. You can try it free in the Builder first. '
           f'The price includes 1 year of hosting, connecting your own domain and no JamiiTek logo on your website.'
-          + (f' From the second year, hosting is TSh {renew:,} per year.' if renew else ''))
+          + (f' From the second year, hosting with JamiiTek is TSh {renew // 12:,} a month (TSh {renew:,} paid yearly).' if renew else '')
+          + ' If you take the website and host it somewhere else, you pay no hosting fee to JamiiTek.')
          if tpl.for_sale else
          (f'{tpl.name} is free. Build your website and put it online free on yourname.jamiitek.com. '
           f'Free websites show "Developed by JamiiTek" at the bottom.')),

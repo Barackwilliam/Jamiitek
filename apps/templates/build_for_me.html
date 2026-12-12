@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize %}{% load custom_filters %}
 {% block title %}Have us build it: {{ tpl.name }} | JamiiTek{% endblock %}
 {% block meta_desc %}Tell us about your business and our team will build your {{ tpl.name }} website for you.{% endblock %}
 {% block extra_css %}
@@ -72,7 +72,7 @@
           <li>We add your name, photos, prices and WhatsApp</li>
           <li>No JamiiTek logo on your site</li>
           {% if renew_fee %}<li>Hosting for the first year included</li>
-          <li>From year 2: TSh {{ renew_fee|intcomma }} per year to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
+          <li>From year 2: TSh {{ renew_fee|per_month|intcomma }} a month (TSh {{ renew_fee|intcomma }} paid yearly) to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
         </ul>
         <button class="mk-btn p bf-pay" type="submit" style="margin-top:18px">Pay now →</button>
         <div class="bf-ways"><span>M-Pesa</span><span>Tigo Pesa</span><span>Airtel Money</span><span>Card</span></div>

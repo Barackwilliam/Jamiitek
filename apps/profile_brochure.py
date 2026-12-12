@@ -33,7 +33,7 @@ WEBSITE_FROM = 450000
 
 DEFAULT_PACKAGES = [
     {'name': 'Template website', 'headline': 'Ready design, live fast', 'price': 180000,
-     'note': f'one-time + hosting TZS {TEMPLATE_HOSTING_PER_MONTH:,}/mo',
+     'note': f'one-time · 1st year hosting free, then TZS {TEMPLATE_HOSTING_PER_MONTH:,}/mo',
      'features': ['Professional ready-made design', 'Your name, photos and prices',
                   'Upgrade to custom any time']},
     {'name': 'Custom website', 'headline': 'Designed for your brand', 'price': WEBSITE_FROM,
@@ -52,7 +52,7 @@ DEFAULT_PACKAGES = [
 # Toleo la Kiswahili la vifurushi (kwa mpangilio uleule wa DEFAULT_PACKAGES)
 DEFAULT_PACKAGES_SW = [
     {'name': 'Website ya template', 'headline': 'Muundo tayari, hewani haraka',
-     'note': f'mara moja + hosting TZS {TEMPLATE_HOSTING_PER_MONTH:,}/mwezi',
+     'note': f'mara moja · hosting bure mwaka wa 1, kisha TZS {TEMPLATE_HOSTING_PER_MONTH:,}/mwezi',
      'features': ['Muundo wa kitaalamu ulio tayari', 'Jina lako, picha na bei zako',
                   'Unaweza kupanda kwenda custom wakati wowote']},
     {'name': 'Website kamili', 'headline': 'Imebuniwa kwa ajili ya brand yako',

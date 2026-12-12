@@ -241,3 +241,12 @@ def doctype_label(invoice_type, lang='en'):
     if lang == 'sw':
         return DOCTYPE_SW.get(invoice_type, 'ANKARA')
     return ''
+
+
+@register.filter
+def per_month(value):
+    """Ada ya mwaka -> ya mwezi: 180000 -> 15000 (hosting inalipwa kwa mwaka, bei inatajwa kwa mwezi)."""
+    try:
+        return int(value) // 12
+    except (ValueError, TypeError):
+        return 0
