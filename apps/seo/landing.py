@@ -10,7 +10,7 @@ mahususi wa kuonyesha kwa kila utafutaji.
 Bei hazijaandikwa hapa moja kwa moja: zinatoka kwenye vyanzo vyake
 (apps/profile_brochure.py, SubscriptionPlan ya JamiiBot).
 """
-from apps.profile_brochure import DEFAULT_PACKAGES, WEBSITE_FROM
+from apps.profile_brochure import DEFAULT_PACKAGES, TEMPLATE_HOSTING_PER_MONTH, WEBSITE_FROM
 
 TEMPLATE_FROM = DEFAULT_PACKAGES[0]['price']
 SYSTEM_FROM = DEFAULT_PACKAGES[2]['price']
@@ -48,7 +48,7 @@ PAGES = {
                  'with SSL and backups, and set up email at your own domain.'),
             ],
             'price_rows': [
-                ('Ready-made template website', f'from {_tzs(TEMPLATE_FROM)}'),
+                ('Ready-made template website', f'from {_tzs(TEMPLATE_FROM)}, first year of hosting free, then {_tzs(TEMPLATE_HOSTING_PER_MONTH)} a month'),
                 ('Custom website', f'from {_tzs(WEBSITE_FROM)}'),
                 ('Custom system (school, loans, stock, booking)', f'from {_tzs(SYSTEM_FROM)}'),
             ],
@@ -87,7 +87,7 @@ PAGES = {
                  'hewani na SSL na backup, na tunakuwekea email ya jina la kampuni yako.'),
             ],
             'price_rows': [
-                ('Website ya template', f'kuanzia {_tzs(TEMPLATE_FROM)}'),
+                ('Website ya template', f'kuanzia {_tzs(TEMPLATE_FROM)}, hosting bure mwaka wa kwanza, kisha {_tzs(TEMPLATE_HOSTING_PER_MONTH)} kwa mwezi'),
                 ('Website kamili (custom)', f'kuanzia {_tzs(WEBSITE_FROM)}'),
                 ('Mfumo maalum (shule, mikopo, stoo, booking)', f'kuanzia {_tzs(SYSTEM_FROM)}'),
             ],

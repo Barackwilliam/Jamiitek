@@ -2059,6 +2059,9 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         from apps.profile_brochure import WEBSITE_FROM
         r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
         self.assertContains(r, f'TZS {WEBSITE_FROM:,}')
+        # hosting ya template: mwaka wa kwanza bure, kisha bei ya kila mwezi (PR #128)
+        from apps.profile_brochure import TEMPLATE_HOSTING_PER_MONTH
+        self.assertContains(r, f'first year of hosting free, then TZS {TEMPLATE_HOSTING_PER_MONTH:,} a month')
         from apps.chatbot.models import SubscriptionPlan
         cheapest = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
         r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
