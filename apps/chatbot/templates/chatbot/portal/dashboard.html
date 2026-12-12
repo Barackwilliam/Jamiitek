@@ -230,7 +230,7 @@
         <a href="{% url 'chatbot_conversations' %}" class="jt-btn btn-ghost" style="font-size:11px;padding:5px 12px">Yote →</a>
       </div>
       {% for conv in recent_convs %}
-      <a href="{% url 'chatbot_conversation_detail' conv.id %}" class="conv-item">
+      <a href="{% url 'chatbot_conversation_detail' conv.id %}" class="conv-item" data-jt-modal>
         <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
         <div style="flex:1;min-width:0">
           <div class="conv-phone">{{ conv.customer_name|default:conv.customer_phone }}</div>

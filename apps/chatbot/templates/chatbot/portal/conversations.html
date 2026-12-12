@@ -120,7 +120,7 @@
   </div>
   <div id="convList">
     {% for conv in conversations %}
-    <a href="/chatbot/conversations/{{ conv.id }}/" class="conv-item" data-handoff="{{ conv.is_human_handoff }}" data-search="{{ conv.customer_name|lower|default:'' }} {{ conv.customer_phone|lower }}">
+    <a href="/chatbot/conversations/{{ conv.id }}/" class="conv-item" data-jt-modal data-handoff="{{ conv.is_human_handoff }}" data-search="{{ conv.customer_name|lower|default:'' }} {{ conv.customer_phone|lower }}">
       <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
       <div style="flex:1;min-width:0">
         <div class="conv-name">{{ conv.customer_name|default:conv.customer_phone }}</div>

@@ -73,7 +73,7 @@
   </div>
   <div class="who"><i class="fas fa-user fa-xs" style="color:var(--text-3)"></i> {{ o.customer_name|default:"Customer" }}
     {% if o.phone_display %}<small>{{ o.phone_display }}</small>{% endif %}
-    {% if o.conversation_id %}<a class="lnk" href="{% url 'chatbot_conversation_detail' o.conversation_id %}">Open conversation</a>{% endif %}</div>
+    {% if o.conversation_id %}<a class="lnk" href="{% url 'chatbot_conversation_detail' o.conversation_id %}" data-jt-modal>Open conversation</a>{% endif %}</div>
   <ul class="items">{% for i in o.items %}<li>{{ i.qty }} × {{ i.name }} — TZS {% widthratio i.price 1 i.qty as line %}{{ line|floatformat:"0g" }}</li>{% endfor %}</ul>
   {% if o.delivery %}<div class="kv"><b>Delivery</b>{{ o.delivery|urlize }}</div>{% endif %}
   {% if o.payment_ref %}<div class="kv"><b>Transaction</b><span class="ref">{{ o.payment_ref }}</span></div>{% endif %}

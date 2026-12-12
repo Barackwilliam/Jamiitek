@@ -149,6 +149,15 @@ def chatbot_product_save(request):
     return redirect('chatbot_shop')
 
 
+def _order_counts(orders):
+    """Hesabu za vichupo vitatu kwa swali moja."""
+    from django.db.models import Count, Q
+    return orders.aggregate(
+        open=Count('id', filter=Q(status__in=('new', 'payment_sent', 'paid'))),
+        done=Count('id', filter=Q(status='delivered')),
+        cancelled=Count('id', filter=Q(status='cancelled')))
+
+
 @login_required(login_url=LOGIN)
 def chatbot_orders(request):
     bot, go = _bot_or_wizard(request)
@@ -166,7 +175,7 @@ def chatbot_orders(request):
         'bot': bot,
         'tab': tab if tab in groups else 'open',
         'orders': groups.get(tab, groups['open'])[:200],
-        'counts': {k: v.count() for k, v in groups.items()},
+        'counts': _order_counts(orders),
         'sales': shop.sales_summary(bot),
     })
 

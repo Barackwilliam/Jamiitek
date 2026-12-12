@@ -190,8 +190,22 @@
     /* RESPONSIVE */
     @media(max-width:991px){.jt-sb{transform:translateX(-100%)}.jt-sb.open{transform:translateX(0);box-shadow:0 0 60px rgba(0,0,0,.6)}.jt-topbar{left:0}.jt-main{margin-left:0;padding:16px}.mob-tog{display:block}}
     @media(max-width:576px){.jt-main{padding:12px}}
+    /* Dirisha la juu (popup) la jt-fast.js — mazungumzo yanafunguka hapa */
+    .jt-main:focus{outline:none}
+    .jt-modal{position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:24px}
+    .jt-modal.on{display:flex;animation:jtFadeIn .15s ease}
+    .jt-modal-box{position:relative;width:min(1180px,100%);height:min(88vh,900px);background:var(--bg,#040608);border:1px solid var(--border);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column}
+    .jt-modal-body{flex:1;overflow:auto;padding:22px}
+    .jt-modal-body .chat-layout{height:calc(min(88vh,900px) - 44px)}
+    .jt-modal-x{position:absolute;top:10px;right:12px;z-index:5;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
+    .jt-modal-x:hover{background:rgba(255,255,255,.12)}
+    .jt-modal-wait{height:100%;display:flex;align-items:center;justify-content:center}
+    .jt-modal-wait span{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--green,#00dc82);animation:jtSpin .7s linear infinite}
+    @keyframes jtFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes jtSpin{to{transform:rotate(360deg)}}
+    @media(max-width:700px){.jt-modal{padding:0}.jt-modal-box{width:100%;height:100%;border-radius:0}.jt-modal-body{padding:14px;padding-top:52px}.jt-modal-body .chat-layout{height:auto}}
   </style>
-  {% block extra_css %}{% endblock %}
+  <meta id="jtCssA" name="jt-page-css">{% block extra_css %}{% endblock %}<meta id="jtCssB" name="jt-page-css-end">
 
   <link rel="icon" type="image/png" href="{% static 'img/jamiibot-favicon.png' %}">
 </head>
@@ -205,7 +219,7 @@
       <div class="sb-logo-text">JamiiBot</div>
     </div>
     <div class="sb-tag">ChatBot Platform</div>
-    {% with bot=client.bots.first %}
+    {% with bot=portal_bot %}
     {% if bot %}
     <div class="sb-pulse">
       <div class="sb-pulse-dot" style="background:{% if bot.status == 'active' and not bot.paused_at %}var(--green){% else %}var(--yellow){% endif %}"></div>
@@ -220,7 +234,7 @@
       <i class="fas fa-chart-pie"></i> Dashboard
     </a>
 
-    {% with bot=client.bots.first %}
+    {% with bot=portal_bot %}
     {% if bot %}
     <a href="{% url 'chatbot_conversations' %}" class="sb-link {% if 'conversations' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-comments"></i> Conversations
@@ -238,7 +252,6 @@
     </a>
     <a href="{% url 'chatbot_knowledge' %}" class="sb-link {% if 'knowledge' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-graduation-cap"></i> Bot Knowledge
-      {% with n=bot.knowledge_gaps.all|length %}{% endwith %}
     </a>
     <a href="{% url 'chatbot_shop' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_shop' %}active{% endif %}">
       <i class="fas fa-store"></i> Products
@@ -276,15 +289,15 @@
   </nav>
   <div class="sb-foot">
     {% include 'includes/app_switcher.html' with current='bot' %}
-    {% if client %}
+    {% with me=portal_client %}{% if me %}
     <a href="{% url 'chatbot_dashboard' %}" class="sb-user">
-      <div class="sb-av">{{ client.full_name|first|upper }}</div>
+      <div class="sb-av">{{ me.full_name|first|upper }}</div>
       <div style="min-width:0">
-        <div class="sb-uname">{{ client.business_name }}</div>
-        <div class="sb-urole">{{ client.user.username }}</div>
+        <div class="sb-uname">{{ me.business_name }}</div>
+        <div class="sb-urole">{{ request.user.username }}</div>
       </div>
     </a>
-    {% endif %}
+    {% endif %}{% endwith %}
   </div>
 </aside>
 <div id="mobOv" onclick="closeSb()" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.6)"></div>
@@ -298,7 +311,7 @@
     </div>
   </div>
   <div class="tb-right">
-    {% with bot=client.bots.first %}
+    {% with bot=portal_bot %}
     {% if bot %}
     <a href="{% url 'chatbot_conversations' %}" class="tb-btn" title="Conversations"><i class="fas fa-comments"></i></a>
     <a href="{% url 'chatbot_config' %}" class="tb-btn" title="Configure Bot"><i class="fas fa-sliders"></i></a>
@@ -328,8 +341,9 @@ function toggleSb(){const s=document.getElementById('jtSb');const o=document.get
 function closeSb(){document.getElementById('jtSb').classList.remove('open');document.getElementById('mobOv').style.display='none';document.body.style.overflow=''}
 setTimeout(()=>{document.querySelectorAll('.jt-msg').forEach(m=>{m.style.transition='opacity .5s';m.style.opacity='0';setTimeout(()=>m.remove(),500)})},5000);
 </script>
-{% block extra_js %}{% endblock %}
+<span id="jtJsA" hidden></span>{% block extra_js %}{% endblock %}<span id="jtJsB" hidden></span>
 <script src="{% static 'js/interaction.js' %}" defer></script>
+<script src="{% static 'js/jt-fast.js' %}" defer></script>
 
 </body>
 </html>

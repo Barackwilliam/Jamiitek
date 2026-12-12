@@ -597,15 +597,17 @@ def chatbot_setup_wizard(request):
 
 @login_required(login_url='chatbot_login')
 def chatbot_dashboard(request):
-    client = _get_or_create_client(request.user)
-    bot    = client.bots.first()
+    client, bot = _client_and_bot(request)
     if not bot:
         return redirect('chatbot_setup_wizard')
 
-    total_convs  = bot.conversations.count()
-    total_msgs   = Message.objects.filter(conversation__bot=bot).count()
-    today_msgs   = Message.objects.filter(conversation__bot=bot, created_at__date=date.today()).count()
-    unique_users = bot.conversations.values('customer_phone').distinct().count()
+    # Hesabu nne kwa maswali mawili ya database (kila swali ni safari ya Supabase)
+    from django.db.models import Count, Q
+    c = bot.conversations.aggregate(total=Count('id'), users=Count('customer_phone', distinct=True))
+    m = Message.objects.filter(conversation__bot=bot).aggregate(
+        total=Count('id'), today=Count('id', filter=Q(created_at__date=date.today())))
+    total_convs, unique_users = c['total'], c['users']
+    total_msgs, today_msgs = m['total'], m['today']
 
     from .stats import daily_counts
     analytics_7d = daily_counts(
@@ -624,8 +626,7 @@ def chatbot_dashboard(request):
 
 @login_required(login_url='chatbot_login')
 def chatbot_config(request):
-    client = _get_or_create_client(request.user)
-    bot    = client.bots.first()
+    client, bot = _client_and_bot(request)
     if not bot:
         messages.warning(request, "Please complete your bot setup first.")
         return redirect('chatbot_setup_wizard')
@@ -717,17 +718,19 @@ def chatbot_config(request):
 
 @login_required(login_url='chatbot_login')
 def chatbot_conversations(request):
-    client = _get_or_create_client(request.user)
-    bot    = client.bots.first()
+    client, bot = _client_and_bot(request)
     if not bot:
         messages.warning(request, "Complete your bot setup to view conversations.")
         return redirect('chatbot_setup_wizard')
     convs  = bot.conversations.order_by('-last_message_at')
 
-    total_convs   = convs.count()
+    from django.db.models import Count, Q
+    c = bot.conversations.aggregate(
+        total=Count('id'), users=Count('customer_phone', distinct=True),
+        today=Count('id', filter=Q(started_at__date=date.today())),
+        waiting=Count('id', filter=Q(is_human_handoff=True)))
+    total_convs, unique_customers, today_convs = c['total'], c['users'], c['today']
     total_msgs    = Message.objects.filter(conversation__bot=bot).count()
-    unique_customers = convs.values('customer_phone').distinct().count()
-    today_convs   = convs.filter(started_at__date=date.today()).count()
 
     # Wanaosubiri binadamu wanatangulia — hao ndio wanaoweza kuondoka
     waiting = convs.filter(is_human_handoff=True).order_by('handoff_at')
@@ -736,14 +739,13 @@ def chatbot_conversations(request):
         'client': client, 'bot': bot, 'conversations': convs,
         'total_convs': total_convs, 'total_msgs': total_msgs,
         'unique_customers': unique_customers, 'today_convs': today_convs,
-        'waiting': waiting, 'waiting_count': waiting.count(),
+        'waiting': waiting, 'waiting_count': c['waiting'],
     })
 
 
 @login_required(login_url='chatbot_login')
 def chatbot_conversation_detail(request, conv_id):
-    client = _get_or_create_client(request.user)
-    bot    = client.bots.first()
+    client, bot = _client_and_bot(request)
     if not bot:
         return redirect('chatbot_setup_wizard')
     conv   = get_object_or_404(Conversation, id=conv_id, bot=bot)
@@ -783,8 +785,7 @@ def chatbot_conversation_detail(request, conv_id):
 
 @login_required(login_url='chatbot_login')
 def chatbot_billing(request):
-    client   = _get_or_create_client(request.user)
-    bot      = client.bots.first()
+    client, bot = _client_and_bot(request)
 
     if not bot:
         messages.warning(request, "Please complete your bot setup first.")
@@ -1864,8 +1865,19 @@ def bridge_session_list(request):
 
 def _own_bot(request):
     """Bot ya mtumiaji aliyeingia, au None."""
-    client = _get_or_create_client(request.user)
-    return client.bots.first()
+    return _client_and_bot(request)[1]
+
+
+def _client_and_bot(request):
+    """
+    (client, bot) wa mtumiaji — inasomwa mara moja kwa ombi na kushirikiwa na
+    menyu ya pembeni (context_processors.portal), ili ukurasa usiiulize database tena.
+    """
+    if not hasattr(request, '_portal_bot'):
+        client = _get_or_create_client(request.user)
+        request._portal_client = client
+        request._portal_bot = client.bots.first()
+    return request._portal_client, request._portal_bot
 
 
 @login_required(login_url='/chatbot/login/')
@@ -2170,6 +2182,11 @@ def chatbot_knowledge(request):
         d.organized_from = documents.organized_from(d)
         d.body = documents.body_of(d.content)
     # "Jaribu swali": taarifa zipi bot ingetumia (bila kuita AI)
+    # Orodha mbili tu (si maswali manne ya hesabu tofauti)
+    open_gaps = list(gaps.filter(status__in=['open', 'drafted']))
+    answered = list(gaps.filter(status='answered')[:20])
+    answered_count = (len(answered) if len(answered) < 20
+                      else gaps.filter(status='answered').count())
     trial = None
     question = (request.GET.get('jaribu') or '').strip()[:300]
     if question:
@@ -2179,15 +2196,15 @@ def chatbot_knowledge(request):
         'trial': trial,
         'whatsapp_number': bot.whatsapp_number,
         'doc_max': documents.MAX_DOCS,
-        'doc_room': documents.room_left(bot),
+        'doc_room': max(0, documents.TOTAL_MAX_CHARS - sum(len(d.content or '') for d in docs)),
         'doc_total_max': documents.TOTAL_MAX_CHARS,
         'rules_max': RULES_MAX,
         'client': bot.client,    # menyu ya pembeni inahitaji client (bila hiyo: "Complete Setup")
         'bot': bot,
-        'open_gaps':   gaps.filter(status__in=['open', 'drafted']),
-        'answered':    gaps.filter(status='answered')[:20],
-        'open_count':  gaps.filter(status__in=['open', 'drafted']).count(),
-        'answered_count': gaps.filter(status='answered').count(),
+        'open_gaps':   open_gaps,
+        'answered':    answered,
+        'open_count':  len(open_gaps),
+        'answered_count': answered_count,
     })
 
 
