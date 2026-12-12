@@ -223,6 +223,9 @@ def read_url(url):
             continue
         if SKIP_PATH.search(p.path):
             continue
+        # Ukurasa ule ule kwa lugha nyingine (?lang=sw) — maudhui yanajirudia
+        if re.search(r'(?:^|&)(?:lang|language|locale|hl)=', p.query, re.I):
+            continue
         key = nxt.rstrip('/')
         if key in seen:
             continue
@@ -366,24 +369,24 @@ def _raw_pages(raw):
 
 def prepare(bot, kind, title, raw):
     """
-    Maandishi yaliyosomwa -> (content ya kuhifadhi, hali).
+    Maandishi yaliyosomwa -> (content ya kuhifadhi, hali, sababu AI ikishindwa).
     Link na faili zinachambuliwa na kupangwa na AI (digest.organize); maandishi
     aliyobandika mmiliki mwenyewe yanabaki kama yalivyo. hali: ok | raw | pasted.
     """
     from .digest import organize
     raw = tidy(raw)
     if kind == 'text':
-        return raw, 'pasted'
-    organized, state = organize(bot, kind, title, body_of(raw))
+        return raw, 'pasted', ''
+    organized, state, why = organize(bot, kind, title, body_of(raw))
     if state == 'nothing':
         raise DocError("We read it, but found no business information your bot can use "
                        "(only menus, buttons or sign-in text). Paste your details in the "
                        "Paste text tab instead.")
     if state == 'raw':
-        return raw, 'raw'
+        return raw, 'raw', why
     head = [f"{ORG_MARK}{len(body_of(raw))}"]
     head += [f"{PAGE_MARK}{u} · {n}" for u, n in _raw_pages(raw)]
-    return '\n'.join(head) + '\n\n' + organized, 'ok'
+    return '\n'.join(head) + '\n\n' + organized, 'ok', ''
 
 
 def warnings(doc):
@@ -398,15 +401,15 @@ def warnings(doc):
 
 
 def refresh(doc):
-    """Inasoma link upya, inapanga upya na kubadilisha maandishi. Inarudisha (doc, ilikatwa?, hali)."""
+    """Inasoma link upya, inapanga upya na kubadilisha maandishi. Inarudisha (doc, ilikatwa?, hali, sababu)."""
     if doc.kind != 'url' or not doc.source:
         raise DocError("Only website links can be read again.")
     title, text = read_url(doc.source)
-    content, state = prepare(doc.bot, 'url', title, text)
+    content, state, why = prepare(doc.bot, 'url', title, text)
     room = room_left(doc.bot) + len(doc.content or '')
     limit = min(DOC_MAX_CHARS, room)
     cut = len(content) > limit
     doc.title = (title or doc.title)[:200]
     doc.content = content[:limit]
     doc.save(update_fields=['title', 'content', 'updated_at'])
-    return doc, cut, state
+    return doc, cut, state, why
