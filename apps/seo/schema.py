@@ -267,3 +267,21 @@ def render_schemas(*schemas):
         for s in combined
     )
     return scripts
+
+def service_schema(name, description, url, lang, low_price=None):
+    """Service — ukurasa wa huduma moja (landing page), unaounganishwa na Organization."""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": f"{SITE_URL}{url}#service",
+        "name": name,
+        "description": description,
+        "url": f"{SITE_URL}{url}",
+        "inLanguage": lang,
+        "provider": {"@id": f"{SITE_URL}/#organization"},
+        "areaServed": {"@type": "Country", "name": "Tanzania"},
+    }
+    if low_price:
+        data["offers"] = {"@type": "Offer", "price": str(low_price), "priceCurrency": "TZS",
+                          "url": f"{SITE_URL}{url}"}
+    return data
