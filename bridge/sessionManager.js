@@ -56,6 +56,10 @@ const SLOW_RETRY_MS     = 5 * 60 * 1000;   // dakika 5
 // ~100KB; dakika tano ni ~500KB. 5MB inatosha kwa ujumbe wowote wa
 // kawaida, na inazuia mtu kutuma faili kubwa kuchoma bandwidth.
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
+// Picha zinatumwa Django kama base64. Django inakataa body kubwa kuliko
+// 2.5MB, kwa hiyo picha zaidi ya 1.5MB (≈2MB base64) zinarukwa — picha za
+// WhatsApp kwa kawaida ni 100–400KB.
+const MAX_IMAGE_BYTES = 1500 * 1024;
 
 // Baileys haitoi kosa lolote ikishindwa kufikia WhatsApp — inakaa kimya.
 // Bila hii, session inakwama 'starting' milele na dashboard inaonyesha
@@ -395,6 +399,7 @@ class Session {
         let msgType = 'text';
         let filename = '';
         let audio = null;
+        let image = null;
 
         if (m.conversation) {
             text = m.conversation;
@@ -403,6 +408,9 @@ class Session {
         } else if (m.imageMessage) {
             msgType = 'image';
             text = m.imageMessage.caption || '';
+            // Django inaiomba Gemini ieleze picha, ili bot ijibu kuhusu
+            // kilichomo (bidhaa, ujumbe wa malipo) badala ya "nieleze".
+            image = await this._downloadMedia(message, 'imageMessage', MAX_IMAGE_BYTES, 'image/jpeg');
         } else if (m.videoMessage) {
             msgType = 'video';
             text = m.videoMessage.caption || '';
@@ -444,6 +452,8 @@ class Session {
             audio_base64: audio ? audio.data : '',
             audio_mime:   audio ? audio.mime : '',
             audio_seconds: m.audioMessage?.seconds || 0,
+            image_base64: image ? image.data : '',
+            image_mime:   image ? image.mime : '',
             location: m.locationMessage ? {
                 latitude: m.locationMessage.degreesLatitude,
                 longitude: m.locationMessage.degreesLongitude,
@@ -451,6 +461,28 @@ class Session {
                 address: m.locationMessage.address || '',
             } : null,
         };
+    }
+
+    async _downloadMedia(message, field, maxBytes, fallbackMime) {
+        const info = message.message?.[field];
+        if (!info) return null;
+
+        const size = Number(info.fileLength || 0);
+        if (size && size > maxBytes) {
+            log(this.name, `  ${field} ni kubwa mno (${Math.round(size / 1024)}KB) — imerukwa`);
+            return null;
+        }
+
+        try {
+            const buf = await downloadMediaMessage(message, 'buffer', {},
+                { logger, reuploadRequest: this.sock.updateMediaMessage });
+            if (!buf || buf.length > maxBytes) return null;
+            log(this.name, `  ${field} imepakuliwa: ${Math.round(buf.length / 1024)}KB`);
+            return { data: buf.toString('base64'), mime: info.mimetype || fallbackMime };
+        } catch (e) {
+            log(this.name, `  kupakua ${field} kumeshindwa:`, e.message);
+            return null;
+        }
     }
 
     async _downloadAudio(message) {

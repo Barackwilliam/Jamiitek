@@ -184,17 +184,18 @@ class TemplateSeoTest(NoPingMixin, TestCase):
         self.assertNotIn('From year 2', detail)
 
         # Ada ya mwaka ikiwekwa, inaonekana kila mahali KABLA ya kulipa — si mshangao mwaka ujao
-        p = BuilderPricing.get(); p.yearly_hosting_price = 40000; p.remove_logo_price = 20000; p.save()
+        p = BuilderPricing.get(); p.yearly_hosting_price = 180000; p.remove_logo_price = 20000; p.save()
         detail = self.client.get(paid.get_absolute_url()).content.decode()
         self.assertIn('Pay once. First year of hosting included.', detail)
-        self.assertIn('From year 2: TSh 40,000 per year to stay online', detail)
+        self.assertIn('From year 2: TSh 15,000 a month (TSh 180,000 paid yearly) to stay online', detail)
         self.assertNotIn('No monthly fee', detail)
         faq = dict(self.client.get(paid.get_absolute_url()).context['faq'])
-        self.assertIn('From the second year, hosting is TSh 40,000 per year.', faq['How much does it cost?'])
-        self.assertIn('from year 2: TSh 40,000/year hosting', self.client.get(urls[1]).content.decode())
-        self.assertIn('<b>1 year</b>hosting included', self.client.get('/templates/').content.decode())
+        self.assertIn('From the second year, hosting with JamiiTek is TSh 15,000 a month (TSh 180,000 paid yearly).', faq['How much does it cost?'])
+        self.assertIn('host it somewhere else, you pay no hosting fee', faq['How much does it cost?'])
+        self.assertIn('from year 2: TSh 15,000/month hosting', self.client.get(urls[1]).content.decode())
+        self.assertIn('<b>1st year</b>hosting free', self.client.get('/templates/').content.decode())
         free = _tpl(name='Free Two', is_free=True)
-        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 40,000 per year',
+        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 15,000 a month',
                       self.client.get(free.get_absolute_url()).content.decode())
 
     def test_two_ways_to_buy_side_by_side(self):
@@ -1887,7 +1888,28 @@ class HomeProductPricesTest(TestCase):
         cache.clear()
         html = self.client.get('/').content.decode()
         self.assertIn('<small>Domains from</small><b>Tsh 22,000</b>', html)
-        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>+ 15,000/mo hosting</i>', html)
+        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>· 1st year hosting free, then 15,000/mo</i>', html)
+
+
+class OnePricePerThingTest(TestCase):
+    """Kila bei inatajwa kwa thamani moja kila mahali (wateja na wakala wa ChatGPT waliona bei mbili)."""
+
+    def test_domain_prices_agree_everywhere(self):
+        from apps.domain_checker import TLD_PRICES
+        from apps.spotlight_blog import CORE_FACTS
+        self.assertEqual((TLD_PRICES['.tz'], TLD_PRICES['.co.tz'], TLD_PRICES['.com']), (22000, 22000, 36000))
+        from django.template.loader import render_to_string
+        art = render_to_string('site/_svc_art.html', {'svc': {'art': 'globe'}})   # orodha ya domain ya Services/About
+        self.assertIn('<b>.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        self.assertIn('<b>.co.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        facts = ' '.join(CORE_FACTS['domains-hosting'][1])
+        self.assertIn('.tz (TSh 22,000/yr)', facts)
+        self.assertIn('.com (TSh 36,000/yr)', facts)
+
+    def test_jamiibot_search_data_matches_plan_page(self):
+        from apps.seo.schema import jamiibot_product_schema
+        prices = [o['price'] for o in jamiibot_product_schema()['offers']]
+        self.assertEqual(prices, ['5000', '10000', '15000'])
 
 
 class BotSelfHealTest(TestCase):
@@ -2060,3 +2082,53 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         self.assertContains(r, 'also available in <a href="/sw/huduma/kutengeneza-website-tanzania/" hreflang="sw">Kiswahili</a>')
         self.assertNotContains(r, 'Soma kwa Kiswahili')
         self.assertNotContains(r, 'Huduma kwa Kiswahili')
+
+
+class ManageOptimizeImagesTest(TestCase):
+    """Kitufe cha kupunguza picha (Render free plan haina Shell) — superuser tu."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.staff = User.objects.create_user('staff', password='x', is_staff=True)
+        self.boss = User.objects.create_superuser('boss', password='x')
+
+    def test_staff_asiye_superuser_hazuiwi_kuona(self):
+        self.client.force_login(self.staff)
+        r = self.client.get('/manage/optimize-images/')
+        self.assertEqual(r.status_code, 302)
+
+    def test_superuser_anaanzisha_kazi_na_kuona_matokeo(self):
+        from apps import management_views as mv
+        self.client.force_login(self.boss)
+        self.assertEqual(self.client.get('/manage/optimize-images/').status_code, 200)
+
+        class Mara:  # thread inayoendesha papo hapo, ili test ione matokeo
+            def __init__(self, target, args, daemon):
+                self.target, self.args = target, args
+            def start(self):
+                self.target(*self.args)
+
+        with mock.patch('threading.Thread', Mara), \
+                mock.patch('django.core.management.call_command') as cc, \
+                mock.patch('django.db.connection.close'):
+            cc.side_effect = lambda *a, **k: k['stdout'].write('Picha 3: 1.5 MB → 0.2 MB')
+            r = self.client.post('/manage/optimize-images/', {'mode': 'apply'})
+        self.assertEqual(r.status_code, 302)
+        cc.assert_called_once()
+        self.assertTrue(cc.call_args.kwargs['apply'])
+        from django.core.cache import cache
+        state = cache.get(mv.OPTIMIZE_STATE_KEY)
+        self.assertEqual(state['status'], 'done')
+        self.assertContains(self.client.get('/manage/optimize-images/'), 'Picha 3: 1.5 MB')
+
+    def test_preview_haibadilishi_kitu(self):
+        self.client.force_login(self.boss)
+        with mock.patch('threading.Thread') as T:
+            self.client.post('/manage/optimize-images/', {'mode': 'preview'})
+        from apps import management_views as mv
+        calls = [c for c in T.call_args_list if c.kwargs.get('target') is mv._run_optimize_images]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].kwargs['args'], (False,))

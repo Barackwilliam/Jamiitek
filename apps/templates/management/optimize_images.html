@@ -1,0 +1,41 @@
+{% extends 'management/base.html' %}
+{% comment %}
+  Punguza picha zilizopo Supabase (WebP, ≤2000px; portfolio ≤1200px) bila Render Shell.
+  Kitufe kinaendesha `optimize_images` nyuma; ukurasa unajisasisha kila sekunde 5 ikiendelea.
+{% endcomment %}
+{% block title %}Punguza picha{% endblock %}
+{% block content %}
+{% if state.status == 'running' %}<meta http-equiv="refresh" content="5">{% endif %}
+<style>
+  .oi h1{font-family:var(--head);font-size:22px;font-weight:800;margin:0}
+  .oi p{color:var(--text-2);font-size:13px;margin:6px 0 16px;max-width:720px;line-height:1.6}
+  .oi-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .oi-b{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text)}
+  .oi-b.go{border-color:#3b82f6;background:#3b82f6;color:#fff}
+  .oi-b[disabled]{opacity:.5;cursor:not-allowed}
+  .oi-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px}
+  .oi-box h2{font-size:14px;margin:0 0 8px}
+  .oi-box pre{white-space:pre-wrap;font-size:12.5px;line-height:1.55;margin:0;color:var(--text-2);max-height:420px;overflow:auto}
+</style>
+<div class="oi">
+  <h1>🗜️ Punguza picha</h1>
+  <p>Picha za zamani (k.m. screenshots za portfolio za Sep 2026) zilipakiwa kabla picha hazijaanza kubanwa zenyewe, na homepage inapakia ~5MB kwa sababu yake. Hapa zinageuzwa WebP ndogo na URL kwenye database zinabadilishwa. Faili za zamani <b>hazifutwi</b>, kwa hiyo hakuna kinachovunjika.</p>
+  <div class="oi-row">
+    <form method="post">{% csrf_token %}<input type="hidden" name="mode" value="preview">
+      <button class="oi-b"{% if state.status == 'running' %} disabled{% endif %}><i class="fas fa-eye"></i> Angalia kwanza</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="mode" value="apply">
+      <button class="oi-b go"{% if state.status == 'running' %} disabled{% endif %}><i class="fas fa-compress"></i> Punguza sasa</button></form>
+  </div>
+  {% if state %}
+  <div class="oi-box">
+    {% if state.status == 'running' %}
+      <h2>⏳ Inaendelea{% if state.apply %} (kupunguza){% else %} (kuangalia tu){% endif %}…</h2>
+      <pre>Ukurasa unajisasisha wenyewe. Inaweza kuchukua dakika moja au mbili.</pre>
+    {% else %}
+      <h2>{% if state.status == 'error' %}⚠️ Imeshindwa{% else %}✅ Imemaliza{% endif %}{% if state.apply %} — picha zimepunguzwa{% else %} — kuangalia tu, hakuna kilichobadilishwa{% endif %} · {{ state.finished_at|date:"d M Y, H:i" }}</h2>
+      <pre>{{ state.output }}</pre>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

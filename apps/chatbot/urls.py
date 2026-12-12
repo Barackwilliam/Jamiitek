@@ -20,6 +20,7 @@ urlpatterns = [
     # ── Maarifa ya bot ──
     path('knowledge/',                   views.chatbot_knowledge,        name='chatbot_knowledge'),
     path('knowledge/<int:gap_id>/',      views.chatbot_knowledge_action, name='chatbot_knowledge_action'),
+    path('knowledge/source/<int:doc_id>/', views.chatbot_document_action, name='chatbot_document_action'),
 
     # ── Duka: bidhaa, oda, malipo (shop.py + shop_views.py) ──
     path('shop/',                        shop_views.chatbot_shop,          name='chatbot_shop'),

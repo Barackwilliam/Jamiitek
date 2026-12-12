@@ -181,6 +181,7 @@ urlpatterns = [
     path('manage/', management_views.management_dashboard, name='management_dashboard'),
     path('manage/ai/', management_views.manage_ai, name='manage_ai'),
     path('manage/portal-design/', management_views.manage_portal_design, name='manage_portal_design'),
+    path('manage/optimize-images/', management_views.manage_optimize_images, name='manage_optimize_images'),
     path('manage/builder/', builder_views.superadmin, name='manage_builder'),
     path('manage/websites/', management_views.website_list, name='website_list'),
     path('manage/websites/auto-suspend/', management_views.run_auto_suspend_view, name='run_auto_suspend'),

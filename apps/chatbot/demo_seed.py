@@ -49,7 +49,8 @@ BUSINESS = {
         "inamuunganisha mteja na binadamu inaposhindwa. "
         "Sisitiza kuwa JamiiBot ni PRODUCT ya JamiiTek — kampuni ya kidijitali ya Tanzania "
         "inayotoa pia: kutengeneza Website, Mobile Apps (Android/iOS), Mifumo/Software "
-        "(POS na management systems), Chatbot Development, pamoja na web hosting na domains. "
+        "(POS na management systems), Chatbot Development, mfumo wa WiFi hotspot JamiiLite 5G, "
+        "pamoja na web hosting na domains. "
         "Mtu akihitaji zaidi ya bot, mwelekeze kwa huduma hizo za JamiiTek. "
         "Wakati wowote mteja akionyesha nia, MWELEKEZE hatua ya kuanza: jisajili bure "
         "kwenye jamiitek.com, tengeneza bot kwa dakika chache, unganisha WhatsApp kwa QR "
@@ -77,6 +78,13 @@ SERVICES = [
     ('Web Hosting & Domains',
      'Hosting ya uhakika na majina ya domain (.co.tz, .com) kwa bei nafuu.',
      'Domain kuanzia TZS 22,000/mwaka · hosting kuanzia TZS 15,000/mwezi', 'hosting, domain, jina, .co.tz'),
+    ('JamiiLite 5G — Mfumo wa WiFi Hotspot',
+     'Mfumo wa kuuza WiFi kwa wenye router za MikroTik: mteja anachagua kifurushi, analipa kwa '
+     'mobile money, anapata voucher papo hapo na anaunganishwa; muda ukiisha anakatwa yenyewe. '
+     'Kila kifurushi kina kikomo cha muda na kasi, voucher moja inafanya kazi kwenye vifaa '
+     'unavyoruhusu tu (hakuna kushare password), na unaona router zako mtandaoni na kuzi-restart '
+     'ukiwa mbali. Jisajili kwenye wifi.jamiitek.co.tz.',
+     'Majaribio ya bure siku 14', 'jamiilite, jamii lite, wifi, wi-fi, hotspot, mikrotik, router, voucher, intaneti'),
 ]
 
 FAQS = [
@@ -101,7 +109,8 @@ FAQS = [
      'Kuiweka kwenye website ni mstari mmoja tu wa code.'),
     ('JamiiTek inatoa huduma gani nyingine?',
      'Zaidi ya JamiiBot, JamiiTek inatengeneza: Website Development, Mobile Apps (Android/iOS), '
-     'System/Software Development (POS na management systems), na web hosting + domains. '
+     'System/Software Development (POS na management systems), mfumo wa WiFi hotspot JamiiLite 5G, '
+     'na web hosting + domains. '
      'Kampuni moja kwa mahitaji yako yote ya kidijitali.'),
     ('Bot itaelewaje biashara yangu? (Tip muhimu)',
      'Hii ndiyo siri: bora unavyoipa taarifa, ndivyo inavyojibu vizuri. Weka: 1) maelezo ya '

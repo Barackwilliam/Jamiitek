@@ -101,7 +101,7 @@ class PaidTemplateTest(BillingBase):
         p = BuilderPricing.get(); p.yearly_hosting_price = 40000; p.save()
         site = self.make_site(price=80000)
         page = self.c.get(f'/builder/site/{site.id}/pay/template/').content.decode()
-        self.assertIn('From year 2: TSh 40,000 per year to stay online', page)
+        self.assertIn('From year 2: TSh 3,333 a month (TSh 40,000 paid yearly) to stay online', page)
 
     def test_funnel_counts_try_checkout_once_and_paid(self):
         from apps.models import TemplateFunnel

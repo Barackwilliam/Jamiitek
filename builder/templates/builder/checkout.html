@@ -1,5 +1,5 @@
 {% extends 'builder/base_panel.html' %}
-{% load humanize %}
+{% load humanize %}{% load custom_filters %}
 {% block title %}Pay — {{ site.site_name }}{% endblock %}
 
 {% comment %}
@@ -59,7 +59,7 @@ Airtel Money au kadi. Kiingereza rahisi; Kiswahili kwenye badge tu.
         <li>No JamiiTek logo on your site</li>
         <li>Use your own name (.co.tz / .com)</li>
         {% if renew_fee %}<li>Hosting for the first year included</li>
-        <li>From year 2: TSh {{ renew_fee|intcomma }} per year to stay online — we remind you 30 days before</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
+        <li>From year 2: TSh {{ renew_fee|per_month|intcomma }} a month (TSh {{ renew_fee|intcomma }} paid yearly) to stay online — we remind you 30 days before</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
         {% endif %}
       </ul>
       <form method="post">

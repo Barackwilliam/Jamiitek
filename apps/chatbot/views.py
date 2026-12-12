@@ -1400,7 +1400,22 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     # optionally ask the user to describe what they need.
     # Awali picha/faili bila maelezo zilipata MAJIBU MAWILI: shukrani ya
     # kupokea, kisha AI ikajibu tena "[Mteja alituma picha]". Sasa ni moja.
-    if msg_type == 'image' and not media_caption:
+    # Picha: bot inaiona (vision.py) na maelezo yanaingia kwenye ujumbe wa
+    # mteja. Tunasasisha pia ujumbe uliohifadhiwa, ili jibu linalofuata
+    # likumbuke picha ilikuwa ya nini (historia ilikuwa na "[Picha]" tu).
+    seen = ''
+    if msg_type == 'image' and msg_data.get('image_base64'):
+        from . import vision
+        seen = vision.describe(bot, msg_data['image_base64'], msg_data.get('image_mime'), media_caption)
+        if seen:
+            saved = conv.messages.filter(role='user').order_by('-id').first()
+            if saved:
+                saved.content = vision.ai_text(seen, media_caption)
+                saved.save(update_fields=['content'])
+
+    if seen:
+        ai_text = vision.ai_text(seen, media_caption)
+    elif msg_type == 'image' and not media_caption:
         ack = "Nimepokea picha yako 📷 Nieleze kidogo unachohitaji nikusaidie."
         _send_and_save(wa, conv, from_phone, ack)
         return
@@ -1727,6 +1742,13 @@ def _baileys_to_msg_data(payload: dict) -> dict:
 
     if payload.get('location'):
         data['location'] = payload['location']
+
+    # Picha: bridge inaipakua na kuituma kama base64. Haielezwi hapa —
+    # duka linaweza kuihitaji kama uthibitisho wa malipo kwanza, na
+    # kuieleza kunatumia kikomo cha Gemini (angalia `_process_message`).
+    if msg_type == 'image' and payload.get('image_base64'):
+        data['image_base64'] = payload['image_base64']
+        data['image_mime'] = payload.get('image_mime', 'image/jpeg')
 
     # ── Sauti -> maandishi ────────────────────────────────────────
     # Bila hii, voice note ilikuwa inakuwa "[Sauti]" na AI ikijibu
@@ -2133,8 +2155,32 @@ def chatbot_knowledge(request):
         from django.urls import reverse
         return redirect(reverse('chatbot_knowledge') + '#rules')
 
+    if request.method == 'POST' and request.POST.get('action') in ('add_url', 'add_file', 'add_text'):
+        _add_document(request, bot)
+        from django.urls import reverse
+        return redirect(reverse('chatbot_knowledge') + '#sources')
+
+    from . import documents, brain
     gaps = bot.knowledge_gaps.exclude(status='dismissed')
+    docs = list(bot.documents.all())
+    # Mmiliki anaona kurasa zilizosomwa, maonyo, na maandishi yenyewe
+    for d in docs:
+        d.pages = documents.pages_of(d)
+        d.warnings = documents.warnings(d)
+        d.organized_from = documents.organized_from(d)
+        d.body = documents.body_of(d.content)
+    # "Jaribu swali": taarifa zipi bot ingetumia (bila kuita AI)
+    trial = None
+    question = (request.GET.get('jaribu') or '').strip()[:300]
+    if question:
+        trial = brain.explain(bot, question)
     return render(request, 'chatbot/portal/knowledge.html', {
+        'documents': docs,
+        'trial': trial,
+        'whatsapp_number': bot.whatsapp_number,
+        'doc_max': documents.MAX_DOCS,
+        'doc_room': documents.room_left(bot),
+        'doc_total_max': documents.TOTAL_MAX_CHARS,
         'rules_max': RULES_MAX,
         'client': bot.client,    # menyu ya pembeni inahitaji client (bila hiyo: "Complete Setup")
         'bot': bot,
@@ -2146,6 +2192,101 @@ def chatbot_knowledge(request):
 
 
 RULES_MAX = 8000
+
+
+def _add_document(request, bot):
+    """Link, faili au maandishi -> BotDocument. Makosa yanaonyeshwa kwa mmiliki."""
+    from . import documents
+    action = request.POST.get('action')
+    try:
+        if bot.documents.count() >= documents.MAX_DOCS:
+            raise documents.DocError(f"You can add up to {documents.MAX_DOCS} sources. Remove one first.")
+        # Link na faili: soma -> chambua na panga (digest.py) -> hifadhi
+        if action == 'add_url':
+            url = request.POST.get('url', '').strip()
+            if not url:
+                raise documents.DocError("Paste a link first.")
+            title, text = documents.read_url(url)
+            content, state, why = documents.prepare(bot, 'url', title, text)
+            doc, cut = documents.save(bot, 'url', title, url, content)
+        elif action == 'add_file':
+            f = request.FILES.get('file')
+            if not f:
+                raise documents.DocError("Choose a file first.")
+            title, text = documents.read_file(f)
+            content, state, why = documents.prepare(bot, 'file', title, text)
+            doc, cut = documents.save(bot, 'file', title, f.name, content)
+        else:
+            text = request.POST.get('text', '')
+            title = request.POST.get('title', '').strip() or 'Notes'
+            doc, cut = documents.save(bot, 'text', title, '', text)
+            state, why = 'pasted', ''
+    except documents.DocError as e:
+        messages.error(request, str(e))
+        return None
+    except Exception:
+        logger.exception('kuongeza nyaraka kumeshindwa')
+        messages.error(request, "Something went wrong reading that. Please try again.")
+        return None
+
+    _report_read(request, bot, doc, cut, state, why)
+    return doc
+
+
+def _report_read(request, bot, doc, cut, state='pasted', why=''):
+    """Ujumbe kwa mmiliki: kurasa ngapi, kilichobaki baada ya kupangwa, na maonyo."""
+    from . import documents
+    pages = documents.pages_of(doc)
+    note = " Only the first part was kept because it was very long." if cut else ""
+    what = f"{len(pages)} page{'s' if len(pages) != 1 else ''}, " if doc.kind == 'url' else ''
+    raw_n = documents.organized_from(doc)
+    if state == 'ok' and raw_n:
+        kept = len(documents.body_of(doc.content))
+        messages.success(request, f"{bot.bot_name} read “{doc.title}” ({what}{raw_n:,} characters), "
+                                  f"kept the useful parts and organized them ({kept:,} characters). "
+                                  f"It uses them from the next message.{note}")
+    else:
+        messages.success(request, f"{bot.bot_name} has read “{doc.title}” ({what}{doc.chars:,} characters) "
+                                  f"and uses it from the next message.{note}")
+    if state == 'raw':
+        messages.warning(request, "It was saved as read, without organizing. "
+                                  + (why or "Press the read-again button later to organize it."))
+    for w in documents.warnings(doc):
+        messages.warning(request, w)
+
+
+@login_required(login_url='/chatbot/login/')
+def chatbot_document_action(request, doc_id):
+    """toggle | delete | refresh (soma link upya)"""
+    from django.urls import reverse
+    from .models import BotDocument
+    back = reverse('chatbot_knowledge') + '#sources'
+    if request.method != 'POST':
+        return redirect(back)
+    bot = _own_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    doc = get_object_or_404(BotDocument, id=doc_id, bot=bot)
+    action = request.POST.get('action', '')
+    if action == 'delete':
+        doc.delete()
+        messages.info(request, f"Removed “{doc.title}”. The bot no longer uses it.")
+    elif action == 'toggle':
+        doc.is_active = not doc.is_active
+        doc.save(update_fields=['is_active', 'updated_at'])
+        messages.info(request, f"“{doc.title}” is {'on' if doc.is_active else 'off'}.")
+    elif action == 'refresh':
+        from . import documents
+        try:
+            doc, cut, state, why = documents.refresh(doc)
+        except documents.DocError as e:
+            messages.error(request, str(e))
+        except Exception:
+            logger.exception('kusoma link upya kumeshindwa')
+            messages.error(request, "Something went wrong reading that. Please try again.")
+        else:
+            _report_read(request, bot, doc, cut, state, why)
+    return redirect(back)
 
 
 @login_required(login_url='/chatbot/login/')

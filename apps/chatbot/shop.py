@@ -155,6 +155,7 @@ TEXT = {
     'customer':      {'sw': "Mteja", 'en': "Customer"},
     'open_chat':     {'sw': "fungua chat kwenye WhatsApp ya biashara", 'en': "open the chat on the business WhatsApp"},
     'screenshot':    {'sw': "[picha ya malipo — iangalie WhatsApp]", 'en': "[payment screenshot — check WhatsApp]"},
+    'from_picture':  {'sw': "(kutoka picha)", 'en': "(read from picture)"},
 }
 
 
@@ -490,13 +491,22 @@ def _place_order(bot, wa, conv, phone, jid):
 _REF = re.compile(r'\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6,20}\b|\b\d{8,20}\b')
 
 
-def _payment_ref(bot, wa, conv, phone, jid, text, msg_type):
+def _payment_ref(bot, wa, conv, phone, jid, text, msg_type, msg_data=None):
     order = bot.orders.filter(id=_meta(conv).get('order')).first()
     if not order or order.status not in ('new', 'payment_sent'):
         _set(conv, 'chat')
         return False
     if msg_type == 'image':
         ref = _owner(bot, 'screenshot')
+        # Bot inasoma namba ya muamala kwenye picha (vision.py), ili mmiliki
+        # aione mara moja kwenye taarifa. Bado ni madai ya mteja — mmiliki
+        # ndiye anayethibitisha kwenye M-Pesa yake.
+        img = (msg_data or {}).get('image_base64')
+        if img:
+            from . import vision
+            seen, amount = vision.payment(img, (msg_data or {}).get('image_mime'))
+            if seen:
+                ref = f"{seen}{' · ' + amount if amount else ''} {_owner(bot, 'from_picture')}"
     else:
         m = _REF.search((text or '').upper())
         if not m:
@@ -569,7 +579,7 @@ def handle(bot, wa, conv, phone, text, msg_data):
         return _cancel(bot, wa, conv, phone, jid)
 
     if state == 'shop_payref':
-        return _payment_ref(bot, wa, conv, phone, jid, text, msg_type)
+        return _payment_ref(bot, wa, conv, phone, jid, text, msg_type, msg_data)
 
     lang = trigger_lang(text)
     if lang:

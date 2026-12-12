@@ -90,6 +90,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - `FERNET_KEY`: inasimba credentials za integrations (ikipotea, hazisomeki tena); `CRON_TOKEN TASKS_TOKEN`: kulinda endpoints za ratiba
 - `JAMIITEK_PHONE JAMIIBOT_DEMO_WHATSAPP JAMIITEK_LEGAL_NAME JAMIITEK_REG_NO JAMIITEK_TIN`: mawasiliano na usajili
 - `AI_PROVIDER GROQ_* GEMINI_* UNSPLASH_ACCESS_KEY`: AI na picha
+- `JAMIIBOT_GEMINI_API_KEY` (key ya Gemini ya bure ya JamiiBot peke yake, project tofauti ya AI Studio) na `JAMIIBOT_AI` (`groq` = zima Gemini kwa bot): JamiiBot
 - `BREVO_API_KEY BREVO_WEBHOOK_TOKEN EMAIL_* ALERT_EMAIL OWNER_NOTICE_* OWNER_COPY_FULL PAYMENTS_OWNER_EMAIL BLOG_REVIEW_EMAIL`: email
 - `SUPABASE_URL SUPABASE_BUCKET SUPABASE_S3_*`, `CLOUDINARY_*`: storage
 - `WHATSAPP_* WILLIAM_WHATSAPP WILLIAM_PHONE_NUMBER_ID BRIDGE_URL BRIDGE_API_KEY`: WhatsApp
@@ -99,7 +100,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 
 ## 🧭 Maamuzi muhimu
 - JamiiTek ni brand, jina la kisheria ni Jamii Digital Solutions; nyaraka rasmi zinaonyesha `{% contact "legal_line" %}` / `legal_short` (EN + `_sw`), kwa sababu usajili ni business name. KAMWE "JamiiTek Ltd".
-- Bei (TZS): template 180,000 + hosting 15,000/mwezi; website kamili kuanzia 450,000 (`WEBSITE_FROM` kwenye `apps/profile_brochure.py`, chanzo KIMOJA); mfumo kuanzia 500,000; app kuanzia 650,000; domain kutoka `TLD_PRICES` (.tz 22,000, .co.tz 25,000, .com 36,000), kwa sababu ndizo bei zilizothibitishwa na mmiliki.
+- Bei (TZS, zimethibitishwa na mmiliki Des 12 2026): template kuanzia 180,000, hosting ya template mwaka wa 1 bure kisha 15,000/mwezi (mfumo unalipisha kwa mwaka: `BuilderPricing.yearly_hosting_price` kwenye admin = 180,000; kurasa zinaonyesha kwa mwezi kupitia filter `per_month`), akihost kwingine hakuna ada; website kamili kuanzia 450,000 (`WEBSITE_FROM` kwenye `apps/profile_brochure.py`, chanzo KIMOJA); mfumo kuanzia 500,000; app kuanzia 650,000; domain kutoka `TLD_PRICES` (.tz 22,000, .co.tz 22,000, .com 36,000, .org/.net 30,000); JamiiBot 5,000/10,000/15,000 kwa mwezi (pia defaults za `jamiibot_product_schema`). `OnePricePerThingTest` inalinda bei hizi zisitofautiane tena.
 - Bei za JamiiBot (kwa mwezi): Starter 5,000, Business 10,000, Enterprise 15,000 (majaribio ya bure siku 7), kwa sababu zimethibitishwa na mmiliki; "from" yoyote ya JamiiBot iwe 5,000.
 - Namba za simu, jina la kisheria na bei za domain zina chanzo KIMOJA (`apps/contact.py`, `TLD_PRICES`); usiandike moja kwa moja kwenye templates, kwa sababu zilitofautiana mahali tofauti.
 - Company profile ni brochure ya kurasa 12 "design D" (bluu #2E5BFF, machungwa #FF6B2C, navy #0B1530, Space Grotesk + DM Sans), jalada la bluu "style B", EN + SW; PDF zinatengenezwa mapema na kuwekwa git (`apps/static/profile/JamiiTek-Company-Profile[-SW].pdf`), kwa sababu xhtml2pdf haiwezi kuichora — ukibadilisha brochure, tengeneza PDF upya na commit.
@@ -113,6 +114,12 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Bridge (`bridge/`) ni service tofauti Render (`jamiitek-bridge`, haimo `render.yaml`): ukibadilisha code yake, deploy service hiyo pia.
 - `jamiitek.onrender.com` na `jamiitek.com` (bila www) zinaelekezwa 301 kwenda `www.jamiitek.com` (`apps/seo/canonical_host.py`), kwa sababu Des 2026 search engines ziliorodhesha nakala ya onrender. Webhooks, API, cron, tasks, pay, bridge, admin/manage/portal na POST zote HAZIELEKEZWI (Meta/Pesapal/Brevo zimewekwa na URL ya onrender). Ukiongeza njia mpya ya mashine, iongeze kwenye `SKIP_PREFIXES`.
 - Kila huduma kuu (website, app, chatbot, WiFi) ina ukurasa wake EN + SW (`apps/seo/landing.py`, hreflang + Service/FAQ schema); Kiingereza ndiyo chaguo-msingi (x-default, footer, viungo), kwa sababu mmiliki aliagiza hivyo, kwa sababu Des 2026 huduma zote zilikuwa `/service/` moja na Google haikuwa na ukurasa wa kuonyesha kwa kila utafutaji. Ongeza huduma mpya hapo, si template mpya.
+- JamiiBot (`apps/chatbot/`): bot za default zinatumia Gemini Flash ya bure kwanza na Groq kama akiba (Gemini ikijibu 429 inapumzika dakika 10), kwa sababu mmiliki alichagua "ya bure" na Groq ina tokens 6,000/dakika kwa akaunti nzima. Prompt inabeba maarifa yanayohusika na swali tu (`brain.py`, BM25 bila maktaba mpya; maarifa madogo yanaenda yote), bidhaa + stock, oda za mteja na muda wa EAT. `guard.py` inakagua kila jibu: bei au namba ya simu isiyo kwenye maarifa → jibu linaandikwa upya mara moja, likishindwa tena → jibu salama. Nyaraka (`BotDocument`, `documents.py`): link ya tovuti (ukurasa + kurasa 5 za site hiyo hiyo, IP za ndani zimezuiwa), PDF/DOCX/TXT/CSV ≤5MB au maandishi; tunahifadhi maandishi tu (max 10, 60k kila moja, 200k jumla).
+- JamiiBot inaona picha (`vision.py`): bridge inapakua picha ≤1.5MB (body ya Django ina kikomo cha 2.5MB) na kuituma base64; Gemini Flash inaeleza picha na maelezo yanaingia kwenye ujumbe wa mteja na historia; picha ya malipo kwenye duka inasomwa namba ya muamala kwa ajili ya mmiliki. Picha haihifadhiwi. Gemini ikishindwa, jibu la zamani ("Nimepokea picha yako") linabaki.
+- JamiiBot haibadilishi jina usilolijua (sheria ya 8 kwenye `build_system_prompt`): mteja aliuliza "JamiiLite" bot ikajibu kuhusu "JamiiTek". Sasa inatumia jina alilotaja, inasema haina taarifa na inaelekeza kwa timu. Demo seed (`demo_seed.py`) sasa ina JamiiLite 5G (WiFi hotspot).
+- Ukurasa wa Knowledge unaonyesha kilichosomwa: kila ukurasa wa tovuti unaanza na mstari `Ukurasa: <link>` ndani ya `BotDocument.content` (hakuna mabadiliko ya DB), dashibodi inaorodhesha kurasa na herufi zake, inaonya chini ya herufi 400, inaonyesha maandishi yote na kitufe cha kusoma link upya. Kisanduku "Test what … knows" (`?jaribu=`) kinatumia `brain.explain` kuonyesha vipande vitakavyotumika, bila kuita AI. Kusoma tovuti kunaruka kurasa za login/jisajili/cart na kunachukua `meta description` (tovuti za JavaScript).
+- Link na faili zinachambuliwa kabla ya kuhifadhiwa (`digest.py`): kwanza bila AI (menyu, vitufe, cookies na mistari inayojirudia kwenye kurasa zinaondolewa), kisha Gemini Flash (mara moja kwa kila link/faili) inachukua taarifa zinazomsaidia mteja tu na kuzipanga chini ya vichwa (huduma, bei, mawasiliano, saa...). Mstari wowote wenye namba isiyo kwenye chanzo unatupwa. AI ikisema hakuna taarifa → link inakataliwa; AI ikikosekana (429, hakuna key) → maandishi yaliyosafishwa yanahifadhiwa kama yalivyo. Maandishi aliyobandika mmiliki hayapangwi. `content` inaanza na `Imepangwa kutoka herufi: N` na `Ukurasa: <link> · N` (hakuna mabadiliko ya DB); bot inasoma `documents.body_of()` tu.
+- Kupanga maarifa kunatumia `llm.gemini_chat` (njia ile ile ya majibu ya bot, inabadilisha model iliyoondolewa na Google) na mmiliki anaambiwa sababu kama AI ilishindwa (inapumzika baada ya 429, key imekataliwa, muda umeisha). Kurasa za lugha nyingine (`?lang=`, `?hl=`...) haziisomwi kwa sababu zinarudia ukurasa ule ule.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 
 ## 📐 Conventions
@@ -133,6 +140,9 @@ Imekamilika:
 - Kurasa 8 za huduma kwa SEO (website, app, chatbot ya WhatsApp, WiFi hotspot billing × EN/SW), ziko kwenye sitemap na footer
 - Ukaguzi wa tovuti (Des 11): redirect ya domain rasmi, majina/https za portfolio, link ya Privacy (Terms iliondolewa — hakuna ukurasa), bei za "templates" (Home + Get started) kutoka vyanzo vyake, maandishi ya "QUANTUM_UI" yameondolewa
 
+- JamiiBot yenye akili zaidi (branch `claude/jamiibot-smarter`): maarifa yanayohusika, bidhaa/oda, muda, ukaguzi wa bei na namba, Gemini ya bure + Groq akiba, kujifunza kwa link/faili (Knowledge → Teach from your website or files)
+- JamiiBot inaona picha za wateja (bidhaa, ujumbe wa malipo) — inahitaji deploy ya bridge
+
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
 - Kuthibitisha channel ya YouTube kwa simu (SMS ya Tanzania ilishindwa)
@@ -140,12 +150,13 @@ Inaendelea:
 ## 🐛 Bugs zinazojulikana
 - Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
-- Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Render shell → `python manage.py optimize_images --apply` (faili za zamani hazifutwi).
+- Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Manage → Punguza picha → "Punguza sasa" (superuser; inaendesha `optimize_images --apply` nyuma, kwa sababu Render free plan haina Shell; faili za zamani hazifutwi).
 - Kazi 4 za portfolio ziko chini (Agrohub, Mudandaza — suspended; kilimocom.ct.ws — error; nalalahouse.com — domain imeisha): ondoa `is_featured` admin au zirudishe hewani.
 - Hakuna ukurasa wa Terms & Conditions (vifungu vya mkataba viko `docs/vifungu-vya-mkataba.md`).
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
-0. Baada ya deploy ya redirect: wasilisha `https://www.jamiitek.com/sitemap.xml` Google Search Console (na URL Inspection → Request indexing kwa kurasa 8 za huduma), endesha `optimize_images --apply`.
+0. Baada ya deploy ya redirect: wasilisha `https://www.jamiitek.com/sitemap.xml` Google Search Console (na URL Inspection → Request indexing kwa kurasa 8 za huduma), bonyeza Manage → Punguza picha → "Punguza sasa".
+0. Baada ya merge ya JamiiBot: weka `JAMIIBOT_GEMINI_API_KEY` Render (key ya bure kutoka project mpya ya Google AI Studio, ili bot zisimalize quota ya blog/proposals); migration 0021 inaongeza `BotDocument`. Picha za wateja: baada ya merge, deploy `jamiitek-bridge` Render (code ya bridge imebadilika), la sivyo bot haitapokea picha.
 0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 1. Baada ya deploy: futa spam za newsletter (Admin → Newsletter subscribers → chuja kwa tarehe → chagua zote → Delete). Angalia homepage ina "From TZS 450,000" (kadi ya Website Development) na hero ya JamiiBot ina 5,000.
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
