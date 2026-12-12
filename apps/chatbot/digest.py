@@ -108,42 +108,54 @@ def clean_pages(pages):
 
 # ── 2. Kupanga kwa AI ────────────────────────────────────────────
 
+BUSY = ("The AI is resting after too many requests. Press the read-again button in about 10 minutes "
+        "to organize it.")
+
+
+def _why(exc):
+    """Sababu ya AI kushindwa, kwa maneno ambayo mmiliki anaelewa."""
+    text = str(exc).lower()
+    m = re.search(r'http (\d{3})', text)
+    code = int(m.group(1)) if m else 0
+    if code == 429 or 'resource_exhausted' in text or 'quota' in text:
+        return BUSY
+    if code in (401, 403) or 'api key' in text or 'api_key' in text:
+        return "Google refused the AI key, so it couldn't be organized. Check the Gemini key on Render."
+    if 'timeout' in text:
+        return "The AI took too long to answer. Press the read-again button to try again."
+    if code >= 500:
+        return "Google's AI is having problems right now. Press the read-again button later."
+    return "The AI couldn't be reached right now. Press the read-again button later."
+
+
 def _ask(prompt):
-    """Gemini Flash. Inarudisha maandishi au '' — kamwe haitupi kosa."""
+    """
+    Gemini Flash kupitia llm.gemini_chat (njia ile ile ya majibu ya bot, pamoja na
+    kubadilisha model iliyoondolewa na Google). Inarudisha (maandishi, sababu) — kamwe haitupi kosa.
+    """
     key = ai_engine.jamiibot_gemini_key()
     if not key:
-        return ''
+        return '', "The AI isn't set up, so the text was saved as read."
     try:
         if cache.get(ai_engine.GEMINI_COOL_KEY):
-            return ''
+            return '', BUSY
     except Exception:
         pass
-    body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-            'generationConfig': {'temperature': 0.1, 'maxOutputTokens': MAX_TOKENS,
-                                 'thinkingConfig': {'thinkingBudget': 0}}}
     try:
-        r = requests.post(f'{llm.GEMINI_BASE}/models/{llm.flash_model()}:generateContent',
-                          params={'key': key}, json=body, timeout=TIMEOUT)
-    except requests.RequestException as exc:
-        logger.warning('kupanga maarifa: Gemini haikufikika (%s)', type(exc).__name__)
-        return ''
-    if r.status_code != 200:
-        if r.status_code == 429:
+        text, _finish = llm.gemini_chat([{'role': 'user', 'content': prompt}], MAX_TOKENS, 0.1,
+                                        timeout=TIMEOUT, model=llm.flash_model(), api_key=key)
+        return text.strip(), ''
+    except Exception as exc:
+        why = _why(exc)
+        logger.warning('kupanga maarifa: Gemini imeshindwa (%s)', str(exc)[:160])
+        if why == BUSY:
             try:
                 cache.set(ai_engine.GEMINI_COOL_KEY, 1, ai_engine.GEMINI_COOL_429)
             except Exception:
                 pass
-        logger.warning('kupanga maarifa: Gemini HTTP %s', r.status_code)
-        return ''
-    try:
-        cands = r.json().get('candidates') or []
-        parts = (cands[0].get('content') or {}).get('parts') or []
-        return ''.join(p.get('text', '') for p in parts if not p.get('thought')).strip()
-    except Exception:
-        return ''
+        return '', why
 
 
-# Namba, pamoja na zile zilizoandikwa kwa nafasi kama "0750 910 158"
 _NUM = re.compile(r'\d(?:(?:[\d,.]| (?=\d))*\d)?')
 
 
@@ -186,7 +198,7 @@ def _drop_invented(organized, source):
 
 def organize(bot, kind, title, text):
     """
-    (maandishi yaliyopangwa, hali). hali ni:
+    (maandishi yaliyopangwa, hali, sababu). hali ni:
       'ok'      — AI imepanga
       'nothing' — AI haikuona taarifa yoyote ya biashara
       'raw'     — AI haipatikani; maandishi yaliyosafishwa yanarudishwa kama yalivyo
@@ -195,13 +207,13 @@ def organize(bot, kind, title, text):
     kind_sw = {'url': 'tovuti', 'file': 'faili'}.get(kind, 'maandishi')
     prompt = PROMPT.format(business=bot.business_name, kind=kind_sw, title=title or '',
                            text=source, nothing=NOTHING)
-    out = _ask(prompt)
+    out, why = _ask(prompt)
     if not out:
-        return text, 'raw'
+        return text, 'raw', why
     if out.strip().strip('.').upper() == NOTHING:
-        return '', 'nothing'
+        return '', 'nothing', ''
     out = re.sub(r'^```\w*\s*|\s*```$', '', out.strip())
     out = _drop_invented(out, source)
     if len(out) < 40:
-        return '', 'nothing'
-    return out, 'ok'
+        return '', 'nothing', ''
+    return out, 'ok', ''

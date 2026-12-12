@@ -184,17 +184,18 @@ class TemplateSeoTest(NoPingMixin, TestCase):
         self.assertNotIn('From year 2', detail)
 
         # Ada ya mwaka ikiwekwa, inaonekana kila mahali KABLA ya kulipa — si mshangao mwaka ujao
-        p = BuilderPricing.get(); p.yearly_hosting_price = 40000; p.remove_logo_price = 20000; p.save()
+        p = BuilderPricing.get(); p.yearly_hosting_price = 180000; p.remove_logo_price = 20000; p.save()
         detail = self.client.get(paid.get_absolute_url()).content.decode()
         self.assertIn('Pay once. First year of hosting included.', detail)
-        self.assertIn('From year 2: TSh 40,000 per year to stay online', detail)
+        self.assertIn('From year 2: TSh 15,000 a month (TSh 180,000 paid yearly) to stay online', detail)
         self.assertNotIn('No monthly fee', detail)
         faq = dict(self.client.get(paid.get_absolute_url()).context['faq'])
-        self.assertIn('From the second year, hosting is TSh 40,000 per year.', faq['How much does it cost?'])
-        self.assertIn('from year 2: TSh 40,000/year hosting', self.client.get(urls[1]).content.decode())
-        self.assertIn('<b>1 year</b>hosting included', self.client.get('/templates/').content.decode())
+        self.assertIn('From the second year, hosting with JamiiTek is TSh 15,000 a month (TSh 180,000 paid yearly).', faq['How much does it cost?'])
+        self.assertIn('host it somewhere else, you pay no hosting fee', faq['How much does it cost?'])
+        self.assertIn('from year 2: TSh 15,000/month hosting', self.client.get(urls[1]).content.decode())
+        self.assertIn('<b>1st year</b>hosting free', self.client.get('/templates/').content.decode())
         free = _tpl(name='Free Two', is_free=True)
-        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 40,000 per year',
+        self.assertIn('Remove the logo later: TSh 20,000 once, then TSh 15,000 a month',
                       self.client.get(free.get_absolute_url()).content.decode())
 
     def test_two_ways_to_buy_side_by_side(self):
@@ -1887,7 +1888,28 @@ class HomeProductPricesTest(TestCase):
         cache.clear()
         html = self.client.get('/').content.decode()
         self.assertIn('<small>Domains from</small><b>Tsh 22,000</b>', html)
-        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>+ 15,000/mo hosting</i>', html)
+        self.assertIn('<small>Templates from</small><b>Tsh 180,000</b> <i>· 1st year hosting free, then 15,000/mo</i>', html)
+
+
+class OnePricePerThingTest(TestCase):
+    """Kila bei inatajwa kwa thamani moja kila mahali (wateja na wakala wa ChatGPT waliona bei mbili)."""
+
+    def test_domain_prices_agree_everywhere(self):
+        from apps.domain_checker import TLD_PRICES
+        from apps.spotlight_blog import CORE_FACTS
+        self.assertEqual((TLD_PRICES['.tz'], TLD_PRICES['.co.tz'], TLD_PRICES['.com']), (22000, 22000, 36000))
+        from django.template.loader import render_to_string
+        art = render_to_string('site/_svc_art.html', {'svc': {'art': 'globe'}})   # orodha ya domain ya Services/About
+        self.assertIn('<b>.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        self.assertIn('<b>.co.tz</b><span class="ok">Available</span><em>Tsh 22,000</em>', art)
+        facts = ' '.join(CORE_FACTS['domains-hosting'][1])
+        self.assertIn('.tz (TSh 22,000/yr)', facts)
+        self.assertIn('.com (TSh 36,000/yr)', facts)
+
+    def test_jamiibot_search_data_matches_plan_page(self):
+        from apps.seo.schema import jamiibot_product_schema
+        prices = [o['price'] for o in jamiibot_product_schema()['offers']]
+        self.assertEqual(prices, ['5000', '10000', '15000'])
 
 
 class BotSelfHealTest(TestCase):
@@ -2000,6 +2022,69 @@ class PortfolioDisplayTest(TestCase):
         self.assertEqual(PortfolioItem(live_url='http://a.co.tz/x').secure_url, 'https://a.co.tz/x')
         self.assertEqual(PortfolioItem(live_url='https://a.co.tz').secure_url, 'https://a.co.tz')
         self.assertEqual(PortfolioItem().secure_url, '')
+
+
+class ServiceLandingPagesTest(NoPingMixin, TestCase):
+    """Kurasa za huduma kwa Google (EN + SW): zipo, zina hreflang, schema na ziko kwenye sitemap."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_every_page_renders_in_both_languages(self):
+        from apps.seo.landing import PAGES, page_url
+        for key in PAGES:
+            en, sw = page_url(key, 'en'), page_url(key, 'sw')
+            for lang, url in (('en', en), ('sw', sw)):
+                r = self.client.get(url, HTTP_HOST='www.jamiitek.com')
+                self.assertEqual(r.status_code, 200, url)
+                html = r.content.decode()
+                self.assertIn(f'<html lang="{lang}"', html)
+                self.assertIn(f'<link rel="canonical" href="https://www.jamiitek.com{url}">', html)
+                self.assertIn(f'hreflang="en" href="https://www.jamiitek.com{en}"', html)
+                self.assertIn(f'hreflang="sw" href="https://www.jamiitek.com{sw}"', html)
+                self.assertIn('"@type": "Service"', html)
+                self.assertIn('"@type": "FAQPage"', html)
+                self.assertEqual(html.count('<h1'), 1, url)
+
+    def test_slug_only_works_under_its_own_language(self):
+        r = self.client.get('/services/kutengeneza-website-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+        r = self.client.get('/sw/huduma/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertEqual(r.status_code, 404)
+
+    def test_prices_come_from_their_sources(self):
+        from apps.profile_brochure import WEBSITE_FROM
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, f'TZS {WEBSITE_FROM:,}')
+        # hosting ya template: mwaka wa kwanza bure, kisha bei ya kila mwezi (PR #128)
+        from apps.profile_brochure import TEMPLATE_HOSTING_PER_MONTH
+        self.assertContains(r, f'first year of hosting free, then TZS {TEMPLATE_HOSTING_PER_MONTH:,} a month')
+        from apps.chatbot.models import SubscriptionPlan
+        cheapest = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
+        if cheapest:
+            self.assertContains(r, f'TZS {cheapest.price_tzs:,}/mwezi')
+        self.assertContains(r, 'siku 7')
+
+    def test_pages_are_in_the_sitemap_and_footer(self):
+        from apps.seo.landing import all_pages, page_url
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='www.jamiitek.com').content.decode()
+        for key, lang in all_pages():
+            self.assertIn(f'<loc>https://www.jamiitek.com{page_url(key, lang)}</loc>', xml)
+        home = self.client.get('/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(home, 'href="/services/wifi-hotspot-billing-system-tanzania/"')
+        self.assertContains(home, 'href="/services/website-design-tanzania/"')
+
+    def test_english_is_the_default_language(self):
+        # Kiingereza ni lugha kuu: x-default ni EN, na ukurasa wa EN hauna maandishi ya Kiswahili zaidi ya jina la lugha
+        r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')
+        self.assertContains(r, 'hreflang="x-default" href="https://www.jamiitek.com/services/website-design-tanzania/"')
+        self.assertContains(r, 'also available in <a href="/sw/huduma/kutengeneza-website-tanzania/" hreflang="sw">Kiswahili</a>')
+        self.assertNotContains(r, 'Soma kwa Kiswahili')
+        self.assertNotContains(r, 'Huduma kwa Kiswahili')
 
 
 class ManageOptimizeImagesTest(TestCase):

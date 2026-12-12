@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize %}{% load custom_filters %}
 {% block title %}{{ seo_title }} | JamiiTek{% endblock %}
 {% block meta_desc %}{{ seo_description }}{% endblock %}
 {% block meta_keywords %}{{ seo_keywords }}{% endblock %}
@@ -355,12 +355,12 @@ ukurasa una hisia ya template yake.
           <li>No JamiiTek logo on your site</li>
           <li>Use your own name (.co.tz / .com)</li>
           {% if renew_fee %}<li>Hosting for the first year included</li>
-          <li>From year 2: TSh {{ renew_fee|intcomma }} per year to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
+          <li>From year 2: TSh {{ renew_fee|per_month|intcomma }} a month (TSh {{ renew_fee|intcomma }} paid yearly) to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
         {% else %}
           <li>Your website goes online for free</li>
           <li>Your address: yourname.jamiitek.com</li>
           <li>"Developed by JamiiTek" at the bottom</li>
-          {% if logo_fee %}<li>Remove the logo later: TSh {{ logo_fee|intcomma }} once{% if renew_fee %}, then TSh {{ renew_fee|intcomma }} per year{% endif %}</li>{% endif %}
+          {% if logo_fee %}<li>Remove the logo later: TSh {{ logo_fee|intcomma }} once{% if renew_fee %}, then TSh {{ renew_fee|per_month|intcomma }} a month{% endif %}</li>{% endif %}
         {% endif %}</ul>
         <a class="mk-btn p" href="{% url 'builder:from_template' tpl.pk %}">✨ Customize free</a>
         <p class="td-way-note">{% if tpl.for_sale %}Pay only when you publish · M-Pesa · Tigo Pesa · Airtel Money · Card{% else %}Add your name, photos and WhatsApp number, then put it online.{% endif %}</p>
@@ -375,7 +375,7 @@ ukurasa una hisia ya template yake.
           <li>We call you within one working day</li>
           <li>No JamiiTek logo on your site</li>
           {% if renew_fee %}<li>Hosting for the first year included</li>
-          <li>From year 2: TSh {{ renew_fee|intcomma }} per year to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
+          <li>From year 2: TSh {{ renew_fee|per_month|intcomma }} a month (TSh {{ renew_fee|intcomma }} paid yearly) to stay online</li>{% else %}<li>Hosting included — no yearly fee</li>{% endif %}
         </ul>
         <a class="mk-btn s" href="{% url 'build_for_me' tpl.slug %}">Have us build it →</a>
         <p class="td-way-note">Pay once with M-Pesa, Tigo Pesa, Airtel Money or card</p>
@@ -413,7 +413,7 @@ ukurasa una hisia ya template yake.
       </div>
       <dl class="td-facts">
         <div><dt>Category</dt><dd><a href="{{ cat_url }}">{{ tpl.category_plain }}</a></dd></div>
-        <div><dt>Price</dt><dd>{% if tpl.for_sale %}TSh {{ tpl.price|intcomma }} (one time){% if renew_fee %}, then TSh {{ renew_fee|intcomma }}/year from year 2{% endif %}{% else %}Free{% endif %}</dd></div>
+        <div><dt>Price</dt><dd>{% if tpl.for_sale %}TSh {{ tpl.price|intcomma }} (one time){% if renew_fee %}, then TSh {{ renew_fee|per_month|intcomma }}/month from year 2{% endif %}{% else %}Free{% endif %}</dd></div>
         <div><dt>Try it</dt><dd>Free in the JamiiTek Builder</dd></div>
         <div><dt>Responsive</dt><dd>Phone · Tablet · Laptop</dd></div>
         <div><dt>Languages</dt><dd>English · Kiswahili</dd></div>

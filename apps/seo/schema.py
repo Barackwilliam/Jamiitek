@@ -183,7 +183,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Starter Plan",
-                "price": "15000",
+                "price": "5000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "5,000 messages per month",
@@ -192,7 +192,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Business Plan",
-                "price": "30000",
+                "price": "10000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "10,000 messages per month — Most Popular",
@@ -201,7 +201,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Enterprise Plan",
-                "price": "60000",
+                "price": "15000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "Unlimited messages per month",
@@ -267,3 +267,21 @@ def render_schemas(*schemas):
         for s in combined
     )
     return scripts
+
+def service_schema(name, description, url, lang, low_price=None):
+    """Service — ukurasa wa huduma moja (landing page), unaounganishwa na Organization."""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": f"{SITE_URL}{url}#service",
+        "name": name,
+        "description": description,
+        "url": f"{SITE_URL}{url}",
+        "inLanguage": lang,
+        "provider": {"@id": f"{SITE_URL}/#organization"},
+        "areaServed": {"@type": "Country", "name": "Tanzania"},
+    }
+    if low_price:
+        data["offers"] = {"@type": "Offer", "price": str(low_price), "priceCurrency": "TZS",
+                          "url": f"{SITE_URL}{url}"}
+    return data
