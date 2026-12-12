@@ -12,3 +12,11 @@ import os
 timeout = int(os.getenv('GUNICORN_TIMEOUT', '120'))
 graceful_timeout = 30
 keepalive = 5
+
+# THREADS: Render free ina worker MMOJA. Kwa worker ya "sync", ombi moja refu
+# (bot ikiongea na Gemini sekunde 5–20, au kusoma link ya tovuti hadi dakika 1)
+# lilikuwa linazuia kila ombi jingine — dashibodi ilisubiri hadi lile limalize.
+# gthread: worker moja (RAM ile ile) lakini maombi 4 kwa wakati mmoja.
+# Django ni salama kwa threads; kila thread ina muunganisho wake wa database.
+worker_class = os.getenv('GUNICORN_WORKER_CLASS', 'gthread')
+threads = int(os.getenv('GUNICORN_THREADS', '4'))

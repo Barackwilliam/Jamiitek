@@ -185,7 +185,10 @@
 
     // Fomu ya kupakua (export) haibadilishi ukurasa
     var act = form.getAttribute('action') || '';
-    progressStart({ noOverlay: /pdf|download|export/i.test(act) });
+    // jt-fast.js ikibadilisha sehemu ya ukurasa tu, mstari wa juu
+    // unatosha — skrini nzima ya "Loading" ingeonekana kama kupakia upya.
+    var fast = window.jtFast && window.jtFast.handlesForm(form, e.submitter);
+    progressStart({ noOverlay: fast || /pdf|download|export/i.test(act) });
   }, true);
 
   // ── Viungo vinavyobadilisha ukurasa ─────────────────────
@@ -214,7 +217,7 @@
 
     // Link ya kupakua (PDF, export) haibadilishi ukurasa
     var isFile = /\/(pdf|download|export)\/|\.(pdf|csv|xlsx?|docx?|zip)(\?|$)/i.test(u.pathname + u.search);
-    progressStart({ noOverlay: isFile });
+    progressStart({ noOverlay: isFile || (window.jtFast && window.jtFast.handles(a)) });
     if (a.classList.contains('btn') || a.classList.contains('b')
         || a.classList.contains('sb')) {
       setBusy(a, a.getAttribute('data-jt-wait') || '');
@@ -280,7 +283,9 @@
     return !UNSAFE.test(u.pathname + u.search);
   }
 
-  function prefetch(url) {
+  function prefetch(url, a) {
+    // jt-fast.js inapakua mapema kwa njia yake (inatumia jibu lenyewe)
+    if (a && window.jtFast && window.jtFast.prefetch(a)) return;
     if (fetched[url]) return;
     fetched[url] = 1;
     var l = document.createElement('link');
@@ -294,12 +299,12 @@
     var a = e.target.closest && e.target.closest('a[href]');
     if (!prefetchable(a)) return;
     clearTimeout(hoverT);
-    hoverT = setTimeout(function () { prefetch(a.href); }, 65);
+    hoverT = setTimeout(function () { prefetch(a.href, a); }, 65);
   }, { passive: true });
   document.addEventListener('mouseout', function () { clearTimeout(hoverT); }, { passive: true });
   document.addEventListener('touchstart', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
-    if (prefetchable(a)) prefetch(a.href);
+    if (prefetchable(a)) prefetch(a.href, a);
   }, { passive: true });
 
   // ── Kurudi nyuma ────────────────────────────────────────

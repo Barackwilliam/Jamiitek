@@ -89,6 +89,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - `FERNET_KEY`: inasimba credentials za integrations (ikipotea, hazisomeki tena); `CRON_TOKEN TASKS_TOKEN`: kulinda endpoints za ratiba
 - `JAMIITEK_PHONE JAMIIBOT_DEMO_WHATSAPP JAMIITEK_LEGAL_NAME JAMIITEK_REG_NO JAMIITEK_TIN`: mawasiliano na usajili
 - `AI_PROVIDER GROQ_* GEMINI_* UNSPLASH_ACCESS_KEY`: AI na picha
+- `GUNICORN_WORKER_CLASS GUNICORN_THREADS`: hiari (default gthread / 4)
 - `JAMIIBOT_GEMINI_API_KEY` (key ya Gemini ya bure ya JamiiBot peke yake, project tofauti ya AI Studio) na `JAMIIBOT_AI` (`groq` = zima Gemini kwa bot): JamiiBot
 - `BREVO_API_KEY BREVO_WEBHOOK_TOKEN EMAIL_* ALERT_EMAIL OWNER_NOTICE_* OWNER_COPY_FULL PAYMENTS_OWNER_EMAIL BLOG_REVIEW_EMAIL`: email
 - `SUPABASE_URL SUPABASE_BUCKET SUPABASE_S3_*`, `CLOUDINARY_*`: storage
@@ -117,6 +118,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - JamiiBot haibadilishi jina usilolijua (sheria ya 8 kwenye `build_system_prompt`): mteja aliuliza "JamiiLite" bot ikajibu kuhusu "JamiiTek". Sasa inatumia jina alilotaja, inasema haina taarifa na inaelekeza kwa timu. Demo seed (`demo_seed.py`) sasa ina JamiiLite 5G (WiFi hotspot).
 - Ukurasa wa Knowledge unaonyesha kilichosomwa: kila ukurasa wa tovuti unaanza na mstari `Ukurasa: <link>` ndani ya `BotDocument.content` (hakuna mabadiliko ya DB), dashibodi inaorodhesha kurasa na herufi zake, inaonya chini ya herufi 400, inaonyesha maandishi yote na kitufe cha kusoma link upya. Kisanduku "Test what … knows" (`?jaribu=`) kinatumia `brain.explain` kuonyesha vipande vitakavyotumika, bila kuita AI. Kusoma tovuti kunaruka kurasa za login/jisajili/cart na kunachukua `meta description` (tovuti za JavaScript).
 - Link na faili zinachambuliwa kabla ya kuhifadhiwa (`digest.py`): kwanza bila AI (menyu, vitufe, cookies na mistari inayojirudia kwenye kurasa zinaondolewa), kisha Gemini Flash (mara moja kwa kila link/faili) inachukua taarifa zinazomsaidia mteja tu na kuzipanga chini ya vichwa (huduma, bei, mawasiliano, saa...). Mstari wowote wenye namba isiyo kwenye chanzo unatupwa. AI ikisema hakuna taarifa → link inakataliwa; AI ikikosekana (429, hakuna key) → maandishi yaliyosafishwa yanahifadhiwa kama yalivyo. Maandishi aliyobandika mmiliki hayapangwi. `content` inaanza na `Imepangwa kutoka herufi: N` na `Ukurasa: <link> · N` (hakuna mabadiliko ya DB); bot inasoma `documents.body_of()` tu.
+- Dashibodi ya JamiiBot ni ya haraka: `static/js/jt-fast.js` (bila maktaba) inabadilisha `.jt-main`, topbar, sidebar na CSS/JS ya ukurasa (kati ya alama `jtCssA/B`, `jtJsA/B` kwenye `portal/base.html`) badala ya kupakia ukurasa mzima, inapakua mapema link kipanya kikikaa juu yake, na fomu zinatumwa kwa fetch. Link zenye `data-jt-modal` (mazungumzo) zinafunguka kwenye popup. Script za ukurasa zinaendeshwa ndani ya `{ }` ili `const` isirudiwe. Login/logout/setup/connect/export hupakiwa kawaida; link au fomu yenye `data-jt-full` pia. Sidebar inasoma bot mara moja (`chatbot/context_processors.portal`); hesabu za kurasa ni aggregate moja. Gunicorn ni `gthread` threads 4 (`GUNICORN_WORKER_CLASS`, `GUNICORN_THREADS`) ili ombi refu la Gemini/link lisizuie wengine.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 
 ## 📐 Conventions
@@ -138,6 +140,7 @@ Imekamilika:
 
 - JamiiBot yenye akili zaidi (branch `claude/jamiibot-smarter`): maarifa yanayohusika, bidhaa/oda, muda, ukaguzi wa bei na namba, Gemini ya bure + Groq akiba, kujifunza kwa link/faili (Knowledge → Teach from your website or files)
 - JamiiBot inaona picha za wateja (bidhaa, ujumbe wa malipo) — inahitaji deploy ya bridge
+- Dashibodi ya JamiiBot haipakii ukurasa mzima kila kubonyeza; mazungumzo yanafunguka kwenye popup; maombi ya database kwa ukurasa 6–10 (yalikuwa 12–19)
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)

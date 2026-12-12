@@ -766,17 +766,21 @@ def sales_summary(bot, now=None):
     now = timezone.localtime(now or timezone.now())
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     month = today.replace(day=1)
-    sold = bot.orders.filter(status__in=('paid', 'delivered'), paid_at__isnull=False)
-
-    def agg(qs):
-        r = qs.aggregate(n=Count('id'), total=Sum('total'))
-        return {'n': r['n'] or 0, 'total': r['total'] or 0}
-
+    # Swali MOJA la database kwa hesabu zote tano (zilikuwa tano tofauti)
+    sold = Q(status__in=('paid', 'delivered'), paid_at__isnull=False)
+    parts = {
+        'today': sold & Q(paid_at__gte=today),
+        'week': sold & Q(paid_at__gte=today - timedelta(days=6)),
+        'month': sold & Q(paid_at__gte=month),
+        'waiting': Q(status='new'),
+        'to_check': Q(status='payment_sent'),
+    }
+    agg = {}
+    for k, q in parts.items():
+        agg[f'{k}_n'] = Count('id', filter=q)
+        agg[f'{k}_t'] = Sum('total', filter=q)
+    r = bot.orders.aggregate(**agg)
     return {
-        'today': agg(sold.filter(paid_at__gte=today)),
-        'week': agg(sold.filter(paid_at__gte=today - timedelta(days=6))),
-        'month': agg(sold.filter(paid_at__gte=month)),
-        'waiting': agg(bot.orders.filter(status='new')),
-        'to_check': agg(bot.orders.filter(status='payment_sent')),
+        **{k: {'n': r[f'{k}_n'] or 0, 'total': r[f'{k}_t'] or 0} for k in parts},
         'month_name': now.strftime('%B'),
     }
