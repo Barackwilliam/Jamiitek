@@ -2207,20 +2207,20 @@ def _add_document(request, bot):
             if not url:
                 raise documents.DocError("Paste a link first.")
             title, text = documents.read_url(url)
-            content, state = documents.prepare(bot, 'url', title, text)
+            content, state, why = documents.prepare(bot, 'url', title, text)
             doc, cut = documents.save(bot, 'url', title, url, content)
         elif action == 'add_file':
             f = request.FILES.get('file')
             if not f:
                 raise documents.DocError("Choose a file first.")
             title, text = documents.read_file(f)
-            content, state = documents.prepare(bot, 'file', title, text)
+            content, state, why = documents.prepare(bot, 'file', title, text)
             doc, cut = documents.save(bot, 'file', title, f.name, content)
         else:
             text = request.POST.get('text', '')
             title = request.POST.get('title', '').strip() or 'Notes'
             doc, cut = documents.save(bot, 'text', title, '', text)
-            state = 'pasted'
+            state, why = 'pasted', ''
     except documents.DocError as e:
         messages.error(request, str(e))
         return None
@@ -2229,11 +2229,11 @@ def _add_document(request, bot):
         messages.error(request, "Something went wrong reading that. Please try again.")
         return None
 
-    _report_read(request, bot, doc, cut, state)
+    _report_read(request, bot, doc, cut, state, why)
     return doc
 
 
-def _report_read(request, bot, doc, cut, state='pasted'):
+def _report_read(request, bot, doc, cut, state='pasted', why=''):
     """Ujumbe kwa mmiliki: kurasa ngapi, kilichobaki baada ya kupangwa, na maonyo."""
     from . import documents
     pages = documents.pages_of(doc)
@@ -2249,8 +2249,8 @@ def _report_read(request, bot, doc, cut, state='pasted'):
         messages.success(request, f"{bot.bot_name} has read “{doc.title}” ({what}{doc.chars:,} characters) "
                                   f"and uses it from the next message.{note}")
     if state == 'raw':
-        messages.warning(request, "It couldn't be organized right now, so it was saved as read. "
-                                  "Press the read-again button later to organize it.")
+        messages.warning(request, "It was saved as read, without organizing. "
+                                  + (why or "Press the read-again button later to organize it."))
     for w in documents.warnings(doc):
         messages.warning(request, w)
 
@@ -2278,14 +2278,14 @@ def chatbot_document_action(request, doc_id):
     elif action == 'refresh':
         from . import documents
         try:
-            doc, cut, state = documents.refresh(doc)
+            doc, cut, state, why = documents.refresh(doc)
         except documents.DocError as e:
             messages.error(request, str(e))
         except Exception:
             logger.exception('kusoma link upya kumeshindwa')
             messages.error(request, "Something went wrong reading that. Please try again.")
         else:
-            _report_read(request, bot, doc, cut, state)
+            _report_read(request, bot, doc, cut, state, why)
     return redirect(back)
 
 

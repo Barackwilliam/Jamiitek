@@ -348,8 +348,8 @@ class OrganizeTests(_BotMixin, TestCase):
     def test_organized_text_is_saved_with_pages_and_counts(self):
         raw = "Ukurasa: https://a.example/\nJamiiLite 5G ni mfumo wa kuuza WiFi hotspot.\n\n" \
               "Ukurasa: https://a.example/bei/\nKifurushi cha saa moja ni TZS 500."
-        with mock.patch('apps.chatbot.digest._ask', return_value='```\n' + PANGWA + '\n```'):
-            content, state = documents.prepare(self.bot, 'url', 'JamiiLite', raw)
+        with mock.patch('apps.chatbot.digest._ask', return_value=('```\n' + PANGWA + '\n```', '')):
+            content, state, _why = documents.prepare(self.bot, 'url', 'JamiiLite', raw)
         self.assertEqual(state, 'ok')
         doc, _cut = documents.save(self.bot, 'url', 'JamiiLite', 'https://a.example/', content)
         self.assertEqual(documents.body_of(doc.content), PANGWA)
@@ -362,20 +362,21 @@ class OrganizeTests(_BotMixin, TestCase):
         self.assertNotIn('Imepangwa', pieces)
 
     def test_nothing_useful_is_refused(self):
-        with mock.patch('apps.chatbot.digest._ask', return_value='HAKUNA'):
+        with mock.patch('apps.chatbot.digest._ask', return_value=('HAKUNA', '')):
             with self.assertRaises(documents.DocError):
                 documents.prepare(self.bot, 'url', 'Ingia', "Ukurasa: https://a.example/\nIngia kwenye akaunti yako")
 
     def test_without_ai_the_text_is_kept_as_read(self):
         raw = "Ukurasa: https://a.example/\nKifurushi cha saa moja ni TZS 500."
         with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value=''):
-            content, state = documents.prepare(self.bot, 'url', 'Bei', raw)
+            content, state, why = documents.prepare(self.bot, 'url', 'Bei', raw)
         self.assertEqual(state, 'raw')
+        self.assertIn("isn't set up", why)
         self.assertEqual(content, raw)
 
     def test_pasted_text_is_not_sent_to_ai(self):
         with mock.patch('apps.chatbot.digest._ask') as ask:
-            content, state = documents.prepare(self.bot, 'text', 'Notes', 'Tunafunga saa 12 jioni.')
+            content, state, _why = documents.prepare(self.bot, 'text', 'Notes', 'Tunafunga saa 12 jioni.')
         ask.assert_not_called()
         self.assertEqual((content, state), ('Tunafunga saa 12 jioni.', 'pasted'))
 
@@ -384,19 +385,25 @@ class OrganizeTests(_BotMixin, TestCase):
         from django.core.cache import cache
         cache.delete(digest.ai_engine.GEMINI_COOL_KEY)
         ok = mock.Mock(status_code=200)
-        ok.json.return_value = {'candidates': [{'content': {'parts': [{'text': PANGWA}]}}]}
+        ok.json.return_value = {'candidates': [{'content': {'parts': [{'text': PANGWA}]}, 'finishReason': 'STOP'}]}
         with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value='k'), \
-             mock.patch('apps.chatbot.digest.requests.post', return_value=ok) as post:
-            text, state = digest.organize(self.bot, 'url', 'T', 'JamiiLite 5G hotspot. Saa moja TZS 500.')
+             mock.patch('apps.llm.requests.post', return_value=ok) as post:
+            text, state, _why = digest.organize(self.bot, 'url', 'T', 'JamiiLite 5G hotspot. Saa moja TZS 500.')
         self.assertEqual(state, 'ok')
         self.assertIn('TZS 500', text)
         self.assertIn('JamiiLite 5G hotspot', post.call_args.kwargs['json']['contents'][0]['parts'][0]['text'])
 
-        busy = mock.Mock(status_code=429)
+        busy = mock.Mock(status_code=429, text='RESOURCE_EXHAUSTED quota')
         with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value='k'), \
-             mock.patch('apps.chatbot.digest.requests.post', return_value=busy):
-            self.assertEqual(digest.organize(self.bot, 'url', 'T', 'x')[1], 'raw')
+             mock.patch('apps.llm.requests.post', return_value=busy):
+            _text, state, why = digest.organize(self.bot, 'url', 'T', 'x')
+        self.assertEqual((state, why), ('raw', digest.BUSY))
         self.assertTrue(cache.get(digest.ai_engine.GEMINI_COOL_KEY))
+        # Wakati wa kupumzika Gemini haiitwi kabisa, na mmiliki anaambiwa sababu
+        with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value='k'), \
+             mock.patch('apps.llm.requests.post') as post:
+            self.assertEqual(digest.organize(self.bot, 'url', 'T', 'x')[2], digest.BUSY)
+        post.assert_not_called()
         cache.delete(digest.ai_engine.GEMINI_COOL_KEY)
 
     def test_dashboard_says_it_was_organized(self):
@@ -405,10 +412,36 @@ class OrganizeTests(_BotMixin, TestCase):
              mock.patch('apps.chatbot.documents.requests.get',
                         side_effect=lambda u, **k: {'https://wifi.example/': _resp(body=APP_PAGE),
                                                     'https://wifi.example/bei/': _resp(body=BEI)}[u]), \
-             mock.patch('apps.chatbot.digest._ask', return_value=PANGWA):
+             mock.patch('apps.chatbot.digest._ask', return_value=(PANGWA, '')):
             r = self.client.post('/chatbot/knowledge/', {'action': 'add_url', 'url': 'https://wifi.example/'},
                                  follow=True)
         self.assertContains(r, 'kept the useful parts and organized them')
         self.assertContains(r, 'Organized from')
         self.assertContains(r, 'See what Bora kept')
         self.assertNotContains(r, 'characters were read')
+
+    def test_dashboard_says_why_it_was_not_organized(self):
+        from apps.chatbot import digest
+        self.client.force_login(self.bot.client.user)
+        with mock.patch('apps.chatbot.documents.socket.getaddrinfo', return_value=_addr('93.184.216.34')), \
+             mock.patch('apps.chatbot.documents.requests.get',
+                        side_effect=lambda u, **k: {'https://wifi.example/': _resp(body=APP_PAGE),
+                                                    'https://wifi.example/bei/': _resp(body=BEI)}[u]), \
+             mock.patch('apps.chatbot.digest._ask', return_value=('', digest.BUSY)):
+            r = self.client.post('/chatbot/knowledge/', {'action': 'add_url', 'url': 'https://wifi.example/'},
+                                 follow=True)
+        self.assertContains(r, 'saved as read, without organizing')
+        self.assertContains(r, 'about 10 minutes')
+
+
+class LanguageCopyTests(SimpleTestCase):
+    def test_same_page_in_another_language_is_skipped(self):
+        home = (b"<html><head><title>W</title></head><body><p>" + b"Huduma ya WiFi hotspot kwa vocha. " * 5 +
+                b"</p><a href='/?lang=sw'>Kiswahili</a><a href='/bei/'>Bei</a></body></html>")
+        pages = {'https://w.example/': _resp(body=home), 'https://w.example/bei/': _resp(body=BEI)}
+        with mock.patch('apps.chatbot.documents.socket.getaddrinfo', return_value=_addr('93.184.216.34')), \
+             mock.patch('apps.chatbot.documents.requests.get', side_effect=lambda u, **k: pages[u]) as get:
+            documents.read_url('https://w.example/')
+        opened = [c.args[0] for c in get.call_args_list]
+        self.assertNotIn('https://w.example/?lang=sw', opened)
+        self.assertIn('https://w.example/bei/', opened)
