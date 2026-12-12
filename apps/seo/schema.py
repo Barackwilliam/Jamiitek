@@ -183,7 +183,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Starter Plan",
-                "price": "15000",
+                "price": "5000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "5,000 messages per month",
@@ -192,7 +192,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Business Plan",
-                "price": "30000",
+                "price": "10000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "10,000 messages per month — Most Popular",
@@ -201,7 +201,7 @@ def jamiibot_product_schema(plans=None):
             {
                 "@type": "Offer",
                 "name": "Enterprise Plan",
-                "price": "60000",
+                "price": "15000",
                 "priceCurrency": "TZS",
                 "billingIncrement": "P1M",
                 "description": "Unlimited messages per month",

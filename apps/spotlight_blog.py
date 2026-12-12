@@ -36,6 +36,7 @@ from difflib import SequenceMatcher
 from django.utils import timezone
 
 from .profile_brochure import WEBSITE_FROM
+from .domain_checker import TLD_PRICES
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +83,10 @@ CORE_FACTS = {
         'paid designs have one price shown on each template page (jamiitek.com/templates/), paid once when publishing',
     ]),
     'domains-hosting': ('Domains & managed hosting', [
-        'Domain registration for .co.tz (TSh 25,000/yr), .tz (TSh 15,000/yr), .com/.org/.net (TSh 30,000/yr)',
+        # Bei za domain zinatoka domain_checker.TLD_PRICES (chanzo kimoja) — zamani ziliandikwa hapa kwa mkono
+        # na zikatofautiana na homepage (.tz 15k badala ya 22k, .com 30k badala ya 36k).
+        f"Domain registration for .co.tz (TSh {TLD_PRICES['.co.tz']:,}/yr), .tz (TSh {TLD_PRICES['.tz']:,}/yr), "
+        f".com (TSh {TLD_PRICES['.com']:,}/yr), .org/.net (TSh {TLD_PRICES['.org']:,}/yr)",
         'JamiiTek registers the domain within 24 hours',
         'Managed hosting with 99.9% uptime guarantee, free SSL and daily backups',
         'DNS and email hosting, with renewal reminders before expiry',
