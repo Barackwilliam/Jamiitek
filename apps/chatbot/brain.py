@@ -150,10 +150,10 @@ def knowledge_pieces(bot):
 
 def document_pieces(bot):
     """Vipande vya nyaraka (tovuti, PDF...) — kila kimoja kinabeba jina la chanzo chake."""
-    from .documents import chunks
+    from .documents import chunks, body_of
     out = []
     for title, content in bot.documents.filter(is_active=True).values_list('title', 'content'):
-        for part in chunks(content):
+        for part in chunks(body_of(content)):
             out.append(Piece('doc', f"[{title}]\n{part}"))
     return out
 

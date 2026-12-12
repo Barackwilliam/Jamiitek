@@ -50,6 +50,9 @@ CHUNK_CHARS = 700
 # ili dashibodi imwonyeshe mmiliki kurasa zipi zilisomwa (bila kubadilisha DB).
 PAGE_MARK = 'Ukurasa: '
 THIN_CHARS = 400                 # chini ya hapa: mwonye mmiliki kwamba bot ilisoma kidogo sana
+# Nyaraka iliyopangwa na AI (digest.py) inaanza na mstari huu: "Imepangwa kutoka herufi: 12345"
+ORG_MARK = 'Imepangwa kutoka herufi: '
+_MARK_LINE = re.compile(rf'(?m)^(?:{PAGE_MARK}\S+(?: · \d+)?|{ORG_MARK}\d+)$\n?')
 
 # Kurasa za kuingia/kujisajili/kikapu hazina maelezo ya biashara — tunaziruka
 SKIP_PATH = re.compile(
@@ -235,8 +238,9 @@ def read_url(url):
             body_text = f"{sub_title}\n{sub_text}" if sub_title else sub_text
             pages.append(f"{PAGE_MARK}{_u}\n{body_text}")
 
-    text = '\n\n'.join(pages)
-    if len(re.sub(rf'(?m)^{PAGE_MARK}\S*$', '', text).strip()) < 40:
+    from .digest import clean_pages
+    text = '\n\n'.join(p for p in clean_pages(pages) if p)
+    if len(body_of(text)) < 40:
         raise DocError("That page has almost no text the bot can read.")
     return (title or _short_title(url))[:200], text
 
@@ -329,23 +333,64 @@ def save(bot, kind, title, source, text):
 
 # ── Kumwonyesha mmiliki kilichosomwa ─────────────────────────────
 
+def body_of(content):
+    """Maandishi bila mistari ya alama (Ukurasa:, Imepangwa...) — ndiyo bot inayasoma."""
+    return _MARK_LINE.sub('', content or '').strip()
+
+
+def organized_from(doc):
+    """Idadi ya herufi zilizosomwa kabla ya kupangwa, au None kama haijapangwa na AI."""
+    m = re.search(rf'(?m)^{ORG_MARK}(\d+)$', doc.content or '')
+    return int(m.group(1)) if m else None
+
+
 def pages_of(doc):
     """[(link, herufi)] za kurasa zilizosomwa. Nyaraka za zamani (bila alama) = chanzo kimoja."""
     content = doc.content or ''
+    listed = re.findall(rf'(?m)^{PAGE_MARK}(\S+) · (\d+)$', content)
+    if listed:
+        return [(u, int(n)) for u, n in listed]
     parts = re.split(rf'(?m)^{PAGE_MARK}(\S+)$', content)
     if len(parts) < 3:
-        return [(doc.source or doc.title, len(content.strip()))]
+        return [(doc.source or doc.title, len(body_of(content)))]
     out = []
     for i in range(1, len(parts) - 1, 2):
         out.append((parts[i], len(parts[i + 1].strip())))
     return out
 
 
+def _raw_pages(raw):
+    parts = re.split(rf'(?m)^{PAGE_MARK}(\S+)$', raw or '')
+    return [(parts[i], len(parts[i + 1].strip())) for i in range(1, len(parts) - 1, 2)]
+
+
+def prepare(bot, kind, title, raw):
+    """
+    Maandishi yaliyosomwa -> (content ya kuhifadhi, hali).
+    Link na faili zinachambuliwa na kupangwa na AI (digest.organize); maandishi
+    aliyobandika mmiliki mwenyewe yanabaki kama yalivyo. hali: ok | raw | pasted.
+    """
+    from .digest import organize
+    raw = tidy(raw)
+    if kind == 'text':
+        return raw, 'pasted'
+    organized, state = organize(bot, kind, title, body_of(raw))
+    if state == 'nothing':
+        raise DocError("We read it, but found no business information your bot can use "
+                       "(only menus, buttons or sign-in text). Paste your details in the "
+                       "Paste text tab instead.")
+    if state == 'raw':
+        return raw, 'raw'
+    head = [f"{ORG_MARK}{len(body_of(raw))}"]
+    head += [f"{PAGE_MARK}{u} · {n}" for u, n in _raw_pages(raw)]
+    return '\n'.join(head) + '\n\n' + organized, 'ok'
+
+
 def warnings(doc):
-    """Maonyo kwa mmiliki: bot ilisoma kidogo mno, au kurasa nyingi hazikusomeka."""
+    """Maonyo kwa mmiliki: bot ilisoma kidogo mno."""
     out = []
-    text = re.sub(rf'(?m)^{PAGE_MARK}\S*$', '', doc.content or '').strip()
-    if len(text) < THIN_CHARS:
+    text = body_of(doc.content)
+    if len(text) < THIN_CHARS and organized_from(doc) is None:
         out.append(f"Only {len(text)} characters were read. The page may load its text "
                    "with JavaScript or show a sign-in form. Check what was read below, and "
                    "if it's missing your details, paste them in the Paste text tab.")
@@ -353,15 +398,15 @@ def warnings(doc):
 
 
 def refresh(doc):
-    """Inasoma link upya na kubadilisha maandishi ya nyaraka. Inarudisha (doc, ilikatwa?)."""
+    """Inasoma link upya, inapanga upya na kubadilisha maandishi. Inarudisha (doc, ilikatwa?, hali)."""
     if doc.kind != 'url' or not doc.source:
         raise DocError("Only website links can be read again.")
     title, text = read_url(doc.source)
-    text = tidy(text)
+    content, state = prepare(doc.bot, 'url', title, text)
     room = room_left(doc.bot) + len(doc.content or '')
     limit = min(DOC_MAX_CHARS, room)
-    cut = len(text) > limit
+    cut = len(content) > limit
     doc.title = (title or doc.title)[:200]
-    doc.content = text[:limit]
+    doc.content = content[:limit]
     doc.save(update_fields=['title', 'content', 'updated_at'])
-    return doc, cut
+    return doc, cut, state

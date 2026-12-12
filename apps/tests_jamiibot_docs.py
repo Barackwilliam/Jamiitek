@@ -304,3 +304,111 @@ class WhatWasReadTests(_BotMixin, TestCase):
 
         r = self.client.get('/chatbot/knowledge/', {'jaribu': 'Mnauza magari?'})
         self.assertContains(r, 'Nothing from your website or files matched')
+
+
+# ── Kuchambua na kupanga kabla ya kuhifadhi (digest.py) ─────────
+
+PANGWA = """## Huduma na bidhaa
+- JamiiLite 5G: mfumo wa kuuza WiFi hotspot kwa vocha.
+
+## Bei na vifurushi
+- Kifurushi cha saa moja: TZS 500."""
+
+
+class CleanPagesTests(SimpleTestCase):
+    def test_menu_buttons_cookies_and_repeats_are_dropped(self):
+        from apps.chatbot.digest import clean_pages
+        p1 = "Ukurasa: https://a.example/\nNyumbani\nIngia\nJamiiLite 5G ni mfumo wa WiFi.\n© 2025 JamiiTek"
+        p2 = ("Ukurasa: https://a.example/bei/\nNyumbani\nWe use cookies to improve your experience.\n"
+              "Kifurushi cha saa moja ni TZS 500.\n© 2025 JamiiTek")
+        a, b = clean_pages([p1, p2])
+        self.assertNotIn('Nyumbani', a + b)
+        self.assertNotIn('Ingia', a)
+        self.assertNotIn('cookies', b)
+        self.assertIn('JamiiLite 5G ni mfumo wa WiFi.', a)
+        self.assertIn('TZS 500', b)
+        # Mstari unaojirudia unabaki mara moja tu; alama za kurasa zinabaki zote
+        self.assertEqual((a + b).count('© 2025 JamiiTek'), 1)
+        self.assertTrue(b.startswith('Ukurasa: https://a.example/bei/'))
+
+
+class OrganizeTests(_BotMixin, TestCase):
+    def setUp(self):
+        self.make_bot()
+
+    def test_invented_numbers_are_removed(self):
+        from apps.chatbot.digest import _drop_invented
+        out = _drop_invented("- Bei: TZS 500\n- Simu: 0750 910 158\n- Bei ya mwezi: TZS 20,000\n- Saa 24",
+                             "Bei TZS 500. Piga 0750910158. Tupo wazi saa 24.")
+        self.assertIn('TZS 500', out)
+        self.assertIn('0750 910 158', out)
+        self.assertIn('Saa 24', out)
+        self.assertNotIn('20,000', out)
+
+    def test_organized_text_is_saved_with_pages_and_counts(self):
+        raw = "Ukurasa: https://a.example/\nJamiiLite 5G ni mfumo wa kuuza WiFi hotspot.\n\n" \
+              "Ukurasa: https://a.example/bei/\nKifurushi cha saa moja ni TZS 500."
+        with mock.patch('apps.chatbot.digest._ask', return_value='```\n' + PANGWA + '\n```'):
+            content, state = documents.prepare(self.bot, 'url', 'JamiiLite', raw)
+        self.assertEqual(state, 'ok')
+        doc, _cut = documents.save(self.bot, 'url', 'JamiiLite', 'https://a.example/', content)
+        self.assertEqual(documents.body_of(doc.content), PANGWA)
+        self.assertEqual(documents.organized_from(doc), len(documents.body_of(raw)))
+        self.assertEqual([u for u, _n in documents.pages_of(doc)],
+                         ['https://a.example/', 'https://a.example/bei/'])
+        self.assertEqual(documents.warnings(doc), [])
+        # Bot inasoma maandishi yaliyopangwa tu, si mistari ya alama
+        pieces = ' '.join(documents.chunks(documents.body_of(doc.content)))
+        self.assertNotIn('Imepangwa', pieces)
+
+    def test_nothing_useful_is_refused(self):
+        with mock.patch('apps.chatbot.digest._ask', return_value='HAKUNA'):
+            with self.assertRaises(documents.DocError):
+                documents.prepare(self.bot, 'url', 'Ingia', "Ukurasa: https://a.example/\nIngia kwenye akaunti yako")
+
+    def test_without_ai_the_text_is_kept_as_read(self):
+        raw = "Ukurasa: https://a.example/\nKifurushi cha saa moja ni TZS 500."
+        with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value=''):
+            content, state = documents.prepare(self.bot, 'url', 'Bei', raw)
+        self.assertEqual(state, 'raw')
+        self.assertEqual(content, raw)
+
+    def test_pasted_text_is_not_sent_to_ai(self):
+        with mock.patch('apps.chatbot.digest._ask') as ask:
+            content, state = documents.prepare(self.bot, 'text', 'Notes', 'Tunafunga saa 12 jioni.')
+        ask.assert_not_called()
+        self.assertEqual((content, state), ('Tunafunga saa 12 jioni.', 'pasted'))
+
+    def test_gemini_call_and_cooldown(self):
+        from apps.chatbot import digest
+        from django.core.cache import cache
+        cache.delete(digest.ai_engine.GEMINI_COOL_KEY)
+        ok = mock.Mock(status_code=200)
+        ok.json.return_value = {'candidates': [{'content': {'parts': [{'text': PANGWA}]}}]}
+        with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value='k'), \
+             mock.patch('apps.chatbot.digest.requests.post', return_value=ok) as post:
+            text, state = digest.organize(self.bot, 'url', 'T', 'JamiiLite 5G hotspot. Saa moja TZS 500.')
+        self.assertEqual(state, 'ok')
+        self.assertIn('TZS 500', text)
+        self.assertIn('JamiiLite 5G hotspot', post.call_args.kwargs['json']['contents'][0]['parts'][0]['text'])
+
+        busy = mock.Mock(status_code=429)
+        with mock.patch('apps.chatbot.digest.ai_engine.jamiibot_gemini_key', return_value='k'), \
+             mock.patch('apps.chatbot.digest.requests.post', return_value=busy):
+            self.assertEqual(digest.organize(self.bot, 'url', 'T', 'x')[1], 'raw')
+        self.assertTrue(cache.get(digest.ai_engine.GEMINI_COOL_KEY))
+        cache.delete(digest.ai_engine.GEMINI_COOL_KEY)
+
+    def test_dashboard_says_it_was_organized(self):
+        self.client.force_login(self.bot.client.user)
+        with mock.patch('apps.chatbot.documents.socket.getaddrinfo', return_value=_addr('93.184.216.34')), \
+             mock.patch('apps.chatbot.documents.requests.get',
+                        side_effect=lambda u, **k: {'https://wifi.example/': _resp(body=APP_PAGE),
+                                                    'https://wifi.example/bei/': _resp(body=BEI)}[u]), \
+             mock.patch('apps.chatbot.digest._ask', return_value=PANGWA):
+            r = self.client.post('/chatbot/knowledge/', {'action': 'add_url', 'url': 'https://wifi.example/'},
+                                 follow=True)
+        self.assertContains(r, 'kept the useful parts and organized them')
+        self.assertContains(r, 'Organized from')
+        self.assertContains(r, 'See what Bora kept')
+        self.assertNotContains(r, 'characters were read')
