@@ -39,6 +39,14 @@ class FeedbackFormTest(TestCase):
         self.assertContains(r, contact()['google_review'])
         self.assertContains(r, 'Walitengeneza website nzuri')
 
+    def test_ukurasa_wa_shukrani_unaonyesha_hatua_za_kubandika(self):
+        # Wateja walikuwa wakiweka nyota tu Google; hatua zinawaonyesha wabandike maneno
+        _post(self.client, lang='sw')
+        r = self.client.get(reverse('client_feedback_thanks') + '?lang=sw')
+        self.assertContains(r, 'Nakili maneno, fungua Google')
+        self.assertContains(r, 'Paste (Bandika)')
+        self.assertContains(r, 'id="fbGoogle"')
+
     def test_kiswahili_kinabaki_baada_ya_kutuma(self):
         r = _post(self.client, lang='sw')
         self.assertRedirects(r, reverse('client_feedback_thanks') + '?lang=sw')

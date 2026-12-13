@@ -36,8 +36,12 @@ TEXT = {
         'send': 'Send', 'other': 'Kiswahili', 'missing': 'Please add your name, business, stars and a few words.',
         'private': 'We only show your words if you tick the first box.',
         'thanks_title': 'Thank you!', 'thanks_lead': 'We got your feedback. One last favour: share it on Google so other businesses can find us.',
-        'google_btn': 'Post on Google', 'copy': 'Copy my words', 'copied': 'Copied',
+        'google_btn': 'Copy my words and open Google', 'copy': 'Copy my words again', 'copied': 'Copied',
         'paste': 'Your words, ready to paste on Google', 'back': 'Back to jamiitek.com',
+        'steps_title': 'On Google, 3 quick steps:',
+        'steps': ['Choose your stars.',
+                  'Press and hold the empty text box, then tap Paste. Your words are already copied.',
+                  'Tap Post.'],
     },
     'sw': {
         'eyebrow': 'JamiiTek · Maoni ya wateja',
@@ -51,8 +55,12 @@ TEXT = {
         'send': 'Tuma', 'other': 'English', 'missing': 'Tafadhali weka jina, biashara, nyota na maneno machache.',
         'private': 'Maneno yako yanaonekana tu ukiweka tiki ya kwanza.',
         'thanks_title': 'Asante sana!', 'thanks_lead': 'Tumepokea maoni yako. Ombi moja la mwisho: yaweke pia kwenye Google ili biashara nyingine zitupate.',
-        'google_btn': 'Weka kwenye Google', 'copy': 'Nakili maneno yangu', 'copied': 'Imenakiliwa',
+        'google_btn': 'Nakili maneno, fungua Google', 'copy': 'Nakili maneno tena', 'copied': 'Imenakiliwa',
         'paste': 'Maneno yako, tayari kubandika kwenye Google', 'back': 'Rudi jamiitek.com',
+        'steps_title': 'Ukifika Google, hatua 3 fupi:',
+        'steps': ['Chagua nyota zako.',
+                  'Bonyeza kisanduku cha kuandika kwa muda, kisha gusa Paste (Bandika). Maneno yako yameshanakiliwa.',
+                  'Gusa Post (Chapisha).'],
     },
 }
 
