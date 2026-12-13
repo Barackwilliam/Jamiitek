@@ -30,6 +30,8 @@ import re
 
 DEFAULT_TEAM = '+255750910158'
 DEFAULT_BOT_DEMO = '+255768146230'
+# Link ya kuandika review ya JamiiTek kwenye Google (Business Profile → Get reviews)
+DEFAULT_GOOGLE_REVIEW = 'https://g.page/r/CeqYekKD1U-1EAI/review'
 
 BRAND = 'JamiiTek'
 LEGAL_NAME = 'Jamii Digital Solutions'
@@ -68,6 +70,8 @@ def contact():
         'legal_name': os.getenv('JAMIITEK_LEGAL_NAME', LEGAL_NAME),
         'reg_no': os.getenv('JAMIITEK_REG_NO', BRELA_REG_NO),
         'tin': os.getenv('JAMIITEK_TIN', '').strip(),
+        # Review ya Google (fomu ya maoni /feedback/)
+        'google_review': os.getenv('GOOGLE_REVIEW_URL', '').strip() or DEFAULT_GOOGLE_REVIEW,
         **_legal_lines(),
     }
 

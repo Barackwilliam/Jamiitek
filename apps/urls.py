@@ -4,6 +4,7 @@ from django.urls import path
 from . import views
 from . import blog_views
 from . import portfolio_views
+from . import feedback_views
 from . import email_webhook
 from . import email_log_views
 from builder import domain_views as site_domain_views
@@ -155,6 +156,8 @@ urlpatterns = [
     path('portfolio/', portfolio_views.portfolio_list, name='portfolio'),
     path('contact/', views.contact, name='contact'),
     path('newsletter/subscribe/', views.newsletter_subscribe, name='newsletter_subscribe'),
+    path('feedback/', feedback_views.feedback, name='client_feedback'),
+    path('feedback/thanks/', feedback_views.feedback_thanks, name='client_feedback_thanks'),
     path('domain-check/', domain_views.domain_check, name='domain_check'),
 
     # ── TEMPLATES MARKETPLACE ─────────────────────────────

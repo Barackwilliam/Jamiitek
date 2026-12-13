@@ -121,6 +121,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Ukurasa wa Knowledge unaonyesha kilichosomwa: kila ukurasa wa tovuti unaanza na mstari `Ukurasa: <link>` ndani ya `BotDocument.content` (hakuna mabadiliko ya DB), dashibodi inaorodhesha kurasa na herufi zake, inaonya chini ya herufi 400, inaonyesha maandishi yote na kitufe cha kusoma link upya. Kisanduku "Test what … knows" (`?jaribu=`) kinatumia `brain.explain` kuonyesha vipande vitakavyotumika, bila kuita AI. Kusoma tovuti kunaruka kurasa za login/jisajili/cart na kunachukua `meta description` (tovuti za JavaScript).
 - Link na faili zinachambuliwa kabla ya kuhifadhiwa (`digest.py`): kwanza bila AI (menyu, vitufe, cookies na mistari inayojirudia kwenye kurasa zinaondolewa), kisha Gemini Flash (mara moja kwa kila link/faili) inachukua taarifa zinazomsaidia mteja tu na kuzipanga chini ya vichwa (huduma, bei, mawasiliano, saa...). Mstari wowote wenye namba isiyo kwenye chanzo unatupwa. AI ikisema hakuna taarifa → link inakataliwa; AI ikikosekana (429, hakuna key) → maandishi yaliyosafishwa yanahifadhiwa kama yalivyo. Maandishi aliyobandika mmiliki hayapangwi. `content` inaanza na `Imepangwa kutoka herufi: N` na `Ukurasa: <link> · N` (hakuna mabadiliko ya DB); bot inasoma `documents.body_of()` tu.
 - Kupanga maarifa kunatumia `llm.gemini_chat` (njia ile ile ya majibu ya bot, inabadilisha model iliyoondolewa na Google) na mmiliki anaambiwa sababu kama AI ilishindwa (inapumzika baada ya 429, key imekataliwa, muda umeisha). Kurasa za lugha nyingine (`?lang=`, `?hl=`...) haziisomwi kwa sababu zinarudia ukurasa ule ule.
+- Fomu ya maoni ya wateja `/feedback/` (`?lang=sw`, `apps/feedback_views.py`, model `ClientFeedback`): mmiliki anaituma kwa wateja aliowatengenezea website. Inahifadhi maoni + ruhusa ya kuonyesha maneno yao jamiitek.com (mmiliki aliamua Des 13 kutouliza kuhusu link ya "Website by JamiiTek"), kisha KILA mteja anaonyeshwa link ya review ya Google (`contact()['google_review']`, env `GOOGLE_REVIEW_URL` si lazima), kwa sababu Google inakataza kuchuja kwa nyota (review gating) na zawadi kwa review. Admin → Client feedback → action inatengeneza Testimonial iliyofichwa kwa walioruhusu tu. Ukurasa ni noindex.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 - Dashibodi ya JamiiBot ni ya haraka: `static/js/jt-fast.js` (bila maktaba) inabadilisha `.jt-main`, topbar, sidebar na CSS/JS ya ukurasa (kati ya alama `jtCssA/B`, `jtJsA/B` kwenye `portal/base.html`) badala ya kupakia ukurasa mzima, inapakua mapema link kipanya kikikaa juu yake, na fomu zinatumwa kwa fetch. Link zenye `data-jt-modal` (mazungumzo) zinafunguka kwenye popup. Script za ukurasa zinaendeshwa ndani ya `{ }` ili `const` isirudiwe. Login/logout/setup/connect/export hupakiwa kawaida; link au fomu yenye `data-jt-full` pia. Sidebar inasoma bot mara moja (`chatbot/context_processors.portal`); hesabu za kurasa ni aggregate moja. Gunicorn ni `gthread` threads 4 (`GUNICORN_WORKER_CLASS`, `GUNICORN_THREADS`) ili ombi refu la Gemini/link lisizuie wengine.
 
@@ -145,6 +146,7 @@ Imekamilika:
 - JamiiBot yenye akili zaidi (branch `claude/jamiibot-smarter`): maarifa yanayohusika, bidhaa/oda, muda, ukaguzi wa bei na namba, Gemini ya bure + Groq akiba, kujifunza kwa link/faili (Knowledge → Teach from your website or files)
 - JamiiBot inaona picha za wateja (bidhaa, ujumbe wa malipo) — inahitaji deploy ya bridge
 - Dashibodi ya JamiiBot haipakii ukurasa mzima kila kubonyeza; mazungumzo yanafunguka kwenye popup; maombi ya database kwa ukurasa 6–10 (yalikuwa 12–19)
+- Fomu ya maoni ya wateja `/feedback/` (EN/SW) yenye link ya review ya Google
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
@@ -167,4 +169,4 @@ Inaendelea:
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-11
+Ilisasishwa mwisho: 2026-12-13
