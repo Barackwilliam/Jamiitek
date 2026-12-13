@@ -246,9 +246,7 @@ class ClientFeedback(models.Model):
 
     Kwa nini: Google inaweka juu biashara zenye reviews na tovuti nyingi
     zinazoiunganisha. Fomu hii inakusanya maneno ya mteja (testimonial ya
-    jamiitek.com, kwa ruhusa yake tu), ruhusa ya kubaki na link ndogo ya
-    "Website by JamiiTek" kwenye website yake, na kisha inamwonyesha kila
-    mteja link ya review ya Google, bila kujali nyota alizotoa (Google
+    jamiitek.com, kwa ruhusa yake tu), kisha inamwonyesha kila mteja link ya review ya Google, bila kujali nyota alizotoa (Google
     hairuhusu kuwachuja).
     """
 
@@ -260,7 +258,6 @@ class ClientFeedback(models.Model):
     quote = models.TextField(max_length=600, help_text='Anachosema kuhusu kufanya kazi na JamiiTek')
     improve = models.TextField(max_length=1000, blank=True, help_text='Tuboreshe nini (JamiiTek tu inaona)')
     allow_publish = models.BooleanField(default=False, help_text='Ameruhusu maneno, jina na biashara yake yaonekane jamiitek.com')
-    allow_link = models.BooleanField(default=False, help_text='Ameruhusu link ndogo ya "Website by JamiiTek" ibaki kwenye website yake')
     lang = models.CharField(max_length=2, default='en')
     testimonial = models.ForeignKey(Testimonial, null=True, blank=True, on_delete=models.SET_NULL,
                                     help_text='Testimonial iliyotengenezwa kutoka maoni haya')

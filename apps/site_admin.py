@@ -163,8 +163,8 @@ class TestimonialAdmin(OptimizeImagesMixin, PreviewMixin, admin.ModelAdmin):
 # ──────────────────────────────────────────────────────────────
 @admin.register(ClientFeedback)
 class ClientFeedbackAdmin(admin.ModelAdmin):
-    list_display = ('name', 'business', 'rating', 'allow_publish', 'allow_link', 'website', 'created_at', 'testimonial')
-    list_filter = ('rating', 'allow_publish', 'allow_link', 'lang')
+    list_display = ('name', 'business', 'rating', 'allow_publish', 'website', 'created_at', 'testimonial')
+    list_filter = ('rating', 'allow_publish', 'lang')
     search_fields = ('name', 'business', 'website', 'quote', 'improve')
     readonly_fields = ('created_at', 'testimonial')
     actions = ['make_testimonial']

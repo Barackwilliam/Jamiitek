@@ -2,8 +2,7 @@
 
 Mmiliki anatuma link hii kwa wateja aliowatengenezea website. Mteja:
   1. anaandika maoni na nyota (yanahifadhiwa kwenye ClientFeedback),
-  2. anachagua kama maneno yake yaonekane jamiitek.com na kama link ya
-     "Website by JamiiTek" ibaki kwenye website yake,
+  2. anachagua kama maneno yake yaonekane jamiitek.com,
   3. anaonyeshwa link ya review ya Google.
 
 Sheria ya Google: kila mteja anaonyeshwa link ya review, nyota zozote
@@ -34,7 +33,6 @@ TEXT = {
         'quote': 'In one or two sentences, what would you tell a friend about JamiiTek?',
         'quote_ph': 'For example: They built my website fast and it looks great.',
         'publish': 'You can show my words on jamiitek.com',
-        'link': 'You can keep "Website by JamiiTek" at the bottom of my website',
         'send': 'Send', 'other': 'Kiswahili', 'missing': 'Please add your name, business, stars and a few words.',
         'private': 'We only show your words if you tick the first box.',
         'thanks_title': 'Thank you!', 'thanks_lead': 'We got your feedback. One last favour: share it on Google so other businesses can find us.',
@@ -50,7 +48,6 @@ TEXT = {
         'quote': 'Kwa sentensi moja au mbili, ungemwambia nini rafiki kuhusu JamiiTek?',
         'quote_ph': 'Mfano: Walitengeneza website yangu haraka na inavutia sana.',
         'publish': 'Mnaweza kuweka maneno yangu kwenye jamiitek.com',
-        'link': 'Mnaweza kubakiza "Website by JamiiTek" chini ya website yangu',
         'send': 'Tuma', 'other': 'English', 'missing': 'Tafadhali weka jina, biashara, nyota na maneno machache.',
         'private': 'Maneno yako yanaonekana tu ukiweka tiki ya kwanza.',
         'thanks_title': 'Asante sana!', 'thanks_lead': 'Tumepokea maoni yako. Ombi moja la mwisho: yaweke pia kwenye Google ili biashara nyingine zitupate.',
@@ -104,15 +101,13 @@ def feedback(request):
                 name=form['name'][:120], business=form['business'][:160],
                 website=form['website'][:200], rating=rating,
                 quote=form['quote'][:600], improve=form['improve'][:1000],
-                allow_publish=request.POST.get('allow_publish') == 'on',
-                allow_link=request.POST.get('allow_link') == 'on', lang=lang)
+                allow_publish=request.POST.get('allow_publish') == 'on', lang=lang)
             request.session['feedback_id'] = fb.pk
             try:
                 from .notify import notify
                 notify(f'⭐ Maoni mapya ya mteja: {fb.name} ({fb.business}) — {fb.rating}/5\n'
                        f'"{fb.quote[:300]}"\n'
-                       f'Kuonyesha jamiitek.com: {"ndiyo" if fb.allow_publish else "hapana"} · '
-                       f'Link ya JamiiTek: {"ndiyo" if fb.allow_link else "hapana"}\n'
+                       f'Kuonyesha jamiitek.com: {"ndiyo" if fb.allow_publish else "hapana"}\n'
                        f'Admin → Client feedback')
             except Exception:
                 logger.exception('Feedback: taarifa kwa mmiliki imeshindwa')

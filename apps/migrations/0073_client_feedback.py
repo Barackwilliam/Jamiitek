@@ -61,13 +61,6 @@ class Migration(migrations.Migration):
                         help_text="Ameruhusu maneno, jina na biashara yake yaonekane jamiitek.com",
                     ),
                 ),
-                (
-                    "allow_link",
-                    models.BooleanField(
-                        default=False,
-                        help_text='Ameruhusu link ndogo ya "Website by JamiiTek" ibaki kwenye website yake',
-                    ),
-                ),
                 ("lang", models.CharField(default="en", max_length=2)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 (

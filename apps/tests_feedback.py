@@ -30,7 +30,7 @@ class FeedbackFormTest(TestCase):
         r = _post(self.client, allow_publish='on')
         self.assertRedirects(r, reverse('client_feedback_thanks'))
         fb = ClientFeedback.objects.get()
-        self.assertEqual((fb.rating, fb.allow_publish, fb.allow_link), (5, True, False))
+        self.assertEqual((fb.rating, fb.allow_publish), (5, True))
 
     def test_link_ya_google_inaonyeshwa_hata_kwa_nyota_moja(self):
         # Google hairuhusu "review gating": kila mteja anaona link
