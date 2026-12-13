@@ -22,8 +22,8 @@ class FeedbackFormTest(TestCase):
     def test_ukurasa_unafunguka_kwa_lugha_zote_mbili_na_haupo_google(self):
         en = self.client.get(reverse('client_feedback'))
         sw = self.client.get(reverse('client_feedback') + '?lang=sw')
-        self.assertContains(en, 'Tell us how we did')
-        self.assertContains(sw, 'Tuambie tulivyofanya kazi')
+        self.assertContains(en, 'How did')
+        self.assertContains(sw, 'Tulifanyaje')
         self.assertContains(en, 'noindex')
 
     def test_maoni_yanahifadhiwa_na_ruhusa(self):
@@ -45,7 +45,7 @@ class FeedbackFormTest(TestCase):
 
     def test_sehemu_zinazokosekana_zinaonyesha_kosa(self):
         r = _post(self.client, quote='', rating='')
-        self.assertContains(r, 'Please fill in')
+        self.assertContains(r, 'Please add your name')
         self.assertFalse(ClientFeedback.objects.exists())
 
     def test_bot_hazihifadhiwi(self):

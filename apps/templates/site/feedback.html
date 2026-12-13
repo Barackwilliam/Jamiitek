@@ -10,42 +10,49 @@
 {% block head %}{% include 'site/_feedback_css.html' %}{% endblock %}
 
 {% block content %}
-<section class="fb">
-  <a class="fb__lang" href="?lang={% if lang == 'sw' %}en{% else %}sw{% endif %}">{{ t.other }}</a>
-  <h1>{{ t.title }}</h1>
-  <p class="fb__lead">{{ t.lead }}</p>
-
-  <form method="post" class="fb__card" id="fbForm">
-    {% csrf_token %}
-    <input type="hidden" name="lang" value="{{ lang }}">
-    <input type="hidden" name="nt" id="fbNt" value="0">
-    {% if error %}<div class="msg" role="alert">{{ error }}</div>{% endif %}
-    <label class="hp" aria-hidden="true">Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
-
-    <div class="row2">
-      <label class="fld"><input type="text" name="name" required maxlength="120" autocomplete="name" placeholder="Juma Hassan" value="{{ form.name }}"><span>{{ t.name }}</span></label>
-      <label class="fld"><input type="text" name="business" required maxlength="160" autocomplete="organization" placeholder="Mushi Traders" value="{{ form.business }}"><span>{{ t.business }}</span></label>
+<section class="fbx">
+  <div class="fbx__in">
+    <div class="fbx__top">
+      <span class="fbx__eye"><i></i>{{ t.eyebrow }}</span>
+      <a class="fbx__lang" href="?lang={% if lang == 'sw' %}en{% else %}sw{% endif %}">{{ t.other }}</a>
     </div>
-    <div class="row2">
-      <label class="fld"><input type="text" name="website" maxlength="200" inputmode="url" placeholder="www.mybusiness.co.tz" value="{{ form.website }}"><span>{{ t.website }}</span></label>
-      <label class="fld"><input type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="0712 345 678" value="{{ form.phone }}"><span>{{ t.phone }}</span></label>
-    </div>
+    <h1>{% if lang == 'sw' %}Tulifanyaje <em>kazi?</em>{% else %}How did <em>we do?</em>{% endif %}</h1>
+    <p class="fbx__lead">{{ t.lead }}</p>
 
-    <fieldset style="border:0;padding:0;margin:0">
-      <legend class="fb__q">{{ t.rating }}</legend>
-      <div class="stars">
-        {% for n in stars %}<input type="radio" id="st{{ n }}" name="rating" value="{{ n }}" required{% if form.rating == n|stringformat:'d' %} checked{% endif %}><label for="st{{ n }}" title="{{ n }}/5">★</label>{% endfor %}
+    <form method="post" class="fbx__card" id="fbForm">
+      {% csrf_token %}
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <input type="hidden" name="nt" id="fbNt" value="0">
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+      <label class="hp" aria-hidden="true">Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
+
+      <div class="two">
+        <label class="q"><span class="q__n"><b>1</b>{{ t.name }}</span>
+          <input class="inp" type="text" name="name" required maxlength="120" autocomplete="name" placeholder="Juma Hassan" value="{{ form.name }}"></label>
+        <label class="q"><span class="q__n"><b>2</b>{{ t.business }}</span>
+          <input class="inp" type="text" name="business" required maxlength="160" autocomplete="organization" placeholder="Mushi Traders" value="{{ form.business }}"></label>
       </div>
-    </fieldset>
 
-    <label class="fld"><textarea name="quote" required maxlength="600" placeholder="…">{{ form.quote }}</textarea><span>{{ t.quote }}</span></label>
-    <label class="fld"><textarea name="improve" maxlength="1000" placeholder="…" style="min-height:90px">{{ form.improve }}</textarea><span>{{ t.improve }}</span></label>
+      <fieldset class="q" style="border:0;padding:0;margin:0">
+        <legend class="q__n" style="margin-bottom:10px"><b>3</b>{{ t.rating }}</legend>
+        <div class="stars" id="fbStars">
+          {% for n, word in stars %}<input type="radio" id="st{{ n }}" name="rating" value="{{ n }}" data-word="{{ word }}" required{% if form.rating == n|stringformat:'d' %} checked{% endif %}><label for="st{{ n }}" aria-label="{{ n }}/5 · {{ word }}" data-word="{{ word }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></label>{% endfor %}
+        </div>
+        <div class="stars__word" id="fbWord" aria-live="polite"></div>
+      </fieldset>
 
-    <label class="chk"><input type="checkbox" name="allow_publish"> {{ t.publish }}</label>
-    <label class="chk"><input type="checkbox" name="allow_link"> {{ t.link }}</label>
+      <label class="q"><span class="q__n"><b>4</b>{{ t.quote }}</span>
+        <textarea class="inp" name="quote" required maxlength="600" placeholder="{{ t.quote_ph }}">{{ form.quote }}</textarea></label>
 
-    <button class="btn btn--gold fb__send" type="submit">{{ t.send }}</button>
-  </form>
+      <div style="display:grid;gap:10px">
+        <label class="sw"><span>{{ t.publish }}</span><input type="checkbox" name="allow_publish"><i></i></label>
+        <label class="sw"><span>{{ t.link }}</span><input type="checkbox" name="allow_link"><i></i></label>
+      </div>
+
+      <button class="go" type="submit">{{ t.send }} <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+      <p class="fine">{{ t.private }}</p>
+    </form>
+  </div>
 </section>
 {% endblock %}
 
@@ -55,6 +62,10 @@
   /* Muda wa kujaza: bot zinajaza ndani ya sekunde moja */
   var t0 = Date.now(), f = document.getElementById('fbForm'), nt = document.getElementById('fbNt');
   if (f) f.addEventListener('submit', function(){ nt.value = Date.now() - t0; });
+  /* Neno la nyota ulizochagua ("Bora kabisa") */
+  var box = document.getElementById('fbStars'), word = document.getElementById('fbWord');
+  function show(){ var c = box.querySelector('input:checked'); word.textContent = c ? c.dataset.word : ''; }
+  if (box){ box.addEventListener('change', show); show(); }
 })();
 </script>
 {% endblock %}

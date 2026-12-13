@@ -26,36 +26,36 @@ MIN_FILL_MS = 4000      # binadamu hachukui chini ya sekunde 4 kujaza fomu hii
 
 TEXT = {
     'en': {
-        'title': 'Tell us how we did',
-        'lead': 'We built your website, and your words help other businesses decide. It takes about two minutes.',
-        'name': 'Your name', 'business': 'Business or organisation', 'website': 'Your website (optional)',
-        'phone': 'WhatsApp number (optional)', 'rating': 'How happy are you with JamiiTek?',
-        'quote': 'What would you tell another business owner about working with us?',
-        'improve': 'Anything we could do better? Only JamiiTek sees this. (optional)',
-        'publish': 'JamiiTek may show my words, my name and my business on jamiitek.com.',
-        'link': 'JamiiTek may keep a small "Website by JamiiTek" link at the bottom of my website.',
-        'send': 'Send', 'other': 'Kiswahili', 'missing': 'Please fill in your name, business, stars and a few words.',
-        'thanks_title': 'Asante! We got your feedback.',
-        'thanks_lead': 'One more step helps us a lot: post a review on Google, so people searching for web developers in Tanzania can find us.',
-        'google_btn': 'Write a review on Google', 'copy': 'Copy what you wrote', 'copied': 'Copied',
-        'paste': 'You can paste the same words on Google.',
-        'back': 'Back to jamiitek.com',
+        'eyebrow': 'JamiiTek · Client feedback',
+        'title': 'How did we do?', 'lead': '4 quick questions. About one minute.',
+        'name': 'Your name', 'business': 'Your business name',
+        'rating': 'How happy are you with your website?',
+        'stars': ['Poor', 'Not good', 'Okay', 'Good', 'Excellent'],
+        'quote': 'In one or two sentences, what would you tell a friend about JamiiTek?',
+        'quote_ph': 'For example: They built my website fast and it looks great.',
+        'publish': 'You can show my words on jamiitek.com',
+        'link': 'You can keep "Website by JamiiTek" at the bottom of my website',
+        'send': 'Send', 'other': 'Kiswahili', 'missing': 'Please add your name, business, stars and a few words.',
+        'private': 'We only show your words if you tick the first box.',
+        'thanks_title': 'Thank you!', 'thanks_lead': 'We got your feedback. One last favour: share it on Google so other businesses can find us.',
+        'google_btn': 'Post on Google', 'copy': 'Copy my words', 'copied': 'Copied',
+        'paste': 'Your words, ready to paste on Google', 'back': 'Back to jamiitek.com',
     },
     'sw': {
-        'title': 'Tuambie tulivyofanya kazi',
-        'lead': 'Tulitengeneza website yako, na maneno yako yanasaidia biashara nyingine kuamua. Inachukua kama dakika mbili.',
-        'name': 'Jina lako', 'business': 'Biashara au taasisi', 'website': 'Website yako (si lazima)',
-        'phone': 'Namba ya WhatsApp (si lazima)', 'rating': 'Umeridhika kiasi gani na JamiiTek?',
-        'quote': 'Ungemwambia nini mfanyabiashara mwingine kuhusu kufanya kazi na sisi?',
-        'improve': 'Tuboreshe nini? JamiiTek pekee ndiyo itaona. (si lazima)',
-        'publish': 'JamiiTek inaweza kuonyesha maneno yangu, jina langu na biashara yangu kwenye jamiitek.com.',
-        'link': 'JamiiTek inaweza kubakiza link ndogo ya "Website by JamiiTek" chini ya website yangu.',
-        'send': 'Tuma', 'other': 'English', 'missing': 'Tafadhali jaza jina, biashara, nyota na maneno machache.',
-        'thanks_title': 'Asante! Tumepokea maoni yako.',
-        'thanks_lead': 'Hatua moja zaidi inatusaidia sana: andika review kwenye Google, ili watu wanaotafuta wataalamu wa website Tanzania watupate.',
-        'google_btn': 'Andika review kwenye Google', 'copy': 'Nakili ulichoandika', 'copied': 'Imenakiliwa',
-        'paste': 'Unaweza kubandika maneno hayo hayo kwenye Google.',
-        'back': 'Rudi jamiitek.com',
+        'eyebrow': 'JamiiTek · Maoni ya wateja',
+        'title': 'Tulifanyaje kazi?', 'lead': 'Maswali 4 mafupi. Dakika moja tu.',
+        'name': 'Jina lako', 'business': 'Jina la biashara yako',
+        'rating': 'Umeridhika kiasi gani na website yako?',
+        'stars': ['Mbaya', 'Si nzuri', 'Sawa', 'Nzuri', 'Bora kabisa'],
+        'quote': 'Kwa sentensi moja au mbili, ungemwambia nini rafiki kuhusu JamiiTek?',
+        'quote_ph': 'Mfano: Walitengeneza website yangu haraka na inavutia sana.',
+        'publish': 'Mnaweza kuweka maneno yangu kwenye jamiitek.com',
+        'link': 'Mnaweza kubakiza "Website by JamiiTek" chini ya website yangu',
+        'send': 'Tuma', 'other': 'English', 'missing': 'Tafadhali weka jina, biashara, nyota na maneno machache.',
+        'private': 'Maneno yako yanaonekana tu ukiweka tiki ya kwanza.',
+        'thanks_title': 'Asante sana!', 'thanks_lead': 'Tumepokea maoni yako. Ombi moja la mwisho: yaweke pia kwenye Google ili biashara nyingine zitupate.',
+        'google_btn': 'Weka kwenye Google', 'copy': 'Nakili maneno yangu', 'copied': 'Imenakiliwa',
+        'paste': 'Maneno yako, tayari kubandika kwenye Google', 'back': 'Rudi jamiitek.com',
     },
 }
 
@@ -89,7 +89,7 @@ def feedback(request):
 
     if request.method == 'POST':
         form = {k: (request.POST.get(k) or '').strip() for k in
-                ('name', 'business', 'website', 'phone', 'rating', 'quote', 'improve')}
+                ('name', 'business', 'website', 'rating', 'quote', 'improve')}
         try:
             rating = int(form['rating'])
         except ValueError:
@@ -102,7 +102,7 @@ def feedback(request):
         else:
             fb = ClientFeedback.objects.create(
                 name=form['name'][:120], business=form['business'][:160],
-                website=form['website'][:200], phone=form['phone'][:40], rating=rating,
+                website=form['website'][:200], rating=rating,
                 quote=form['quote'][:600], improve=form['improve'][:1000],
                 allow_publish=request.POST.get('allow_publish') == 'on',
                 allow_link=request.POST.get('allow_link') == 'on', lang=lang)
@@ -120,7 +120,8 @@ def feedback(request):
 
     return render(request, 'site/feedback.html', {
         'lang': lang, 't': t, 'form': form, 'error': error,
-        'stars': range(5, 0, -1),
+        # Nyota 5 → 1 (CSS inazipanga kushoto-kulia), kila moja na neno lake
+        'stars': [(n, t['stars'][n - 1]) for n in range(5, 0, -1)],
     })
 
 
