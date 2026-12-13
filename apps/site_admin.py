@@ -11,7 +11,7 @@ from django import forms
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .site_content import HeroSlide, PortfolioItem, Testimonial
+from .site_content import ClientFeedback, HeroSlide, PortfolioItem, Testimonial
 from .supabase_widget import SupabaseImageWidget
 
 
@@ -157,3 +157,32 @@ class TestimonialAdmin(OptimizeImagesMixin, PreviewMixin, admin.ModelAdmin):
         ('Quote', {'fields': ('quote', 'name', 'role', 'rating')}),
         ('Display', {'fields': ('is_active', 'order')}),
     )
+
+# ──────────────────────────────────────────────────────────────
+# Maoni ya wateja (/feedback/)
+# ──────────────────────────────────────────────────────────────
+@admin.register(ClientFeedback)
+class ClientFeedbackAdmin(admin.ModelAdmin):
+    list_display = ('name', 'business', 'rating', 'allow_publish', 'allow_link', 'website', 'created_at', 'testimonial')
+    list_filter = ('rating', 'allow_publish', 'allow_link', 'lang')
+    search_fields = ('name', 'business', 'website', 'quote', 'improve')
+    readonly_fields = ('created_at', 'testimonial')
+    actions = ['make_testimonial']
+
+    @admin.action(description='Tengeneza testimonial (imefichwa) kutoka maoni yaliyoruhusiwa')
+    def make_testimonial(self, request, queryset):
+        """Testimonial inaanza ikiwa imefichwa; mmiliki anaikagua kisha anaiwasha (is_active)."""
+        made = skipped = 0
+        for fb in queryset:
+            if not fb.allow_publish or fb.testimonial_id:
+                skipped += 1
+                continue
+            fb.testimonial = Testimonial.objects.create(
+                quote=fb.quote[:400], name=fb.name[:120], role=fb.business[:140],
+                rating=fb.rating, is_active=False)
+            fb.save(update_fields=['testimonial'])
+            made += 1
+        msg = f'Testimonial {made} zimetengenezwa (zimefichwa: ziwashe kwenye Testimonials).'
+        if skipped:
+            msg += f' {skipped} zimerukwa (mteja hakuruhusu, au tayari ipo).'
+        self.message_user(request, msg)

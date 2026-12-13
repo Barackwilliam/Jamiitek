@@ -237,3 +237,39 @@ class Testimonial(ImageMixin):
 
     class Meta:
         ordering = ['order', 'id']
+
+# ──────────────────────────────────────────────────────────────
+# Maoni ya wateja (fomu ya /feedback/)
+# ──────────────────────────────────────────────────────────────
+class ClientFeedback(models.Model):
+    """Maoni ya mteja tuliyemtengenezea website.
+
+    Kwa nini: Google inaweka juu biashara zenye reviews na tovuti nyingi
+    zinazoiunganisha. Fomu hii inakusanya maneno ya mteja (testimonial ya
+    jamiitek.com, kwa ruhusa yake tu), ruhusa ya kubaki na link ndogo ya
+    "Website by JamiiTek" kwenye website yake, na kisha inamwonyesha kila
+    mteja link ya review ya Google, bila kujali nyota alizotoa (Google
+    hairuhusu kuwachuja).
+    """
+
+    name = models.CharField(max_length=120)
+    business = models.CharField(max_length=160)
+    website = models.CharField(max_length=200, blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    rating = models.IntegerField(choices=[(n, f'{n} stars') for n in range(1, 6)])
+    quote = models.TextField(max_length=600, help_text='Anachosema kuhusu kufanya kazi na JamiiTek')
+    improve = models.TextField(max_length=1000, blank=True, help_text='Tuboreshe nini (JamiiTek tu inaona)')
+    allow_publish = models.BooleanField(default=False, help_text='Ameruhusu maneno, jina na biashara yake yaonekane jamiitek.com')
+    allow_link = models.BooleanField(default=False, help_text='Ameruhusu link ndogo ya "Website by JamiiTek" ibaki kwenye website yake')
+    lang = models.CharField(max_length=2, default='en')
+    testimonial = models.ForeignKey(Testimonial, null=True, blank=True, on_delete=models.SET_NULL,
+                                    help_text='Testimonial iliyotengenezwa kutoka maoni haya')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.name} — {self.business} ({self.rating}★)'
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Client feedback'
+        verbose_name_plural = 'Client feedback'

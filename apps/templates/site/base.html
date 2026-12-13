@@ -14,7 +14,7 @@
 <meta name="description" content="{% block meta_desc %}{{ page_desc|default:"JamiiTek: Tanzania's leading web developer. Websites, AI WhatsApp bots (JamiiBot), web hosting & domains. Dar es Salaam." }}{% endblock %}">
 {% if page_keywords %}<meta name="keywords" content="{{ page_keywords }}">{% endif %}
 <meta name="author" content="JamiiTek">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{% if canonical %}{{ canonical }}{% else %}https://www.jamiitek.com{{ request.path }}{% endif %}{% endblock %}">
 {% block hreflang %}{% endblock %}
 <meta name="geo.region" content="TZ-02">

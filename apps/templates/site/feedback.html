@@ -1,0 +1,60 @@
+{% extends 'site/base.html' %}
+{% block html_lang %}{{ lang }}{% endblock %}
+{% block title %}{{ t.title }} — JamiiTek{% endblock %}
+{% block og_title %}{{ t.title }} — JamiiTek{% endblock %}
+{% block meta_desc %}{{ t.lead }}{% endblock %}
+{% block og_desc %}{{ t.lead }}{% endblock %}
+{# Ukurasa wa wateja wetu tu, hauhitaji kuwa kwenye Google #}
+{% block meta_robots %}noindex, follow{% endblock %}
+{% block canonical %}https://www.jamiitek.com/feedback/{% endblock %}
+{% block head %}{% include 'site/_feedback_css.html' %}{% endblock %}
+
+{% block content %}
+<section class="fb">
+  <a class="fb__lang" href="?lang={% if lang == 'sw' %}en{% else %}sw{% endif %}">{{ t.other }}</a>
+  <h1>{{ t.title }}</h1>
+  <p class="fb__lead">{{ t.lead }}</p>
+
+  <form method="post" class="fb__card" id="fbForm">
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <input type="hidden" name="nt" id="fbNt" value="0">
+    {% if error %}<div class="msg" role="alert">{{ error }}</div>{% endif %}
+    <label class="hp" aria-hidden="true">Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
+
+    <div class="row2">
+      <label class="fld"><input type="text" name="name" required maxlength="120" autocomplete="name" placeholder="Juma Hassan" value="{{ form.name }}"><span>{{ t.name }}</span></label>
+      <label class="fld"><input type="text" name="business" required maxlength="160" autocomplete="organization" placeholder="Mushi Traders" value="{{ form.business }}"><span>{{ t.business }}</span></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><input type="text" name="website" maxlength="200" inputmode="url" placeholder="www.mybusiness.co.tz" value="{{ form.website }}"><span>{{ t.website }}</span></label>
+      <label class="fld"><input type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="0712 345 678" value="{{ form.phone }}"><span>{{ t.phone }}</span></label>
+    </div>
+
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend class="fb__q">{{ t.rating }}</legend>
+      <div class="stars">
+        {% for n in stars %}<input type="radio" id="st{{ n }}" name="rating" value="{{ n }}" required{% if form.rating == n|stringformat:'d' %} checked{% endif %}><label for="st{{ n }}" title="{{ n }}/5">★</label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="fld"><textarea name="quote" required maxlength="600" placeholder="…">{{ form.quote }}</textarea><span>{{ t.quote }}</span></label>
+    <label class="fld"><textarea name="improve" maxlength="1000" placeholder="…" style="min-height:90px">{{ form.improve }}</textarea><span>{{ t.improve }}</span></label>
+
+    <label class="chk"><input type="checkbox" name="allow_publish"> {{ t.publish }}</label>
+    <label class="chk"><input type="checkbox" name="allow_link"> {{ t.link }}</label>
+
+    <button class="btn btn--gold fb__send" type="submit">{{ t.send }}</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  /* Muda wa kujaza: bot zinajaza ndani ya sekunde moja */
+  var t0 = Date.now(), f = document.getElementById('fbForm'), nt = document.getElementById('fbNt');
+  if (f) f.addEventListener('submit', function(){ nt.value = Date.now() - t0; });
+})();
+</script>
+{% endblock %}

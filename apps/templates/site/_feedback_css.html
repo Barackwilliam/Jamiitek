@@ -1,0 +1,33 @@
+<style>
+/* Fomu ya maoni ya wateja — mtindo ule ule wa ukurasa wa Contact */
+.fb{max-width:680px;margin:0 auto;padding:130px 20px 70px}
+.fb h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin-bottom:12px}
+.fb__lead{color:var(--ink-2);font-size:16.5px;margin-bottom:22px}
+.fb__lang{float:right;font-size:13.5px;font-weight:600;color:var(--ink-2);text-decoration:underline}
+.fb__card{border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--line),var(--sh-2);padding:22px;display:grid;gap:14px}
+.row2{display:grid;gap:14px}
+@media (min-width:600px){.row2{grid-template-columns:1fr 1fr}}
+.fld{position:relative;display:block}
+.fld input,.fld textarea{width:100%;padding:22px 14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--bg);outline:0;font-size:15.5px;transition:border-color .25s,box-shadow .25s,background .25s}
+.fld textarea{min-height:120px;resize:vertical}
+.fld span{position:absolute;left:15px;top:16px;font-size:15px;color:var(--muted);pointer-events:none;transition:all .25s var(--ease);transform-origin:0 0}
+.fld input:focus,.fld textarea:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(245,166,35,.15)}
+.fld input:focus+span,.fld input:not(:placeholder-shown)+span,.fld textarea:focus+span,.fld textarea:not(:placeholder-shown)+span{top:7px;font-size:11.5px;font-weight:600;color:#B4690A}
+.fld input::placeholder,.fld textarea::placeholder{color:transparent}
+.fb__q{font-weight:600;font-size:15px;margin-bottom:6px}
+.stars{display:inline-flex;flex-direction:row-reverse;gap:4px}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars label{font-size:36px;line-height:1;color:#C9D3E3;cursor:pointer;transition:color .15s,transform .15s}
+.stars label:hover,.stars label:hover~label,.stars input:checked~label{color:var(--gold)}
+.stars input:focus-visible+label{outline:2px solid var(--gold);border-radius:6px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink-2);cursor:pointer}
+.chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#E08A00}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.msg{padding:12px 14px;border-radius:12px;font-size:14.5px;background:rgba(255,122,61,.12);color:#9A3412}
+.fb__send{justify-self:start}
+.fb__quote{padding:16px;border-radius:14px;background:var(--bg);font-size:15.5px;color:var(--ink);white-space:pre-wrap}
+.fb__acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn--g{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;background:#fff;color:#1F1F1F;font-weight:700;box-shadow:0 0 0 1px var(--line),0 10px 24px -14px rgba(11,23,48,.5)}
+.btn--g svg{width:22px;height:22px}
+.btn--g:hover{transform:translateY(-2px)}
+</style>
