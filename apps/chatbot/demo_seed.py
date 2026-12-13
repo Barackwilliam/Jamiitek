@@ -84,7 +84,7 @@ SERVICES = [
      'Kila kifurushi kina kikomo cha muda na kasi, voucher moja inafanya kazi kwenye vifaa '
      'unavyoruhusu tu (hakuna kushare password), na unaona router zako mtandaoni na kuzi-restart '
      'ukiwa mbali. Jisajili kwenye wifi.jamiitek.co.tz.',
-     'Majaribio ya bure siku 14', 'jamiilite, jamii lite, wifi, wi-fi, hotspot, mikrotik, router, voucher, intaneti'),
+     'Majaribio ya bure siku 30, kisha TZS 10,000/mwezi', 'jamiilite, jamii lite, wifi, wi-fi, hotspot, mikrotik, router, voucher, intaneti'),
 ]
 
 FAQS = [
