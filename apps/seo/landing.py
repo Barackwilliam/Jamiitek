@@ -251,7 +251,7 @@ PAGES = {
             'name': 'WiFi Hotspot Billing System',
             'title': 'WiFi Hotspot Billing System for MikroTik in Tanzania | JamiiLite 5G',
             'desc': ('JamiiLite 5G: WiFi hotspot billing for MikroTik owners in Tanzania. Customers pay by '
-                     'mobile money, get a voucher instantly and are cut off when time ends. Try free for 14 days.'),
+                     'mobile money, get a voucher instantly and are cut off when time ends. Try free for 30 days.'),
             'h1': 'WiFi hotspot billing system for MikroTik in Tanzania',
             'lead': ('JamiiLite 5G lets you sell WiFi by the hour, day or week. Customers pay by mobile '
                      'money, get connected instantly, and are disconnected automatically when their time runs out.'),
@@ -264,7 +264,7 @@ PAGES = {
                 ('See and restart your routers', 'Check which MikroTik routers are online and restart them '
                  'remotely from your dashboard.'),
             ],
-            'price_rows': [('Free trial', '14 days')],
+            'price_rows': [('Free trial', '30 days'), ('After the trial', 'TZS 10,000 / month')],
             'faqs': [
                 ('What is a WiFi hotspot billing system?',
                  'It is software that sells internet access on your WiFi: customers pay, get a voucher and '
@@ -274,16 +274,16 @@ PAGES = {
                 ('How do customers pay?',
                  'Customers pay by mobile money from their phone and the voucher is issued automatically.'),
                 ('Can I try it first?',
-                 'Yes. You can create an account and use JamiiLite 5G free for 14 days.'),
+                 'Yes. You can create an account and use JamiiLite 5G free for 30 days, then it costs TZS 10,000 a month.'),
             ],
-            'cta': 'Start free for 14 days',
+            'cta': 'Start free for 30 days',
         },
         'sw': {
             'slug': 'mfumo-wa-wifi-hotspot-tanzania',
             'name': 'Mfumo wa WiFi Hotspot',
             'title': 'Mfumo wa Kuuza WiFi (Hotspot Billing) kwa MikroTik Tanzania | JamiiLite 5G',
             'desc': ('JamiiLite 5G: mfumo wa kuuza WiFi kwa wenye router za MikroTik Tanzania. Mteja analipa '
-                     'kwa simu, anapata vocha papo hapo na anakatwa muda ukiisha. Jaribu bure siku 14.'),
+                     'kwa simu, anapata vocha papo hapo na anakatwa muda ukiisha. Jaribu bure siku 30.'),
             'h1': 'Mfumo wa kuuza WiFi (hotspot billing) kwa MikroTik Tanzania',
             'lead': ('JamiiLite 5G inakuwezesha kuuza WiFi kwa saa, siku au wiki. Mteja analipa kwa simu, '
                      'anaunganishwa papo hapo, na anakatwa mwenyewe muda wake ukiisha.'),
@@ -295,7 +295,7 @@ PAGES = {
                 ('Ona na washa upya router', 'Angalia router zipi za MikroTik ziko hewani na uziwashe upya '
                  'ukiwa mbali kupitia dashboard.'),
             ],
-            'price_rows': [('Majaribio bure', 'siku 14')],
+            'price_rows': [('Majaribio bure', 'siku 30'), ('Baada ya majaribio', 'TZS 10,000 / mwezi')],
             'faqs': [
                 ('Mfumo wa hotspot billing ni nini?',
                  'Ni programu inayouza intaneti kwenye WiFi yako: mteja analipa, anapata vocha na anaunganishwa '
@@ -305,9 +305,9 @@ PAGES = {
                 ('Wateja wanalipaje?',
                  'Wateja wanalipa kwa simu na vocha inatoka yenyewe.'),
                 ('Naweza kujaribu kwanza?',
-                 'Ndiyo. Unaweza kufungua akaunti na kutumia JamiiLite 5G bure kwa siku 14.'),
+                 'Ndiyo. Unaweza kufungua akaunti na kutumia JamiiLite 5G bure kwa siku 30, kisha ni TZS 10,000 kwa mwezi.'),
             ],
-            'cta': 'Anza bure siku 14',
+            'cta': 'Anza bure siku 30',
         },
     },
 }

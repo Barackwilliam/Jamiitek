@@ -149,7 +149,8 @@ Imekamilika:
 - Dashibodi ya JamiiBot haipakii ukurasa mzima kila kubonyeza; mazungumzo yanafunguka kwenye popup; maombi ya database kwa ukurasa 6–10 (yalikuwa 12–19)
 - Fomu ya maoni ya wateja `/feedback/` (EN/SW) yenye link ya review ya Google
 - Makala 3 za Kiswahili za blog: bei ya website Tanzania, chatbot ya WhatsApp ni nini, kuanza biashara ya WiFi hotspot (migration 0074)
-- Makala ya zamani ya MikroTik WiFi (EN) sasa inasema JamiiLite 5G iko hewani na jaribio la bure siku 14, si "coming soon" (migration 0075)
+- Makala ya zamani ya MikroTik WiFi (EN) sasa inasema JamiiLite 5G iko hewani na jaribio la bure, si "coming soon" (migration 0075)
+- JamiiLite 5G: majaribio bure siku 30, kisha TZS 10,000/mwezi (kama wifi.jamiitek.co.tz, ambayo inasoma siku kutoka kwenye mipangilio yake). Kurasa za huduma, homepage, makala na demo ya JamiiBot zinasema hivyo (migration 0076). Siku zikibadilishwa JamiiLite, badilisha hapa pia.
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
