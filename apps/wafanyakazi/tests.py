@@ -507,6 +507,7 @@ class FacebookTests(Base):
     def test_post_with_photo_goes_out_as_a_photo_post(self):
         kazi = self.social('Post ya leo\n\n———\nLinkedIn: fupi\n\n🔗 https://www.jamiitek.com/bot/')
         with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.get', return_value=_fb_response({})), \
                 mock.patch('apps.wafanyakazi.facebook.requests.post',
                            return_value=_fb_response({'id': '55', 'post_id': '503414790040106_2'})) as post:
             ok, message = actions.approve(kazi.pk, photo=self.picha())
@@ -519,8 +520,69 @@ class FacebookTests(Base):
         self.assertEqual(post.call_args[1]['files']['source'][1], b'\xff\xd8\xff picha')
         self.assertIn('pamoja na picha', message)
         self.assertIn('503414790040106_2', message)
+        self.assertIn('Instagram haijaunganishwa', message)
         kazi.refresh_from_db()
         self.assertEqual(kazi.status, Kazi.SENT)
+
+    def instagram_get(self, url, params=None, timeout=None):
+        if url.endswith('/503414790040106'):
+            return _fb_response({'instagram_business_account': {'id': '1784'}})
+        if url.endswith('/55'):
+            return _fb_response({'images': [{'width': 320, 'source': 'https://cdn.example/s.jpg'},
+                                             {'width': 1080, 'source': 'https://cdn.example/b.jpg'}]})
+        return _fb_response({'status_code': 'FINISHED'})
+
+    def instagram_post(self, url, data=None, files=None, timeout=None):
+        if url.endswith('/photos'):
+            return _fb_response({'id': '55', 'post_id': '503414790040106_5'})
+        if url.endswith('/1784/media'):
+            return _fb_response({'id': 'c1'})
+        return _fb_response({'id': 'ig9'})
+
+    def test_photo_post_also_goes_to_instagram(self):
+        kazi = self.social('Website kwa TSh 180,000\n\n🔗 https://www.jamiitek.com/bot/')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.get', side_effect=self.instagram_get), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post', side_effect=self.instagram_post) as post:
+            ok, message = actions.approve(kazi.pk, photo=self.picha())
+        self.assertTrue(ok, message)
+        self.assertIn('Na Instagram pia', message)
+        media = [c for c in post.call_args_list if c[0][0].endswith('/1784/media')][0][1]['data']
+        self.assertEqual(media['image_url'], 'https://cdn.example/b.jpg')
+        self.assertIn('Website kwa TSh 180,000', media['caption'])
+        self.assertNotIn('http', media['caption'])
+        self.assertIn('0750 910 158', media['caption'])
+        published = [c for c in post.call_args_list if c[0][0].endswith('/1784/media_publish')]
+        self.assertEqual(published[0][1]['data']['creation_id'], 'c1')
+
+    def test_instagram_failure_keeps_the_facebook_post(self):
+        kazi = self.social('Post ya leo')
+
+        def post(url, data=None, files=None, timeout=None):
+            if url.endswith('/1784/media'):
+                return _fb_response({'error': {'message': 'Permission missing'}}, 400)
+            return self.instagram_post(url, data, files, timeout)
+
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.get', side_effect=self.instagram_get), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post', side_effect=post):
+            ok, message = actions.approve(kazi.pk, photo=self.picha())
+        self.assertTrue(ok, message)
+        self.assertIn('Permission missing', message)
+        self.assertIn('iweke mwenyewe', message)
+        kazi.refresh_from_db()
+        self.assertEqual(kazi.status, Kazi.SENT)
+
+    def test_text_post_says_instagram_needs_a_photo(self):
+        kazi = self.social('Post ya leo')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.get') as get, \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'id': '503414790040106_6'})):
+            ok, message = actions.approve(kazi.pk)
+        self.assertTrue(ok)
+        self.assertIn('Instagram inahitaji picha', message)
+        get.assert_not_called()
 
     def test_non_image_file_is_refused_and_post_stays(self):
         kazi = self.social('Post ya leo')
@@ -541,8 +603,9 @@ class FacebookTests(Base):
             r = self.client.get('/manage/wafanyakazi/?w=grace')
             self.assertContains(r, 'name="picha"')
             self.assertContains(r, 'multipart/form-data')
-            with mock.patch('apps.wafanyakazi.facebook.requests.post',
-                            return_value=_fb_response({'id': '503414790040106_3'})) as post:
+            with mock.patch('apps.wafanyakazi.facebook.requests.get', return_value=_fb_response({})), \
+                    mock.patch('apps.wafanyakazi.facebook.requests.post',
+                               return_value=_fb_response({'id': '503414790040106_3'})) as post:
                 r = self.client.post(f'/manage/wafanyakazi/kazi/{kazi.pk}/tuma/',
                                      {'draft': 'Post ya leo', 'picha': self.picha()})
         self.assertEqual(r.status_code, 302)
