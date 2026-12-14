@@ -4,26 +4,36 @@ Ukurasa wa Facebook wa JamiiTek — moja kwa moja kutoka jamiitek.com (Graph API
 Ili timu iendelee kufanya kazi hata Claude asipokuwepo, kazi za Facebook
 zinafanywa na jamiitek.com yenyewe:
 
-    publish(text, link)    post ya Grace uliyoikubali inachapishwa kwenye ukurasa
+    publish(text, link)    post ya Grace uliyoikubali inachapishwa kwenye ukurasa,
+                           pamoja na picha ukiiweka wakati wa kukubali (si lazima)
     new_comments(since)    comments mpya za watu kwenye post za ukurasa
     reply(comment_id, ..)  jibu ulilolikubali linawekwa chini ya comment
+    instagram_publish(..)  post yenye picha inawekwa pia Instagram ya JamiiTek
+                           (Instagram haikubali post isiyo na picha)
 
 Mipangilio (Render > Environment):
     FACEBOOK_PAGE_ID      mfano 503414790040106
     FACEBOOK_PAGE_TOKEN   Page access token yenye pages_manage_posts,
                           pages_read_engagement na pages_manage_engagement
 
+Kwa Instagram, ufunguo huo huo unahitaji pia instagram_basic na
+instagram_content_publish, na Instagram iwe ya Business iliyounganishwa na ukurasa.
+INSTAGRAM_ACCOUNT_ID si lazima — bila hiyo inatafutwa kutoka kwenye ukurasa.
+
 Bila mipangilio hii hakuna kinachobadilika: Grace anaandaa post, wewe unaichapisha
 mwenyewe na kubonyeza "Nimeifanya", kama ilivyo leo.
 """
 import logging
 import os
+import time
 
 import requests
 
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 20
+PHOTO_TIMEOUT = 60
+MAX_PHOTO_BYTES = 10 * 1024 * 1024   # kikomo cha Facebook kwa picha ni MB 10
 
 
 class FacebookError(Exception):
@@ -48,14 +58,15 @@ def is_configured():
     return bool(_page() and _token())
 
 
-def _call(method, path, **params):
+def _call(method, path, files=None, **params):
     params['access_token'] = _token()
     url = f'{_base()}/{path}'
     try:
         if method == 'GET':
             r = requests.get(url, params=params, timeout=TIMEOUT)
         else:
-            r = requests.post(url, data=params, timeout=TIMEOUT)
+            r = requests.post(url, data=params, files=files,
+                              timeout=PHOTO_TIMEOUT if files else TIMEOUT)
         data = r.json()
     except (requests.RequestException, ValueError) as exc:
         raise FacebookError(f'Facebook haipatikani: {type(exc).__name__}') from exc
@@ -83,17 +94,106 @@ def post_text(draft, link=''):
     return text
 
 
-def publish(draft, link=''):
-    """Chapisha kwenye ukurasa. Rudisha id ya post; kosa lolote ni FacebookError."""
+def check_photo(photo):
+    """Picha iliyopakiwa ifae Facebook; vinginevyo FacebookError yenye sababu."""
+    content_type = (getattr(photo, 'content_type', '') or '').lower()
+    if not content_type.startswith('image/'):
+        raise FacebookError('Faili hilo si picha. Weka picha (JPG au PNG).')
+    if (getattr(photo, 'size', 0) or 0) > MAX_PHOTO_BYTES:
+        raise FacebookError('Picha ni kubwa kuliko MB 10. Ipunguze kisha ujaribu tena.')
+
+
+def publish(draft, link='', photo=None):
+    """
+    Chapisha kwenye ukurasa. Ukiweka `photo` (faili la picha lililopakiwa),
+    post inatoka kama picha yenye maandishi ya Grace chini yake; bila picha
+    inatoka kama maandishi na link. Rudisha id ya post; kosa lolote ni FacebookError.
+    """
     if not is_configured():
         raise FacebookError('Facebook haijaunganishwa (FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN).')
     message = post_text(draft, link)
     if not message:
         raise FacebookError('Post haina maandishi.')
+    if photo is not None:
+        check_photo(photo)
+        if link and link not in message:
+            message = f'{message}\n\n🔗 {link}'
+        return publish_photo(draft, link, photo)[0]
     params = {'message': message}
     if link:
         params['link'] = link
     return _call('POST', f'{_page()}/feed', **params).get('id', '')
+
+
+def publish_photo(draft, link, photo):
+    """Post yenye picha. Rudisha (post_id, photo_id); photo_id inatumika kuiweka Instagram."""
+    if not is_configured():
+        raise FacebookError('Facebook haijaunganishwa (FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN).')
+    message = post_text(draft, link)
+    if not message:
+        raise FacebookError('Post haina maandishi.')
+    check_photo(photo)
+    if link and link not in message:
+        message = f'{message}\n\n🔗 {link}'
+    photo.seek(0)
+    files = {'source': (getattr(photo, 'name', '') or 'picha.jpg', photo.read(), photo.content_type)}
+    data = _call('POST', f'{_page()}/photos', files=files, caption=message, published='true')
+    return data.get('post_id') or data.get('id', ''), data.get('id', '')
+
+
+# ── Instagram (kupitia ukurasa wa Facebook, ufunguo ule ule) ─────────────────────
+
+INSTAGRAM_WHATSAPP = '📲 WhatsApp: 0750 910 158'
+
+
+def instagram_account():
+    """id ya Instagram ya biashara iliyounganishwa na ukurasa, au '' kama hakuna."""
+    if not is_configured():
+        return ''
+    fixed = os.getenv('INSTAGRAM_ACCOUNT_ID', '').strip()
+    if fixed:
+        return fixed
+    data = _call('GET', _page(), fields='instagram_business_account')
+    return (data.get('instagram_business_account') or {}).get('id', '')
+
+
+def photo_url(photo_id):
+    """Link ya umma ya picha iliyokwisha kuwekwa Facebook (Instagram inaichukua kutoka hapo)."""
+    data = _call('GET', photo_id, fields='images')
+    images = sorted(data.get('images') or [], key=lambda i: i.get('width', 0), reverse=True)
+    if not images or not images[0].get('source'):
+        raise FacebookError('Facebook haikurudisha link ya picha.')
+    return images[0]['source']
+
+
+def instagram_caption(draft):
+    """
+    Maandishi ya Instagram: sawa na ya Facebook bila link (Instagram haifungui link
+    ndani ya post), na namba ya WhatsApp mwishoni.
+    """
+    lines = [ln for ln in post_text(draft).splitlines()
+             if not ln.strip().startswith('🔗') and 'http' not in ln]
+    text = '\n'.join(lines).strip()
+    if '0750 910 158' not in text:
+        text = f'{text}\n\n{INSTAGRAM_WHATSAPP}'
+    return text[:2200]
+
+
+def instagram_publish(account_id, draft, image_url, wait=2, tries=6):
+    """Weka post ya picha Instagram. Rudisha id ya post; kosa lolote ni FacebookError."""
+    caption = instagram_caption(draft)
+    creation = _call('POST', f'{account_id}/media', image_url=image_url, caption=caption).get('id')
+    if not creation:
+        raise FacebookError('Instagram haikupokea picha.')
+    # Instagram inaichakata picha kwanza; subiri iwe tayari kabla ya kuichapisha
+    for _ in range(tries):
+        status = _call('GET', creation, fields='status_code').get('status_code', 'FINISHED')
+        if status == 'FINISHED':
+            break
+        if status in ('ERROR', 'EXPIRED'):
+            raise FacebookError('Instagram imeshindwa kuichakata picha.')
+        time.sleep(wait)
+    return _call('POST', f'{account_id}/media_publish', creation_id=creation).get('id', '')
 
 
 def new_comments(since, limit=25):

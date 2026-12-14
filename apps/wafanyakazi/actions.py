@@ -98,8 +98,11 @@ def _faq(kazi):
 
 
 @transaction.atomic
-def approve(kazi_id, draft=None):
-    """Rudisha (ok, ujumbe). Imefungwa ili OK mbili za haraka zisitume mara mbili."""
+def approve(kazi_id, draft=None, photo=None):
+    """
+    Rudisha (ok, ujumbe). Imefungwa ili OK mbili za haraka zisitume mara mbili.
+    `photo` ni picha ya hiari kwa post ya Grace (Facebook); bila picha post inatoka kama maandishi.
+    """
     kazi = Kazi.objects.select_for_update().filter(pk=kazi_id).first()
     if kazi is None:
         return False, 'Kazi hiyo haipo.'
@@ -125,10 +128,15 @@ def approve(kazi_id, draft=None):
         if kazi.channel == 'social' and kazi.draft:
             from . import facebook
             if facebook.is_configured():
-                post_id = facebook.publish(kazi.draft, kazi.link)
-                message = 'Imechapishwa kwenye Facebook ya JamiiTek.'
+                if photo is not None:
+                    post_id, photo_id = facebook.publish_photo(kazi.draft, kazi.link, photo)
+                    message = 'Imechapishwa kwenye Facebook ya JamiiTek pamoja na picha.'
+                else:
+                    post_id, photo_id = facebook.publish(kazi.draft, kazi.link), ''
+                    message = 'Imechapishwa kwenye Facebook ya JamiiTek.'
                 if post_id:
                     message += f' https://www.facebook.com/{post_id}'
+                message += ' ' + _instagram(kazi, photo_id)
                 kazi.close(Kazi.SENT, message)
                 return True, message
         if kazi.channel == 'fbcomment' and kazi.draft:
@@ -153,6 +161,25 @@ def approve(kazi_id, draft=None):
     message = 'Imewekwa kuwa imefanyika.'
     kazi.close(Kazi.DONE, message)
     return True, message
+
+
+def _instagram(kazi, photo_id):
+    """
+    Baada ya Facebook kufanikiwa: post yenye picha inawekwa pia Instagram.
+    Instagram ikishindwa, Facebook haiguswi — unaambiwa uiweke mwenyewe kwa simu.
+    """
+    from . import facebook
+    if not photo_id:
+        return 'Instagram inahitaji picha, kwa hiyo post hii haikwenda Instagram.'
+    try:
+        account = facebook.instagram_account()
+        if not account:
+            return 'Instagram haijaunganishwa na ukurasa wa Facebook, kwa hiyo haikwenda Instagram.'
+        facebook.instagram_publish(account, kazi.draft, facebook.photo_url(photo_id))
+        return 'Na Instagram pia.'
+    except facebook.FacebookError as exc:
+        logger.warning('[wafanyakazi] Instagram kazi #%s: %s', kazi.pk, exc)
+        return f'Instagram haikufanikiwa ({exc}) — iweke mwenyewe kwa simu.'
 
 
 def dismiss(kazi_id, reason='Umeachana nayo.'):

@@ -82,7 +82,8 @@ def task_action(request, pk, action):
         return redirect('wafanyakazi_dashboard')
     kazi = get_object_or_404(Kazi, pk=pk)
     if action == 'tuma':
-        ok, message = actions.approve(kazi.pk, draft=request.POST.get('draft'))
+        ok, message = actions.approve(kazi.pk, draft=request.POST.get('draft'),
+                                      photo=request.FILES.get('picha') if kazi.channel == 'social' else None)
     else:
         ok, message = ACTIONS[action](kazi.pk)
     (messages.success if ok else messages.error)(request, message)
