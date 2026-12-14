@@ -455,12 +455,13 @@ CACHES['local'] = {
 # Vitufe vya footer vilikuwa href="#" — mtu anabonyeza, hakuna kinachotokea.
 # Sasa kitufe kinaonekana TU kama link yake imewekwa hapa au kwenye Render.
 SOCIAL_LINKS = {
-    'facebook':  os.getenv('SOCIAL_FACEBOOK', ''),
+    'facebook':  os.getenv('SOCIAL_FACEBOOK', 'https://www.facebook.com/JamiiTek'),
     'linkedin':  os.getenv('SOCIAL_LINKEDIN', ''),
-    'instagram': os.getenv('SOCIAL_INSTAGRAM', ''),
+    'instagram': os.getenv('SOCIAL_INSTAGRAM', 'https://www.instagram.com/jamiitek_tz/'),
     'github':    os.getenv('SOCIAL_GITHUB', 'https://github.com/Barackwilliam'),
     'twitter':   os.getenv('SOCIAL_TWITTER', ''),
     'youtube':   os.getenv('SOCIAL_YOUTUBE', 'https://www.youtube.com/@jamiitek'),
+    'tiktok':    os.getenv('SOCIAL_TIKTOK', 'https://www.tiktok.com/@jamiitek'),
 }
 
 # ── Cloudflare Turnstile (Bot Protection) ──────────────
