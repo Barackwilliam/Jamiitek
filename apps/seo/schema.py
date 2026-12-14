@@ -13,7 +13,7 @@ from apps.profile_brochure import WEBSITE_FROM
 PHONE = _contact()["phone"]          # apps/contact.py — namba moja kila mahali
 EMAIL = "info@jamiitek.com"
 ADDRESS = "Dar es Salaam, Tanzania"
-FOUNDING_YEAR = "2020"
+FOUNDING_YEAR = "2023-08-12"   # JamiiTek ilianza 12 Agosti 2023 (sawa na Facebook)
 
 
 YOUTUBE_CHANNEL_ID_URL = "https://www.youtube.com/channel/UCc3sqibSgctHd2gshbb_vOg"
