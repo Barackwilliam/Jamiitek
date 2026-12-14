@@ -111,6 +111,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Hero ya homepage ibaki ya asili (`hero-devices.webp` + kiputo cha JamiiBot), kwa sababu mmiliki alikataa redesign (PR #113 ilirudishwa na PR #114).
 - Kwenye simu, company profile inajipanga upya (si kupunguzwa ukubwa) na ina kitufe cha Download kinachoelea, kwa sababu maandishi yalikuwa madogo mno.
 - Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
+- Footer na `sameAs` zina akaunti za JamiiTek tu (Facebook, Instagram, TikTok, YouTube + kitufe cha WhatsApp kutoka `contact "wa"`); GitHub (akaunti binafsi ya mmiliki) iliondolewa Des 15 2026 kwa agizo lake. Usiirudishe.
 - Bot za WhatsApp hazikati tamaa: bridge (`bridge/sessionManager.js`) inajaribu haraka mara 20 kisha kila dakika 5 milele, na `check_bot_sessions` (kila dakika 10) inawasha upya session iliyokatika >10 min (si logged_out/waiting_qr), kwa sababu Des 2026 bot 11/11 zilibaki chini baada ya bridge kusimama.
 - Bridge (`bridge/`) ni service tofauti Render (`jamiitek-bridge`, haimo `render.yaml`): ukibadilisha code yake, deploy service hiyo pia.
 - `jamiitek.onrender.com` na `jamiitek.com` (bila www) zinaelekezwa 301 kwenda `www.jamiitek.com` (`apps/seo/canonical_host.py`), kwa sababu Des 2026 search engines ziliorodhesha nakala ya onrender. Webhooks, API, cron, tasks, pay, bridge, admin/manage/portal na POST zote HAZIELEKEZWI (Meta/Pesapal/Brevo zimewekwa na URL ya onrender). Ukiongeza njia mpya ya mashine, iongeze kwenye `SKIP_PREFIXES`.
@@ -176,4 +177,4 @@ Inaendelea:
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-14
+Ilisasishwa mwisho: 2026-12-15
