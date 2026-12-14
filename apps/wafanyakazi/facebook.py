@@ -1,0 +1,146 @@
+"""
+Ukurasa wa Facebook wa JamiiTek — moja kwa moja kutoka jamiitek.com (Graph API, bure).
+
+Ili timu iendelee kufanya kazi hata Claude asipokuwepo, kazi za Facebook
+zinafanywa na jamiitek.com yenyewe:
+
+    publish(text, link)    post ya Grace uliyoikubali inachapishwa kwenye ukurasa
+    new_comments(since)    comments mpya za watu kwenye post za ukurasa
+    reply(comment_id, ..)  jibu ulilolikubali linawekwa chini ya comment
+
+Mipangilio (Render > Environment):
+    FACEBOOK_PAGE_ID      mfano 503414790040106
+    FACEBOOK_PAGE_TOKEN   Page access token yenye pages_manage_posts,
+                          pages_read_engagement na pages_manage_engagement
+
+Bila mipangilio hii hakuna kinachobadilika: Grace anaandaa post, wewe unaichapisha
+mwenyewe na kubonyeza "Nimeifanya", kama ilivyo leo.
+"""
+import logging
+import os
+
+import requests
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT = 20
+
+
+class FacebookError(Exception):
+    pass
+
+
+def _page():
+    return os.getenv('FACEBOOK_PAGE_ID', '').strip()
+
+
+def _token():
+    return os.getenv('FACEBOOK_PAGE_TOKEN', '').strip()
+
+
+def _base():
+    # Bila namba ya toleo, Graph API inatumia toleo la app yako — haliishi muda wake bila kujua.
+    version = os.getenv('FACEBOOK_GRAPH_VERSION', '').strip().strip('/')
+    return 'https://graph.facebook.com' + (f'/{version}' if version else '')
+
+
+def is_configured():
+    return bool(_page() and _token())
+
+
+def _call(method, path, **params):
+    params['access_token'] = _token()
+    url = f'{_base()}/{path}'
+    try:
+        if method == 'GET':
+            r = requests.get(url, params=params, timeout=TIMEOUT)
+        else:
+            r = requests.post(url, data=params, timeout=TIMEOUT)
+        data = r.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise FacebookError(f'Facebook haipatikani: {type(exc).__name__}') from exc
+    if r.status_code >= 400 or 'error' in data:
+        err = data.get('error') or {}
+        raise FacebookError(f"Facebook imekataa: {err.get('message') or r.status_code}"[:300])
+    return data
+
+
+def post_text(draft, link=''):
+    """
+    Maandishi ya Facebook kutoka kwenye rasimu ya Grace: sehemu ya juu tu
+    (toleo la LinkedIn baada ya '———' halichapishwi Facebook).
+    """
+    text = (draft or '').strip()
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.strip().startswith('———'):
+            tail = '\n'.join(lines[i + 1:])
+            text = '\n'.join(lines[:i]).strip()
+            # Link ya ukurasa iko mwisho wa rasimu nzima — irudishe
+            if link and link in tail and link not in text:
+                text = f'{text}\n\n🔗 {link}'
+            break
+    return text
+
+
+def publish(draft, link=''):
+    """Chapisha kwenye ukurasa. Rudisha id ya post; kosa lolote ni FacebookError."""
+    if not is_configured():
+        raise FacebookError('Facebook haijaunganishwa (FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN).')
+    message = post_text(draft, link)
+    if not message:
+        raise FacebookError('Post haina maandishi.')
+    params = {'message': message}
+    if link:
+        params['link'] = link
+    return _call('POST', f'{_page()}/feed', **params).get('id', '')
+
+
+def new_comments(since, limit=25):
+    """
+    Comments za watu (si za ukurasa wenyewe) zilizoandikwa baada ya `since`
+    kwenye post za karibuni za ukurasa. Rudisha orodha ya dict:
+    {id, message, name, post_id, post_message, created_time}.
+    """
+    if not is_configured():
+        return []
+    page = _page()
+    fields = ('id,message,created_time,'
+              'comments.limit(25).filter(stream).order(reverse_chronological)'
+              '{id,message,created_time,from{id,name}}')
+    data = _call('GET', f'{page}/feed', fields=fields, limit=10)
+    out = []
+    since_ts = since.timestamp()
+    for post in data.get('data', []):
+        for c in (post.get('comments') or {}).get('data', []):
+            who = c.get('from') or {}
+            if who.get('id') == page or not (c.get('message') or '').strip():
+                continue
+            created = _parse_time(c.get('created_time'))
+            if created is None or created.timestamp() < since_ts:
+                continue
+            out.append({
+                'id': c['id'], 'message': c['message'].strip(), 'name': who.get('name', ''),
+                'post_id': post.get('id', ''), 'post_message': (post.get('message') or '')[:300],
+                'created_time': created,
+            })
+    out.sort(key=lambda c: c['created_time'])
+    return out[:limit]
+
+
+def reply(comment_id, message):
+    if not is_configured():
+        raise FacebookError('Facebook haijaunganishwa.')
+    if not (message or '').strip():
+        raise FacebookError('Jibu halina maandishi.')
+    return _call('POST', f'{comment_id}/comments', message=message.strip()).get('id', '')
+
+
+def _parse_time(value):
+    from datetime import datetime
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value, '%Y-%m-%dT%H:%M:%S%z')
+    except ValueError:
+        return None

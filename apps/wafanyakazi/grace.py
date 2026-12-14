@@ -6,9 +6,13 @@ Kila siku (baada ya saa 1 asubuhi) anaandaa post MOJA ya mitandao ya kijamii
 
     makala mpya ya blog  →  template ya marketplace  →  huduma / JamiiBot
 
-Hakuna API ya mitandao iliyounganishwa bado, kwa hiyo Grace anaandaa na wewe
-unachapisha: post inaingia kwenye ripoti ya asubuhi ya William tayari
-kunakiliwa, na kwenye panel kuna kitufe cha "Nimechapisha".
+Post inaingia kwenye ripoti ya asubuhi ya William na "Mezani kwako". Facebook
+ikiwa imeunganishwa (apps/wafanyakazi/facebook.py), ukiikubali inachapishwa
+kwenye ukurasa wa JamiiTek moja kwa moja; bila hivyo unaichapisha mwenyewe na
+kubonyeza "Nimeifanya".
+
+Pia anasoma comments mpya za ukurasa wa Facebook na kuandaa rasimu ya jibu kwa
+kila moja; jibu linawekwa tu baada ya wewe kulikubali.
 
 Mara moja kwa wiki pia anafanya ukaguzi wa SEO kutoka Google Search Console
 (apps/wafanyakazi/seo.py) na kuandaa vichwa vipya vya kurasa zinazopoteza mibofyo.
@@ -82,7 +86,7 @@ def _service(day):
     return f'service:{slug}:{day}', label, facts, site(path)
 
 
-WHATSAPP = 'https://wa.me/255629712678'
+WHATSAPP = 'https://wa.me/255750910158'
 
 # Pembe ya post inazunguka kila siku ili ujumbe usijirudie: kila pembe ni
 # sababu tofauti ya mteja kuchukua hatua leo.
@@ -132,6 +136,10 @@ def _caption(facts, link, day=0):
 def run(now):
     from . import maelezo, seo
     result = _post(now)
+    try:
+        result['comments'] = _comments(now)
+    except Exception as exc:
+        result['comments'] = f'kosa: {type(exc).__name__}'
     result.update(seo.run(now))      # ukaguzi wa SEO wa kila wiki (Search Console)
     try:
         result.update(maelezo.run(now))   # maelezo ya kipekee ya templates (rasimu 2 kwa siku)
@@ -171,3 +179,45 @@ def _post(now):
     found(SLUG, key, f'Post ya leo: {label}', draft=lambda: _caption(facts, link, day),
           ref=ref, priority=2, detail=facts[:600], link=link, channel='social')
     return {'post': label, 'expired': expired}
+
+
+COMMENT_LOOKBACK = timedelta(days=3)
+COMMENTS_PER_RUN = 5
+
+
+def _comment_reply(comment):
+    who = member(SLUG)
+    text = ai.write(
+        ai.persona(who['name'], who['role']),
+        "Mtu ame-comment kwenye post ya ukurasa wa Facebook wa JamiiTek.\n"
+        f"Post: {comment['post_message'] or '(picha au video)'}\n"
+        f"Comment ya {comment['name'] or 'mteja'}: {comment['message']}\n\n"
+        "Andika jibu fupi la heshima kwa lugha aliyoandika (kawaida Kiswahili), sentensi 1-3. "
+        "Usibuni bei, takwimu wala ahadi. Akiuliza bei au huduma, mkaribishe WhatsApp "
+        "0750 910 158. Emoji moja kwa juu kabisa.",
+        max_tokens=160, temperature=0.5)
+    if not text:
+        text = 'Asante sana! Tuandikie WhatsApp 0750 910 158 tukusaidie zaidi.'
+    return text.strip()
+
+
+def _comments(now):
+    from . import facebook
+
+    if not facebook.is_configured():
+        return 'facebook haijaunganishwa'
+    made = 0
+    for comment in facebook.new_comments(now - COMMENT_LOOKBACK):
+        key = f"grace:fbc:{comment['id']}"[:120]
+        if Kazi.objects.filter(key=key).exists():
+            continue
+        if made >= COMMENTS_PER_RUN:
+            break
+        found(SLUG, key, f"Comment ya {comment['name'] or 'mtu'} Facebook",
+              draft=lambda c=comment: _comment_reply(c),
+              ref=f"fbc:{comment['id']}"[:60], priority=2, channel='fbcomment',
+              recipient_name=comment['name'][:160],
+              detail=f"{comment['message']}\n\nKwenye post: {comment['post_message']}"[:600],
+              link=f"https://www.facebook.com/{comment['id']}")
+        made += 1
+    return made
