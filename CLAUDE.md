@@ -123,6 +123,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Kupanga maarifa kunatumia `llm.gemini_chat` (njia ile ile ya majibu ya bot, inabadilisha model iliyoondolewa na Google) na mmiliki anaambiwa sababu kama AI ilishindwa (inapumzika baada ya 429, key imekataliwa, muda umeisha). Kurasa za lugha nyingine (`?lang=`, `?hl=`...) haziisomwi kwa sababu zinarudia ukurasa ule ule.
 - Fomu ya maoni ya wateja `/feedback/` (`?lang=sw`, `apps/feedback_views.py`, model `ClientFeedback`): mmiliki anaituma kwa wateja aliowatengenezea website. Inahifadhi maoni + ruhusa ya kuonyesha maneno yao jamiitek.com (mmiliki aliamua Des 13 kutouliza kuhusu link ya "Website by JamiiTek"), kisha KILA mteja anaonyeshwa link ya review ya Google (`contact()['google_review']`, env `GOOGLE_REVIEW_URL` si lazima), kwa sababu Google inakataza kuchuja kwa nyota (review gating) na zawadi kwa review. Admin → Client feedback → action inatengeneza Testimonial iliyofichwa kwa walioruhusu tu. Ukurasa ni noindex.
 - Makala za blog za Kiswahili zinaongezwa kwa data migration (mfano `0074_makala_za_kiswahili.py`, inaruka slug iliyopo, haifuti ikirudishwa nyuma), kwa sababu makala ziko DB na Render free plan haina Shell. Kila makala ijibu swali halisi la mteja, isirudie makala iliyopo (mmiliki aliagiza Des 13), itumie bei kutoka vyanzo vyake tu na iunganishe na kurasa za `/sw/huduma/`. Rasimu ziko folder ya project `jamiitek-seo/makala-za-kiswahili/`.
+- AI newsroom (`apps/news_blog.py`) inaandika kutoka habari KAMILI (RSS `content` au ukurasa wenyewe, bila menyu na maoni ya wasomaji), habari fupi kuliko `MIN_SOURCE_CHARS` (700) inarukwa, temperature 0.2, urefu 250-700 kulingana na ukweli, link ya chanzo inawekwa na code, na `check_facts` inaorodhesha sentensi zisizo kwenye chanzo kwenye sehemu ya mhariri ("Check before publishing"); uchaguzi unaruka maoni, tuzo, utalii na siasa zisizo na athari ya kibiashara. Kwa sababu Des 14 2026 rasimu zilibuni "Geneva" na mikataba: AI ilipewa kichwa na sentensi 1-2 tu ikatakiwa maneno 450-800.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 - Dashibodi ya JamiiBot ni ya haraka: `static/js/jt-fast.js` (bila maktaba) inabadilisha `.jt-main`, topbar, sidebar na CSS/JS ya ukurasa (kati ya alama `jtCssA/B`, `jtJsA/B` kwenye `portal/base.html`) badala ya kupakia ukurasa mzima, inapakua mapema link kipanya kikikaa juu yake, na fomu zinatumwa kwa fetch. Link zenye `data-jt-modal` (mazungumzo) zinafunguka kwenye popup. Script za ukurasa zinaendeshwa ndani ya `{ }` ili `const` isirudiwe. Login/logout/setup/connect/export hupakiwa kawaida; link au fomu yenye `data-jt-full` pia. Sidebar inasoma bot mara moja (`chatbot/context_processors.portal`); hesabu za kurasa ni aggregate moja. Gunicorn ni `gthread` threads 4 (`GUNICORN_WORKER_CLASS`, `GUNICORN_THREADS`) ili ombi refu la Gemini/link lisizuie wengine.
 
@@ -157,6 +158,7 @@ Inaendelea:
 - Kuthibitisha channel ya YouTube kwa simu (SMS ya Tanzania ilishindwa)
 
 ## 🐛 Bugs zinazojulikana
+- `NewsSitemapNeverEmptyTest.test_quiet_days_keep_the_newest_post` inafeli hata kwenye main (Des 14 2026): inategemea tarehe.
 - Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 - Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Manage → Punguza picha → "Punguza sasa" (superuser; inaendesha `optimize_images --apply` nyuma, kwa sababu Render free plan haina Shell; faili za zamani hazifutwi).
@@ -174,4 +176,4 @@ Inaendelea:
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-13
+Ilisasishwa mwisho: 2026-12-14
