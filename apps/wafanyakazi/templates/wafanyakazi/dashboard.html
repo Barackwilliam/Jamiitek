@@ -208,6 +208,8 @@
         <button class="of-b" title="Mpango wa asubuhi">☀️ Ripoti</button></form>
       <form method="post" action="{% url 'wafanyakazi_run' %}">{% csrf_token %}<input type="hidden" name="ripoti" value="jioni">
         <button class="of-b" title="Ripoti ya jioni">🌙 Ripoti</button></form>
+      <form method="post" action="{% url 'wafanyakazi_run' %}">{% csrf_token %}<input type="hidden" name="ripoti" value="wiki">
+        <button class="of-b" title="Muhtasari wa wiki">📅 Wiki</button></form>
       <a class="of-b" href="{% url 'wafanyakazi_exam' %}">🧪 Mtihani</a>
     </div>
   </header>
@@ -305,7 +307,8 @@
           <div class="ask">{% if k.channel == 'email' %}Nimeandaa email — naomba uipitie kabla sijamtumia mteja.
             {% elif k.channel == 'whatsapp' %}Nimeandaa ujumbe wa WhatsApp — ukikubali, naupeleka.
             {% elif k.channel == 'faq' %}JamiiBot haikujua jibu. Nimeandaa jibu — ukikubali, bot itajifunza.
-            {% elif k.channel == 'social' %}Post ya leo iko tayari — inakili, ichapishe, kisha nijulishe.
+            {% elif k.channel == 'social' %}{% if facebook_ready %}Post ya leo iko tayari — ukiikubali, naichapisha kwenye Facebook ya JamiiTek.{% else %}Post ya leo iko tayari — inakili, ichapishe, kisha nijulishe.{% endif %}
+            {% elif k.channel == 'fbcomment' %}Mtu ame-comment kwenye Facebook. Nimeandaa jibu — ukikubali, nalijibu chini ya comment yake.
             {% elif k.channel == 'seo' and k.ref|slice:":8" == "tpldesc:" %}Nimeandika maelezo ya kipekee ya template hii ili Google isiuone ukurasa wake kama nakala. Ukikubali, yanaingia kwenye ukurasa papo hapo.
             {% elif k.channel == 'seo' %}{% if k.ref|slice:":5" == "page:" %}Ukurasa huu unapoteza mibofyo Google — nimeandaa kichwa na maelezo mapya ya kuweka kwenye code yake.{% else %}Ukurasa huu unapoteza mibofyo Google — nimeandaa kichwa na maelezo mapya. Ukikubali, nayaweka papo hapo.{% endif %}
             {% else %}Nimeona hili — linahitaji jicho lako.{% endif %}</div>
@@ -333,7 +336,8 @@
                 {% if k.channel == 'email' %}<button class="of-b ok sm"><i class="fas fa-paper-plane"></i> Kubali na utume</button>
                 {% elif k.channel == 'whatsapp' %}<button class="of-b ok sm"><i class="fab fa-whatsapp"></i> Kubali na utume</button>
                 {% elif k.channel == 'faq' %}<button class="of-b ok sm"><i class="fas fa-graduation-cap"></i> Kubali — ifundishe bot</button>
-                {% elif k.channel == 'social' %}<button class="of-b ok sm"><i class="fas fa-check"></i> Nimechapisha</button>
+                {% elif k.channel == 'social' %}{% if facebook_ready %}<button class="of-b ok sm"><i class="fab fa-facebook"></i> Kubali — chapisha Facebook</button>{% else %}<button class="of-b ok sm"><i class="fas fa-check"></i> Nimechapisha</button>{% endif %}
+                {% elif k.channel == 'fbcomment' %}<button class="of-b ok sm"><i class="fas fa-reply"></i> Kubali — jibu</button>
                 {% elif k.channel == 'seo' %}<button class="of-b ok sm"><i class="fas fa-magnifying-glass-chart"></i> {% if k.ref|slice:":5" == "page:" %}Nimeweka{% else %}Kubali — weka kwenye tovuti{% endif %}</button>
                 {% endif %}
                 <button type="button" class="of-b ghost sm" onclick="ofCopy({{ k.pk }}, this)"><i class="fas fa-copy"></i> Nakili</button>
@@ -384,7 +388,7 @@
         <div class="of-h" style="margin-bottom:2px"><h2><img src="{% static lead.photo %}" alt="" width="22" height="22" style="border-radius:7px"> Ripoti za William</h2></div>
         {% for r in reports %}
         <details class="of-rep"{% if forloop.first %} open{% endif %}>
-          <summary>{% if r.kind == 'asubuhi' %}☀️{% else %}🌙{% endif %} {{ r.get_kind_display }}
+          <summary>{% if r.kind == 'asubuhi' %}☀️{% elif r.kind == 'wiki' %}📅{% else %}🌙{% endif %} {{ r.get_kind_display }}
             <small>{{ r.date|date:"d/m" }} · {{ r.delivered|default:"—" }}</small></summary>
           <pre>{{ r.text }}</pre>
         </details>

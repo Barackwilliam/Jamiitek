@@ -446,3 +446,133 @@ class OfisiTests(Base):
         self.assertEqual(zamani(now - timedelta(hours=3)), 'saa 3 zilizopita')
         self.assertEqual(zamani(now - timedelta(days=1, hours=2)), 'jana')
         self.assertEqual(zamani(now - timedelta(days=4)), 'siku 4 zilizopita')
+
+
+FB_ENV = {'FACEBOOK_PAGE_ID': '503414790040106', 'FACEBOOK_PAGE_TOKEN': 'tok'}
+
+
+def _fb_response(data, status=200):
+    response = mock.Mock(status_code=status)
+    response.json.return_value = data
+    return response
+
+
+class FacebookTests(Base):
+    """Kazi za Facebook zinafanywa na jamiitek.com yenyewe — zinaendelea hata Claude asipokuwepo."""
+
+    def social(self, draft):
+        return Kazi.objects.create(worker='grace', key='grace:post:x', title='Post ya leo', channel='social',
+                                   draft=draft, link='https://www.jamiitek.com/bot/', status=Kazi.AWAITING)
+
+    def test_post_text_drops_linkedin_version_but_keeps_link(self):
+        from . import facebook
+        draft = ('Wateja wanakutafuta?\nJamiiBot inajibu.\n\n———\nLinkedIn: Toleo la kitaalamu.'
+                 '\n\n🔗 https://www.jamiitek.com/bot/')
+        text = facebook.post_text(draft, 'https://www.jamiitek.com/bot/')
+        self.assertNotIn('LinkedIn', text)
+        self.assertTrue(text.startswith('Wateja wanakutafuta?'))
+        self.assertTrue(text.endswith('🔗 https://www.jamiitek.com/bot/'))
+
+    def test_approved_post_is_published_to_the_page(self):
+        kazi = self.social('Post ya leo\n\n———\nLinkedIn: fupi\n\n🔗 https://www.jamiitek.com/bot/')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'id': '503414790040106_1'})) as post:
+            ok, message = actions.approve(kazi.pk)
+        self.assertTrue(ok, message)
+        self.assertEqual(post.call_args[0][0], 'https://graph.facebook.com/503414790040106/feed')
+        sent = post.call_args[1]['data']
+        self.assertNotIn('LinkedIn', sent['message'])
+        self.assertEqual(sent['link'], 'https://www.jamiitek.com/bot/')
+        kazi.refresh_from_db()
+        self.assertEqual(kazi.status, Kazi.SENT)
+        self.assertIn('Facebook', kazi.result)
+
+    def test_failed_publish_stays_on_the_desk_for_the_owner(self):
+        kazi = self.social('Post ya leo')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'error': {'message': 'Token expired'}}, 400)):
+            ok, message = actions.approve(kazi.pk)
+        self.assertFalse(ok)
+        self.assertIn('Token expired', message)
+        self.assertIn('Ichapishe mwenyewe', message)
+        kazi.refresh_from_db()
+        self.assertTrue(kazi.is_live)
+
+    def test_without_facebook_approval_means_owner_posted(self):
+        kazi = self.social('Post ya leo')
+        with mock.patch('apps.wafanyakazi.facebook.requests.post') as post:
+            ok, _ = actions.approve(kazi.pk)
+        self.assertTrue(ok)
+        post.assert_not_called()
+        kazi.refresh_from_db()
+        self.assertEqual(kazi.status, Kazi.DONE)
+
+    def feed(self):
+        now = timezone.now()
+        fmt = '%Y-%m-%dT%H:%M:%S+0000'
+        return {'data': [{'id': '503414790040106_9', 'message': 'JamiiBot kwa TSh 5,000', 'comments': {'data': [
+            {'id': '9_1', 'message': 'Bei ya website ni ngapi?', 'from': {'id': '77', 'name': 'Asha'},
+             'created_time': (now - timedelta(hours=2)).strftime(fmt)},
+            {'id': '9_2', 'message': 'Karibu!', 'from': {'id': '503414790040106', 'name': 'JamiiTek'},
+             'created_time': (now - timedelta(hours=1)).strftime(fmt)},
+            {'id': '9_3', 'message': 'Zamani sana', 'from': {'id': '78', 'name': 'Juma'},
+             'created_time': (now - timedelta(days=10)).strftime(fmt)},
+        ]}}]}
+
+    def test_grace_drafts_replies_to_new_comments_once(self):
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.get', return_value=_fb_response(self.feed())):
+            grace._comments(timezone.localtime())
+            grace._comments(timezone.localtime())
+        kazi = Kazi.objects.get(channel='fbcomment')
+        self.assertEqual(kazi.ref, 'fbc:9_1')
+        self.assertEqual(kazi.recipient_name, 'Asha')
+        self.assertEqual(kazi.status, Kazi.AWAITING)
+        self.assertIn('0750 910 158', kazi.draft)
+
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'id': '9_1_1'})) as post:
+            ok, message = actions.approve(kazi.pk, draft='Asante Asha! Tuandikie WhatsApp.')
+        self.assertTrue(ok, message)
+        self.assertEqual(post.call_args[0][0], 'https://graph.facebook.com/9_1/comments')
+        self.assertEqual(post.call_args[1]['data']['message'], 'Asante Asha! Tuandikie WhatsApp.')
+
+    def test_no_facebook_no_calls(self):
+        with mock.patch('apps.wafanyakazi.facebook.requests.get') as get:
+            self.assertEqual(grace._comments(timezone.localtime()), 'facebook haijaunganishwa')
+        get.assert_not_called()
+
+    def test_grace_whatsapp_is_the_team_number(self):
+        self.assertEqual(grace.WHATSAPP, 'https://wa.me/255750910158')
+
+
+class WeeklyReportTests(Base):
+    def monday(self, hour=9):
+        day = timezone.localdate()
+        day -= timedelta(days=day.weekday())
+        return _at(hour, day)
+
+    def test_monday_morning_report_carries_the_week(self):
+        kazi = Kazi.objects.create(worker='diana', key='w1', title='t', channel='email')
+        kazi.close(Kazi.SENT, 'ok')
+        Kazi.objects.create(worker='selvester', key='selv:lead:1', title='Lead')
+        text = william.morning_report(self.monday())
+        self.assertIn('Muhtasari wa wiki iliyopita', text)
+        self.assertIn('Ujumbe uliotumwa kwa wateja: 1', text)
+        self.assertIn('Leads mpya: 1', text)
+
+    def test_other_days_have_no_week_section(self):
+        Kazi.objects.create(worker='selvester', key='selv:lead:1', title='Lead')
+        tuesday = self.monday() + timedelta(days=1)
+        self.assertNotIn('Muhtasari wa wiki', william.morning_report(tuesday))
+
+    def test_week_button_sends_its_own_report(self):
+        Kazi.objects.create(worker='selvester', key='selv:lead:1', title='Lead')
+        result = william.run(self.now, force_report='wiki')
+        self.assertIn('wiki', result)
+        self.assertNotIn('asubuhi', result)
+        report = Ripoti.objects.get(kind='wiki')
+        self.assertIn('William — Muhtasari wa wiki', report.text)

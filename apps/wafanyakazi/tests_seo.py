@@ -335,11 +335,11 @@ class GracePostTest(Base):
         self.assertIn('TATIZO', first)
         self.assertIn('MATOKEO', second)
         self.assertIn('Je, wateja wanakupata Google?', first)   # isirudie mwanzo wa karibuni
-        self.assertIn('wa.me/255629712678', first)
+        self.assertIn('wa.me/255750910158', first)
         self.assertIn('LinkedIn', first)
         with mock.patch('apps.wafanyakazi.ai.write', return_value=''):
             fallback = grace._caption('Huduma za JamiiTek.', 'https://www.jamiitek.com/service/')
-        self.assertIn('wa.me/255629712678', fallback)
+        self.assertIn('wa.me/255750910158', fallback)
 
 
 class TemplateDescriptionTest(Base):

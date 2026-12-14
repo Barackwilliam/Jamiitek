@@ -4,7 +4,7 @@ Kutekeleza uamuzi wako juu ya kazi.
 Hapa ndipo PEKEE ambapo ujumbe wa mfanyakazi unamfikia mteja — na hufika tu
 baada ya wewe kukubali (kwenye panel au kwa "OK code" kupitia wILife).
 
-    approve(kazi)   tuma rasimu (email / WhatsApp / FAQ), tumia kichwa cha SEO, au weka "imefanyika"
+    approve(kazi)   tuma rasimu (email / WhatsApp / FAQ / Facebook), tumia kichwa cha SEO, au weka "imefanyika"
     dismiss(kazi)   achana nayo
     complete(kazi)  umeifanya mwenyewe
 """
@@ -122,6 +122,21 @@ def approve(kazi_id, draft=None):
             message = _faq(kazi)
             kazi.close(Kazi.DONE, message)
             return True, message
+        if kazi.channel == 'social' and kazi.draft:
+            from . import facebook
+            if facebook.is_configured():
+                post_id = facebook.publish(kazi.draft, kazi.link)
+                message = 'Imechapishwa kwenye Facebook ya JamiiTek.'
+                if post_id:
+                    message += f' https://www.facebook.com/{post_id}'
+                kazi.close(Kazi.SENT, message)
+                return True, message
+        if kazi.channel == 'fbcomment' and kazi.draft:
+            from . import facebook
+            facebook.reply(kazi.ref.split(':', 1)[1], kazi.draft)
+            message = f'Jibu limewekwa chini ya comment ya {kazi.recipient_name or "mtu"} Facebook.'
+            kazi.close(Kazi.SENT, message)
+            return True, message
         if kazi.channel == 'seo' and kazi.draft:
             from .seo import apply
             message = apply(kazi) or ('Ukurasa huu una kichwa kwenye code — weka kichwa na '
@@ -130,7 +145,8 @@ def approve(kazi_id, draft=None):
             return True, message
     except Exception as exc:
         logger.exception('[wafanyakazi] kutekeleza kazi #%s', kazi.pk)
-        kazi.result = f'Imeshindikana: {exc}'[:400]
+        hint = ' Ichapishe mwenyewe, kisha bonyeza "Nimeifanya".' if kazi.channel in ('social', 'fbcomment') else ''
+        kazi.result = f'Imeshindikana: {exc}.{hint}'[:400]
         kazi.save(update_fields=['result', 'updated_at'])
         return False, kazi.result
 

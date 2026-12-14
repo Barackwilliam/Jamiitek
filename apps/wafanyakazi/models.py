@@ -25,6 +25,7 @@ class Kazi(models.Model):
         ('email', 'Email'),
         ('whatsapp', 'WhatsApp'),
         ('social', 'Mitandao ya kijamii'),
+        ('fbcomment', 'Comment ya Facebook'),
         ('faq', 'FAQ ya JamiiBot'),
         ('seo', 'SEO ya Google'),
     ]
@@ -82,9 +83,10 @@ class Kazi(models.Model):
 
 
 class Ripoti(models.Model):
-    """Ripoti ya William — moja kwa kila aina kwa siku."""
+    """Ripoti ya William — moja kwa kila aina kwa siku (ya wiki: kila Jumatatu)."""
 
-    KINDS = [('asubuhi', 'Mpango wa asubuhi'), ('jioni', 'Ripoti ya jioni')]
+    KINDS = [('asubuhi', 'Mpango wa asubuhi'), ('jioni', 'Ripoti ya jioni'),
+             ('wiki', 'Muhtasari wa wiki')]
 
     kind = models.CharField(max_length=10, choices=KINDS)
     date = models.DateField()

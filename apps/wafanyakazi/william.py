@@ -8,6 +8,9 @@ Anafanya kazi wa mwisho kila mzunguko:
   • Asubuhi (WORKERS_MORNING_HOUR, saa 1): mpango wa siku — zinazosubiri
     idhini, hali ya kila mfanyakazi, post ya Grace tayari kunakiliwa
   • Jioni (WORKERS_EVENING_HOUR, saa 12): kilichofanyika leo na kilichobaki
+  • Kila Jumatatu: ripoti ya asubuhi inabeba muhtasari wa wiki — kilichofanya
+    kazi, kilichoingia, kinachofuata. Unaandikwa hapa jamiitek.com, kwa hiyo
+    unafika hata Claude asipokuwepo.
 
 Ripoti zinakufikia kupitia wILife (au apps.notify kama wILife haijawekwa).
 """
@@ -140,6 +143,12 @@ def morning_report(now):
     if focus:
         lines[2:2] = [f"🎯 *Kipaumbele:* {focus}", ""]
 
+    if now.weekday() == 0:
+        # Jumatatu: ripoti ya asubuhi inabeba muhtasari wa wiki iliyopita (ujumbe mmoja)
+        week = weekly_report(now, header=False)
+        if week:
+            lines += ["📅 *Muhtasari wa wiki iliyopita*", week, ""]
+
     lines.append(f"Panel ya timu: {site('/manage/wafanyakazi/')}")
     return "\n".join(lines).strip()
 
@@ -171,6 +180,63 @@ def evening_report(now):
     return "\n".join(lines).strip()
 
 
+def weekly_report(now, header=True):
+    """
+    Muhtasari wa siku 7 zilizopita: kilichofanya kazi, kilichoingia, kinachofuata.
+    Kila Jumatatu unaingia ndani ya ripoti ya asubuhi; kitufe cha "Wiki" kwenye
+    panel kinautuma peke yake (header=True).
+    """
+    start = now - timedelta(days=7)
+    closed = Kazi.objects.filter(closed_at__gte=start, status__in=[Kazi.SENT, Kazi.DONE])
+    new = Kazi.objects.filter(created_at__gte=start)
+    if not closed.exists() and not new.exists():
+        return ''
+
+    lines = ["👔 *William — Muhtasari wa wiki*",
+             f"_{start:%d/%m} hadi {now:%d/%m/%Y}_", ""] if header else []
+
+    lines.append("✅ *Kilichofanya kazi*")
+    per = {r['worker']: r['n'] for r in closed.values('worker').annotate(n=Count('pk'))}
+    for slug in ORDER:
+        if per.get(slug):
+            lines.append(f"  • {member(slug)['name']}: kazi {per[slug]} zimekamilika")
+    sent = closed.filter(status=Kazi.SENT)
+    lines.append(f"  • Ujumbe uliotumwa kwa wateja: {sent.filter(channel__in=['email', 'whatsapp']).count()}")
+    lines.append(f"  • Post zilizochapishwa: {closed.filter(channel='social').count()} · "
+                 f"majibu ya comments: {sent.filter(channel='fbcomment').count()}")
+    try:
+        n = diana.numbers(now)
+        lines.append(f"  • Mapato ya wiki: Pesapal {money(n['online_week'])} · "
+                     f"invoice zilizolipwa {money(n['invoices_paid_week'])}")
+    except Exception:
+        pass
+    lines.append("")
+
+    lines.append("📥 *Kilichoingia wiki hii*")
+    lines.append(f"  • Leads mpya: {new.filter(key__startswith='selv:lead:').count()} · "
+                 f"ujumbe wa fomu: {new.filter(key__startswith='selv:contact:').count()} · "
+                 f"wateja wa JamiiBot: {new.filter(key__startswith='selv:chat:').count()}")
+    lines.append(f"  • Wateja waliosubiri binadamu: {new.filter(key__startswith='ibra:handoff:').count()}")
+    lines.append("")
+
+    waiting = Kazi.objects.filter(status=Kazi.AWAITING).count()
+    stale = _stale_lines(now)
+    lines.append("➡️ *Kinachofuata*")
+    lines.append(f"  • Zinasubiri idhini yako: {waiting}")
+    lines += stale
+    focus = ai.write(
+        ai.persona('William', 'kiongozi mkuu wa timu ya AI'),
+        "Huu ni muhtasari wa wiki wa timu:\n" + "\n".join(lines[3:] if header else lines) +
+        "\n\nAndika mambo 2 au 3 mafupi ya kufanya wiki hii (mstari mmoja kila moja, "
+        "yanayoanza na kitenzi). Usibuni takwimu.",
+        max_tokens=160, temperature=0.3)
+    if focus:
+        lines += [f"  {line.strip()}" for line in focus.splitlines() if line.strip()][:3]
+    if header:
+        lines += ["", f"Panel ya timu: {site('/manage/wafanyakazi/')}"]
+    return "\n".join(lines).strip()
+
+
 def _send(kind, now, build, force=False):
     from .wilife import deliver_report
 
@@ -196,4 +262,6 @@ def run(now, force_report=None):
         result['asubuhi'] = _send('asubuhi', now, morning_report, force=force_report == 'asubuhi')
     if force_report == 'jioni' or (force_report is None and now.hour >= evening):
         result['jioni'] = _send('jioni', now, evening_report, force=force_report == 'jioni')
+    if force_report == 'wiki':
+        result['wiki'] = _send('wiki', now, weekly_report, force=True)
     return result

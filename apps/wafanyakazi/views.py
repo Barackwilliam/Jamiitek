@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.management_views import staff_required
 
-from . import actions, mtihani, ofisi, runner, wilife
+from . import actions, facebook, mtihani, ofisi, runner, wilife
 from .models import Alama, Kazi, Mtihani, Ripoti
 from .team import TEAM, member
 from .william import snapshot
@@ -70,6 +70,7 @@ def dashboard(request):
         'reports': Ripoti.objects.all()[:6],
         'last_run': _when(Alama.get('run:last')),
         'wilife_ready': wilife.is_configured(),
+        'facebook_ready': facebook.is_configured(),
         'awaiting_total': Kazi.objects.filter(status=Kazi.AWAITING).count(),
     })
 
@@ -93,7 +94,7 @@ def task_action(request, pk, action):
 @require_POST
 def run_now(request):
     report = request.POST.get('ripoti') or None
-    if report not in (None, 'asubuhi', 'jioni'):
+    if report not in (None, 'asubuhi', 'jioni', 'wiki'):
         report = None
     runner.run_in_background(force_report=report)
     messages.success(request, 'Timu imeanza kazi — onyesha ukurasa upya baada ya dakika moja.'
