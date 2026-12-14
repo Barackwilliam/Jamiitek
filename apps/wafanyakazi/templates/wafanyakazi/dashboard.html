@@ -145,6 +145,9 @@
   .of-bubble textarea{width:100%;min-height:160px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:rgba(2,6,23,.55);
     color:var(--ink);padding:11px 13px;font:inherit;font-size:13.5px;line-height:1.6;resize:vertical;outline:none}
   .of-bubble textarea:focus{border-color:rgba(96,165,250,.6)}
+  .of-bubble .pic{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted,#94a3b8)}
+  .of-bubble .pic input{font-size:12.5px;color:inherit;max-width:100%}
+  .of-bubble .pic-note{font-size:12px;color:var(--muted,#94a3b8);margin-top:4px}
   .of-bubble .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .of-bubble .act form{margin:0}
   .of-bubble .res{font-size:12px;color:var(--soft);margin-top:8px}
@@ -324,7 +327,7 @@
 
           {% if k.is_live %}
             {% if k.draft %}
-            <form method="post" action="{% url 'wafanyakazi_action' k.pk 'tuma' %}">{% csrf_token %}
+            <form method="post" action="{% url 'wafanyakazi_action' k.pk 'tuma' %}"{% if k.channel == 'social' and facebook_ready %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               {% if k.recipient_email or k.recipient_phone %}
               <div class="to">Kwenda kwa <b>{{ k.recipient_name|default:"—" }}</b>
@@ -332,6 +335,10 @@
                 {% if k.subject %} · <i>{{ k.subject }}</i>{% endif %}</div>
               {% endif %}
               <textarea name="draft" id="d{{ k.pk }}">{{ k.draft }}</textarea>
+              {% if k.channel == 'social' and facebook_ready %}
+              <label class="pic"><i class="fas fa-image"></i> Picha (si lazima): <input type="file" name="picha" accept="image/*"></label>
+              <div class="pic-note">Ukiweka picha, post inatoka na picha. Usipoweka, inatoka kama maandishi tu.</div>
+              {% endif %}
               <div class="act">
                 {% if k.channel == 'email' %}<button class="of-b ok sm"><i class="fas fa-paper-plane"></i> Kubali na utume</button>
                 {% elif k.channel == 'whatsapp' %}<button class="of-b ok sm"><i class="fab fa-whatsapp"></i> Kubali na utume</button>

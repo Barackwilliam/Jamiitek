@@ -500,6 +500,67 @@ class FacebookTests(Base):
         kazi.refresh_from_db()
         self.assertTrue(kazi.is_live)
 
+    def picha(self, name='picha.jpg', content_type='image/jpeg', body=b'\xff\xd8\xff picha'):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile(name, body, content_type=content_type)
+
+    def test_post_with_photo_goes_out_as_a_photo_post(self):
+        kazi = self.social('Post ya leo\n\n———\nLinkedIn: fupi\n\n🔗 https://www.jamiitek.com/bot/')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'id': '55', 'post_id': '503414790040106_2'})) as post:
+            ok, message = actions.approve(kazi.pk, photo=self.picha())
+        self.assertTrue(ok, message)
+        self.assertEqual(post.call_args[0][0], 'https://graph.facebook.com/503414790040106/photos')
+        sent = post.call_args[1]['data']
+        self.assertIn('Post ya leo', sent['caption'])
+        self.assertNotIn('LinkedIn', sent['caption'])
+        self.assertIn('https://www.jamiitek.com/bot/', sent['caption'])
+        self.assertEqual(post.call_args[1]['files']['source'][1], b'\xff\xd8\xff picha')
+        self.assertIn('pamoja na picha', message)
+        self.assertIn('503414790040106_2', message)
+        kazi.refresh_from_db()
+        self.assertEqual(kazi.status, Kazi.SENT)
+
+    def test_non_image_file_is_refused_and_post_stays(self):
+        kazi = self.social('Post ya leo')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post') as post:
+            ok, message = actions.approve(kazi.pk, photo=self.picha('a.pdf', 'application/pdf'))
+        self.assertFalse(ok)
+        self.assertIn('si picha', message)
+        post.assert_not_called()
+        kazi.refresh_from_db()
+        self.assertTrue(kazi.is_live)
+
+    def test_desk_form_takes_an_optional_photo(self):
+        staff = User.objects.create_user('boss', 'b@example.com', 'p', is_staff=True)
+        self.client.force_login(staff)
+        kazi = self.social('Post ya leo')
+        with mock.patch.dict('os.environ', FB_ENV):
+            r = self.client.get('/manage/wafanyakazi/?w=grace')
+            self.assertContains(r, 'name="picha"')
+            self.assertContains(r, 'multipart/form-data')
+            with mock.patch('apps.wafanyakazi.facebook.requests.post',
+                            return_value=_fb_response({'id': '503414790040106_3'})) as post:
+                r = self.client.post(f'/manage/wafanyakazi/kazi/{kazi.pk}/tuma/',
+                                     {'draft': 'Post ya leo', 'picha': self.picha()})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(post.call_args[0][0].endswith('/photos'))
+        kazi.refresh_from_db()
+        self.assertEqual(kazi.status, Kazi.SENT)
+
+    def test_desk_form_without_photo_posts_text(self):
+        staff = User.objects.create_user('boss', 'b@example.com', 'p', is_staff=True)
+        self.client.force_login(staff)
+        kazi = self.social('Post ya leo')
+        with mock.patch.dict('os.environ', FB_ENV), \
+                mock.patch('apps.wafanyakazi.facebook.requests.post',
+                           return_value=_fb_response({'id': '503414790040106_4'})) as post:
+            self.client.post(f'/manage/wafanyakazi/kazi/{kazi.pk}/tuma/', {'draft': 'Post ya leo'})
+        self.assertTrue(post.call_args[0][0].endswith('/feed'))
+        self.assertIsNone(post.call_args[1].get('files'))
+
     def test_without_facebook_approval_means_owner_posted(self):
         kazi = self.social('Post ya leo')
         with mock.patch('apps.wafanyakazi.facebook.requests.post') as post:

@@ -4,7 +4,8 @@ Ukurasa wa Facebook wa JamiiTek — moja kwa moja kutoka jamiitek.com (Graph API
 Ili timu iendelee kufanya kazi hata Claude asipokuwepo, kazi za Facebook
 zinafanywa na jamiitek.com yenyewe:
 
-    publish(text, link)    post ya Grace uliyoikubali inachapishwa kwenye ukurasa
+    publish(text, link)    post ya Grace uliyoikubali inachapishwa kwenye ukurasa,
+                           pamoja na picha ukiiweka wakati wa kukubali (si lazima)
     new_comments(since)    comments mpya za watu kwenye post za ukurasa
     reply(comment_id, ..)  jibu ulilolikubali linawekwa chini ya comment
 
@@ -24,6 +25,8 @@ import requests
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 20
+PHOTO_TIMEOUT = 60
+MAX_PHOTO_BYTES = 10 * 1024 * 1024   # kikomo cha Facebook kwa picha ni MB 10
 
 
 class FacebookError(Exception):
@@ -48,14 +51,15 @@ def is_configured():
     return bool(_page() and _token())
 
 
-def _call(method, path, **params):
+def _call(method, path, files=None, **params):
     params['access_token'] = _token()
     url = f'{_base()}/{path}'
     try:
         if method == 'GET':
             r = requests.get(url, params=params, timeout=TIMEOUT)
         else:
-            r = requests.post(url, data=params, timeout=TIMEOUT)
+            r = requests.post(url, data=params, files=files,
+                              timeout=PHOTO_TIMEOUT if files else TIMEOUT)
         data = r.json()
     except (requests.RequestException, ValueError) as exc:
         raise FacebookError(f'Facebook haipatikani: {type(exc).__name__}') from exc
@@ -83,13 +87,34 @@ def post_text(draft, link=''):
     return text
 
 
-def publish(draft, link=''):
-    """Chapisha kwenye ukurasa. Rudisha id ya post; kosa lolote ni FacebookError."""
+def check_photo(photo):
+    """Picha iliyopakiwa ifae Facebook; vinginevyo FacebookError yenye sababu."""
+    content_type = (getattr(photo, 'content_type', '') or '').lower()
+    if not content_type.startswith('image/'):
+        raise FacebookError('Faili hilo si picha. Weka picha (JPG au PNG).')
+    if (getattr(photo, 'size', 0) or 0) > MAX_PHOTO_BYTES:
+        raise FacebookError('Picha ni kubwa kuliko MB 10. Ipunguze kisha ujaribu tena.')
+
+
+def publish(draft, link='', photo=None):
+    """
+    Chapisha kwenye ukurasa. Ukiweka `photo` (faili la picha lililopakiwa),
+    post inatoka kama picha yenye maandishi ya Grace chini yake; bila picha
+    inatoka kama maandishi na link. Rudisha id ya post; kosa lolote ni FacebookError.
+    """
     if not is_configured():
         raise FacebookError('Facebook haijaunganishwa (FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN).')
     message = post_text(draft, link)
     if not message:
         raise FacebookError('Post haina maandishi.')
+    if photo is not None:
+        check_photo(photo)
+        if link and link not in message:
+            message = f'{message}\n\n🔗 {link}'
+        photo.seek(0)
+        files = {'source': (getattr(photo, 'name', '') or 'picha.jpg', photo.read(), photo.content_type)}
+        data = _call('POST', f'{_page()}/photos', files=files, caption=message, published='true')
+        return data.get('post_id') or data.get('id', '')
     params = {'message': message}
     if link:
         params['link'] = link

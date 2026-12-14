@@ -98,8 +98,11 @@ def _faq(kazi):
 
 
 @transaction.atomic
-def approve(kazi_id, draft=None):
-    """Rudisha (ok, ujumbe). Imefungwa ili OK mbili za haraka zisitume mara mbili."""
+def approve(kazi_id, draft=None, photo=None):
+    """
+    Rudisha (ok, ujumbe). Imefungwa ili OK mbili za haraka zisitume mara mbili.
+    `photo` ni picha ya hiari kwa post ya Grace (Facebook); bila picha post inatoka kama maandishi.
+    """
     kazi = Kazi.objects.select_for_update().filter(pk=kazi_id).first()
     if kazi is None:
         return False, 'Kazi hiyo haipo.'
@@ -125,8 +128,9 @@ def approve(kazi_id, draft=None):
         if kazi.channel == 'social' and kazi.draft:
             from . import facebook
             if facebook.is_configured():
-                post_id = facebook.publish(kazi.draft, kazi.link)
-                message = 'Imechapishwa kwenye Facebook ya JamiiTek.'
+                post_id = facebook.publish(kazi.draft, kazi.link, photo=photo)
+                message = ('Imechapishwa kwenye Facebook ya JamiiTek pamoja na picha.' if photo is not None
+                           else 'Imechapishwa kwenye Facebook ya JamiiTek.')
                 if post_id:
                     message += f' https://www.facebook.com/{post_id}'
                 kazi.close(Kazi.SENT, message)
