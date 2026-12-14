@@ -2199,3 +2199,70 @@ class ManageOptimizeImagesTest(TestCase):
         calls = [c for c in T.call_args_list if c.kwargs.get('target') is mv._run_optimize_images]
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].kwargs['args'], (False,))
+
+
+class NewsroomFactsTest(TestCase):
+    """AI newsroom inaandika kutoka habari KAMILI, inaweka chanzo na kuonyesha mashaka.
+
+    Des 14 2026 rasimu zilibuni "Geneva" na mikataba kwa sababu AI ilipewa kichwa tu.
+    """
+    SOURCE = ('Serengeti National Park was named World\'s Leading National Park at the 2026 '
+              'World Travel Awards Grand Final, held at the new Serengeti Visitor Centre on '
+              '12 December. ' * 8)
+    EVENT = {'title': 'Serengeti crowned world\'s best', 'source': 'Daily News',
+             'link': 'https://dailynews.co.tz/serengeti/', 'summary': 'Short summary.'}
+
+    def _write(self, chat_replies, **event):
+        import json
+        from apps import news_blog as nb
+        replies = iter(json.dumps(r) for r in chat_replies)
+        calls = []
+
+        def fake_chat(client, messages, temperature=0.5, max_tokens=1500, attempts=4):
+            calls.append({'temperature': temperature, 'user': messages[-1]['content']})
+            return next(replies)
+
+        ev = dict(self.EVENT, **event)
+        with mock.patch('apps.blog_ai._client', return_value=object()), \
+             mock.patch.object(nb, '_chat', side_effect=fake_chat), \
+             mock.patch.object(nb, 'fetch_article_text', return_value=''):
+            ok, art = nb.write_article(ev, 'Tech')
+        return ok, art, calls
+
+    def test_short_source_is_skipped_not_guessed(self):
+        ok, msg, calls = self._write([], full_text='Only a headline.')
+        self.assertFalse(ok)
+        self.assertIn('chanzo kifupi', msg)
+        self.assertEqual(calls, [])          # AI haikuitwa kabisa
+
+    def test_full_source_goes_to_ai_with_low_temperature_and_source_link(self):
+        article = {'title': 'Serengeti named World\'s Leading National Park', 'excerpt': 'x',
+                   'body': '<p>Serengeti won.</p>', 'editor_questions': ['Will tour bookings grow?']}
+        ok, art, calls = self._write([article, {'unsupported': []}], full_text=self.SOURCE)
+        self.assertTrue(ok, art)
+        self.assertIn('Serengeti Visitor Centre', calls[0]['user'])   # habari kamili ilitumwa
+        self.assertLessEqual(calls[0]['temperature'], 0.2)
+        self.assertIn('href="https://dailynews.co.tz/serengeti/"', art['body'])
+        self.assertIn('[[EDITOR-INSIGHT]]', art['body'])                # mhariri bado anahitajika
+        self.assertNotIn('Check before publishing', art['body'])
+
+    def test_unsupported_claims_are_listed_for_the_editor(self):
+        article = {'title': 'Serengeti wins', 'excerpt': 'x',
+                   'body': '<p>The awards were presented in Geneva.</p>'}
+        ok, art, _ = self._write([article, {'unsupported': ['presented in Geneva']}],
+                                 full_text=self.SOURCE)
+        self.assertTrue(ok)
+        self.assertIn('Check before publishing', art['body'])
+        self.assertIn('presented in Geneva', art['body'])
+
+    def test_page_text_skips_menus_and_reader_comments(self):
+        from apps.news_blog import _html_to_text
+        html = ('<header><p>Home News Sports Business Opinion Contact Us Subscribe</p></header>'
+                '<article><p>Serengeti National Park was named World\'s Leading National Park.</p>'
+                '<div class="comments"><div><p>Reader: beer causes many diseases in our village.</p>'
+                '</div></div><p>Kilimanjaro won World\'s Leading Mountain Tourism Destination.</p>'
+                '</article>')
+        text = _html_to_text(html)
+        self.assertIn('Kilimanjaro won', text)
+        self.assertNotIn('beer', text)
+        self.assertNotIn('Subscribe', text)

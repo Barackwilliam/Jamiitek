@@ -10,14 +10,19 @@ haiwezi kuchapishwa.
 Njia:
   1. fetch_headlines()  — kusanya vichwa vya habari kutoka RSS (TZ + dunia)
   2. select_top()       — Groq inachagua matukio N makubwa kutoka kwenye orodha
-  3. write_article()    — Groq inaandika makala asili (original), SEO kamili
-  4. unsplash_cover()   — picha inayohusiana kutoka Unsplash
-  5. run()              — inaunganisha yote na kutengeneza BlogPost drafts
+  3. source_text()      — maandishi KAMILI ya habari (RSS content au ukurasa wenyewe)
+  4. write_article()    — AI inaandika kutoka maandishi kamili tu, kisha check_facts()
+                          inaorodhesha sentensi zisizo kwenye chanzo kwa mhariri
+  5. unsplash_cover()   — picha inayohusiana kutoka Unsplash
+  6. run()              — inaunganisha yote na kutengeneza BlogPost drafts
 
 Usalama:
   • AI inaandika RASIMU tu — hakuna kinachochapishwa bila mmiliki kuthibitisha.
-  • Anti-hallucination: makala zinategemea vichwa/muhtasari vilivyotolewa,
-    zinataja chanzo, hazibuni nukuu/takwimu.
+  • Anti-hallucination: AI inapewa habari KAMILI (si kichwa tu), habari yenye
+    maandishi mafupi kuliko MIN_SOURCE_CHARS inarukwa, urefu unafuata ukweli
+    uliopo, temperature ni ndogo, link ya chanzo inawekwa na code (si AI), na
+    sentensi zisizo kwenye chanzo zinaonyeshwa kwa mhariri. (Des 14 2026 rasimu
+    zilibuni "Geneva", mikataba na kanda maalum kwa sababu AI ilipewa kichwa tu.)
   • Kila hatua ina try/except — kushindwa kwa moja hakusimamishi vingine.
 """
 import os
@@ -25,6 +30,8 @@ import re
 import json
 import logging
 from datetime import timedelta
+from html import unescape
+from html.parser import HTMLParser
 
 from django.utils import timezone
 from django.utils.text import slugify as dj_slugify
@@ -63,6 +70,8 @@ WORLD_FEEDS = [
 ]
 
 MAX_PER_REGION_TO_AI = 40   # vichwa vingapi tunampa AI kuchagua
+MIN_SOURCE_CHARS = 700      # habari fupi kuliko hii haina ukweli wa kutosha → inarukwa
+MAX_SOURCE_CHARS = 8000     # kiasi cha habari tunachompa AI
 
 
 # ─────────────────────────────────────────────
@@ -109,10 +118,18 @@ def fetch_headlines(feeds, hours=36, limit=MAX_PER_REGION_TO_AI):
                 continue
 
             summary = re.sub(r'<[^>]+>', '', e.get('summary', '') or '')[:400]
+            full = ''
+            content = e.get('content') or []
+            if content:
+                try:
+                    full = _html_to_text(content[0].get('value', ''))
+                except Exception:
+                    full = ''
             seen.add(link)
             items.append({
                 'title': title,
                 'summary': summary.strip(),
+                'full_text': full[:MAX_SOURCE_CHARS],
                 'link': link,
                 'source': source[:120],
             })
@@ -135,7 +152,9 @@ digital economy, mobile money & fintech, telecoms, startups & funding, e-commerc
 AI, cybersecurity, government policy/regulation or economic news that affects
 businesses in Tanzania / East Africa. Strongly prefer Tanzania and East Africa;
 include a global story only if it clearly affects local businesses.
-Skip crime, celebrity, sport, and general politics without a business angle.
+Skip crime, celebrity, sport, opinion columns and editorials, awards and
+ceremonies, tourism and travel news, and politics or diplomacy without a concrete
+technology or business impact.
 Avoid choosing two headlines about the same event.
 
 Output ONLY valid JSON, no markdown, schema:
@@ -181,18 +200,20 @@ def select_top(headlines, n, region_label):
 # ─────────────────────────────────────────────
 _WRITE_SYS = """You are a professional news writer for JamiiTek Insights, a
 Tanzanian digital publication. Write an ORIGINAL, high-quality news article based
-ONLY on the facts in the provided headline and summary. This is real journalism,
-not marketing.
+ONLY on the facts in the provided SOURCE TEXT (the full original article). This
+is real journalism, not marketing.
 
 STRICT RULES:
 1. Output ONLY valid JSON, no markdown fences. Schema:
    {"title","excerpt","body","meta_title","meta_description","focus_keyword","tags","editor_questions"}
 2. "body" = clean HTML using ONLY <h2>,<h3>,<p>,<ul>,<li>,<strong>,<blockquote>.
-   NO <html>,<head>,<style>,<script>,<img>, no inline styles. 450-800 words.
-3. Base every claim on the provided facts. DO NOT invent quotes, statistics,
-   names, dates or outcomes not implied by the source. Where detail is unknown,
-   write generally ("reports indicate", "according to <source>"). Attribute to
-   the source outlet by name in the body.
+   NO <html>,<head>,<style>,<script>,<img>, no inline styles. 250-700 words:
+   only as long as the facts in the source allow. Shorter is better than padding.
+3. Every name, title, place, date, number and quote must appear in the SOURCE
+   TEXT. Never add a place, date, event, agreement, figure or outcome that the
+   source does not state, and never guess ("for example at a ceremony in ...").
+   If a detail is not in the source, leave it out. Attribute to the source outlet
+   by name in the body. Ignore reader comments if any appear in the source.
 4. Write in clear, professional English. Neutral, factual news tone.
 5. Structure: strong lead paragraph (who/what/where/why it matters), then
    context and analysis under <h2> subheadings, then what to watch next.
@@ -205,27 +226,35 @@ STRICT RULES:
     a human editor writes that section. Instead return "editor_questions":
     an array of 2-3 short, specific questions the editor could answer in that
     section (e.g. "Will this change mobile money fees for small shops?").
-12. End the body with a short italic line noting readers should follow the
-    original source for developing details.
+12. Do NOT add a source or "read more" line; it is added automatically.
 """
 
 
-def write_article(event, region_label):
-    """Rudisha (ok, dict). dict ina title/slug/excerpt/body/meta_*/focus_keyword/tags."""
+def write_article(event, region_label, source=None):
+    """Rudisha (ok, dict). dict ina title/slug/excerpt/body/meta_*/focus_keyword/tags.
+
+    `source` = maandishi kamili ya habari (source_text). Bila hayo tunaacha:
+    kichwa peke yake ndicho kilichofanya AI ibuni ukweli.
+    """
     from apps.blog_ai import _client, _clean_html
     client = _client()
     if client is None:
         return False, 'No AI key (GEMINI_API_KEY or GROQ_API_KEY)'
 
+    if source is None:
+        source = source_text(event)
+    if len(source) < MIN_SOURCE_CHARS:
+        return False, f'chanzo kifupi mno ({len(source)} herufi): {event.get("title","")[:80]}'
+
     user = (
         f'Region focus: {region_label}\n'
         f'Source outlet: {event.get("source","")}\n'
-        f'Headline: {event.get("title","")}\n'
-        f'Summary from source: {event.get("summary","") or "(no summary provided)"}\n\n'
+        f'Headline: {event.get("title","")}\n\n'
+        f'SOURCE TEXT (the only facts you may use):\n"""\n{source}\n"""\n\n'
         f'Write the news article now. Return ONLY the JSON object.'
     )
     try:
-        raw = _chat(client, temperature=0.6, max_tokens=2200,
+        raw = _chat(client, temperature=0.2, max_tokens=2200,
                     messages=[{"role": "system", "content": _WRITE_SYS},
                               {"role": "user", "content": user}])
         data = _json(raw)
@@ -247,7 +276,10 @@ def write_article(event, region_label):
     qs = data.get('editor_questions') or []
     if not isinstance(qs, list):
         qs = [str(qs)]
-    body = _clean_html(body) + _editor_block([str(q)[:200] for q in qs[:3]])
+    body = _clean_html(body)
+    doubts = check_facts(client, body, source)
+    body = (body + _source_line(event)
+            + _editor_block([str(q)[:200] for q in qs[:3]], doubts))
 
     return True, {
         'title': title,
@@ -395,18 +427,158 @@ def run_and_notify(count=None, tz_count=None, world_count=None):
 
 
 # ── helpers ───────────────────────────────────
-def _editor_block(questions):
-    """Sehemu ambayo mhariri LAZIMA aijaze kabla ya kuchapisha."""
+def _editor_block(questions, doubts=None):
+    """Sehemu ambayo mhariri LAZIMA aijaze kabla ya kuchapisha.
+
+    `doubts` = sentensi ambazo check_facts() haikuziona kwenye chanzo: mhariri
+    azikague au azifute kabla ya kuchapisha.
+    """
     from django.utils.html import escape
     from apps.models import EDITOR_MARKER
     items = ''.join(f'<li>{escape(q)}</li>' for q in questions if q.strip())
+    warn = ''
+    doubts = [d for d in (doubts or []) if str(d).strip()]
+    if doubts:
+        warn = ('<p><strong>Check before publishing:</strong> these statements may not be '
+                'in the source. Fix or delete them, then delete this list.</p>\n<ul>'
+                + ''.join(f'<li>{escape(str(d)[:300])}</li>' for d in doubts[:8])
+                + '</ul>\n')
     return (
         '<h2>What this means for Tanzanian businesses</h2>\n'
         f'<p>{EDITOR_MARKER} Replace this paragraph with your own analysis: the local '
         'impact, numbers you know, advice for business owners, or your expert view. '
         'Delete this note and the questions below when done.</p>\n'
         + (f'<ul>{items}</ul>\n' if items else '')
+        + warn
     )
+
+
+def _source_line(event):
+    """Link ya chanzo — inawekwa na code ili isikosekane wala kubuniwa."""
+    from django.utils.html import escape
+    link = (event.get('link') or '').strip()
+    if not link.startswith(('http://', 'https://')):
+        return ''
+    name = escape(event.get('source') or _domain(link))
+    return (f'<p><strong>Source:</strong> <a href="{escape(link)}" target="_blank" '
+            f'rel="noopener">{name}</a></p>\n')
+
+
+class _PText(HTMLParser):
+    """Kusanya maandishi ya <p> (na <article> kama ipo) bila maktaba mpya.
+
+    Inaruka script/style/nav/footer/aside/form/header na kila kipengele chenye
+    "comment" kwenye class/id (maoni ya wasomaji si ukweli wa habari).
+    """
+    SKIP = {'script', 'style', 'nav', 'footer', 'aside', 'form', 'header'}
+    VOID = {'br', 'img', 'hr', 'meta', 'link', 'input', 'source', 'wbr', 'col', 'area', 'embed'}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.paras, self.article_paras = [], []
+        self._stack = []          # [(tag, skip, article)]
+        self._buf, self._in_p = [], False
+
+    def _skipping(self):
+        return any(x[1] for x in self._stack)
+
+    def _in_article(self):
+        return any(x[2] for x in self._stack)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            return
+        cls = ' '.join(v or '' for k, v in attrs if k in ('class', 'id')).lower()
+        if tag == 'p':
+            self._close_p()
+            self._in_p, self._buf = True, []
+        self._stack.append((tag, tag in self.SKIP or 'comment' in cls, tag == 'article'))
+
+    def handle_endtag(self, tag):
+        if tag == 'p':
+            self._close_p()
+        if any(x[0] == tag for x in self._stack):
+            while self._stack:
+                if self._stack.pop()[0] == tag:
+                    break
+
+    def _close_p(self):
+        if not self._in_p:
+            return
+        self._in_p = False
+        text = re.sub(r'\s+', ' ', ''.join(self._buf)).strip()
+        if len(text) >= 40 and not self._skipping():
+            self.paras.append(text)
+            if self._in_article():
+                self.article_paras.append(text)
+
+    def handle_data(self, data):
+        if self._in_p and not self._skipping():
+            self._buf.append(data)
+
+
+def _html_to_text(html):
+    """HTML ya habari → maandishi safi (aya kwa mstari)."""
+    parser = _PText()
+    parser.feed(html or '')
+    paras = parser.article_paras or parser.paras
+    if not paras:      # RSS content isiyo na <p>
+        text = re.sub(r'<[^>]+>', ' ', html or '')
+        return re.sub(r'\s+', ' ', unescape(text)).strip()
+    return '\n'.join(paras)
+
+
+def fetch_article_text(url):
+    """Pakua ukurasa wa habari na urudishe maandishi yake ('' ikishindikana)."""
+    if not (url or '').startswith(('http://', 'https://')):
+        return ''
+    try:
+        import requests
+        r = requests.get(url, timeout=TIMEOUT // 4,
+                         headers={'User-Agent': 'Mozilla/5.0 (compatible; JamiiTekNewsroom/1.0)'})
+        if r.status_code != 200 or 'html' not in r.headers.get('Content-Type', 'text/html'):
+            return ''
+        return _html_to_text(r.text[:600_000])
+    except Exception:
+        logger.warning('Kupakua habari kumeshindikana: %s', url)
+        return ''
+
+
+def source_text(event):
+    """Maandishi kamili ya habari: RSS content kwanza, kisha ukurasa wenyewe."""
+    text = (event.get('full_text') or '').strip()
+    if len(text) < MIN_SOURCE_CHARS:
+        page = fetch_article_text(event.get('link', ''))
+        if len(page) > len(text):
+            text = page
+    if len(text) < MIN_SOURCE_CHARS and event.get('summary'):
+        text = text or event['summary']
+    return text[:MAX_SOURCE_CHARS]
+
+
+_CHECK_SYS = """You are a strict fact-checker. Compare ARTICLE with SOURCE.
+List every statement in ARTICLE that contains a name, title, place, date, number,
+agreement, quote or outcome that is NOT stated in SOURCE. Ignore general wording
+and headings. Output ONLY JSON: {"unsupported": ["<short quote from ARTICLE>", ...]}
+Return an empty list if everything is supported."""
+
+
+def check_facts(client, body_html, source):
+    """Orodha ya sentensi zisizo kwenye chanzo. Ikishindikana → [] (rasimu bado ni draft)."""
+    article = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', body_html or '')).strip()
+    if not article or not source:
+        return []
+    try:
+        raw = _chat(client, temperature=0.0, max_tokens=700,
+                    messages=[{"role": "system", "content": _CHECK_SYS},
+                              {"role": "user", "content":
+                               f'SOURCE:\n"""\n{source}\n"""\n\nARTICLE:\n"""\n{article}\n"""'}])
+        data = _json(raw) or {}
+        found = data.get('unsupported') or []
+        return [str(x).strip() for x in found if str(x).strip()][:8]
+    except Exception:
+        logger.warning('check_facts imeshindikana')
+        return []
 
 
 FALLBACK_MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant']
