@@ -28,8 +28,9 @@ import requests
 logger = logging.getLogger(__name__)
 
 GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta'
-DEFAULT_GEMINI = 'gemini-2.5-flash'
-PRO_GEMINI = 'gemini-2.5-pro'
+# Desemba 2026: gemini-2.5-* inarudisha 404 kwa key mpya; Google inapendekeza 3.8 Flash.
+DEFAULT_GEMINI = 'gemini-3.8-flash'
+PRO_GEMINI = 'gemini-3.1-pro-preview'
 
 
 class LLMError(Exception):
@@ -182,6 +183,42 @@ def replacement_models(current, error_text='', api_key=None):
     return [n for n in out + same if not (n in seen or seen.add(n)) and n != current]
 
 
+def thinking_config(name):
+    """Kiwango cha chini cha "kufikiri" kinachokubalika na model (kasi + tokens chache).
+
+    2.5 Flash: thinkingBudget 0 (zima). Gemini 3+: haiwezi kuzimwa na thinkingBudget 0
+    inarudisha 400, kwa hiyo tunatumia thinkingLevel: 'minimal' kwa Lite, 'low' kwa nyingine
+    (3.8 Flash na Pro hazikubali 'minimal').
+    """
+    if _version(name) < 3:
+        return None if 'pro' in name else {'thinkingBudget': 0}
+    return {'thinkingLevel': 'minimal' if 'lite' in name else 'low'}
+
+
+def generation_config(name, temperature, max_tokens, json_mode=False, thinking=True):
+    config = {'temperature': temperature, 'maxOutputTokens': int(max_tokens or 1000)}
+    think = thinking_config(name) if thinking else None
+    if 'pro' in name:
+        config['maxOutputTokens'] += 2048
+    elif think and 'thinkingLevel' in think:
+        config['maxOutputTokens'] += 1024   # tokens za kufikiri zinahesabiwa ndani ya kikomo
+    if think:
+        config['thinkingConfig'] = think
+    if json_mode:
+        config['responseMimeType'] = 'application/json'
+    return config
+
+
+def resolved_model(wanted=None):
+    """Model itakayotumika kweli: mbadala uliokumbukwa baada ya 404, au ile iliyoombwa."""
+    from django.core.cache import cache
+    wanted = wanted or flash_model()
+    try:
+        return (cache.get(MODEL_KEY) or {}).get(wanted, wanted)
+    except Exception:
+        return wanted
+
+
 def _gemini_call(messages, max_tokens, temperature, json_mode, timeout, wanted=None, api_key=None):
     from django.conf import settings
     from django.core.cache import cache
@@ -198,14 +235,8 @@ def _gemini_call(messages, max_tokens, temperature, json_mode, timeout, wanted=N
                  'parts': [{'text': str(m.get('content') or '')}]}
                 for m in messages if m.get('role') != 'system']
 
-    def post(name):
-        config = {'temperature': temperature, 'maxOutputTokens': int(max_tokens or 1000)}
-        if 'pro' in name:
-            config['maxOutputTokens'] += 2048
-        else:
-            config['thinkingConfig'] = {'thinkingBudget': 0}
-        if json_mode:
-            config['responseMimeType'] = 'application/json'
+    def post(name, thinking=True):
+        config = generation_config(name, temperature, max_tokens, json_mode, thinking)
         body = {'contents': contents or [{'role': 'user', 'parts': [{'text': ''}]}], 'generationConfig': config}
         if system:
             body['systemInstruction'] = {'parts': [{'text': system}]}
@@ -215,22 +246,29 @@ def _gemini_call(messages, max_tokens, temperature, json_mode, timeout, wanted=N
         except requests.RequestException as exc:
             raise LLMError(f'gemini: {type(exc).__name__}') from exc
 
-    r = post(model)
-    tried = {model}
+    current = model
+    r = post(current)
+    if r.status_code == 400:   # thinkingConfig isiyokubalika kwa model hii -> jaribu bila
+        r = post(current, thinking=False)
+    tried = {current}
     for _ in range(3):   # model imeondolewa na Google -> jaribu mbadala
         if r.status_code != 404:
             break
-        nxt = next((n for n in replacement_models(model, r.text, api_key) if n not in tried), None)
+        nxt = next((n for n in replacement_models(current, r.text, api_key) if n not in tried), None)
         if not nxt:
             break
-        logger.warning('Gemini model %s haipo; najaribu %s', model, nxt)
+        logger.warning('Gemini model %s haipo; najaribu %s', current, nxt)
         tried.add(nxt)
-        r = post(nxt)
-        if r.status_code == 200:
-            try:
-                cache.set(MODEL_KEY, dict(swaps, **{wanted: nxt}), timeout=7 * 24 * 3600)
-            except Exception:
-                pass
+        current = nxt
+        r = post(current)
+        if r.status_code == 400:
+            logger.warning('Gemini %s imekataa ombi (400); najaribu bila thinkingConfig', current)
+            r = post(current, thinking=False)
+    if r.status_code == 200 and current != model:
+        try:
+            cache.set(MODEL_KEY, dict(swaps, **{wanted: current}), timeout=7 * 24 * 3600)
+        except Exception:
+            pass
     if r.status_code != 200:
         raise LLMError(f'gemini HTTP {r.status_code}: {r.text[:200]}')
     data = r.json()
