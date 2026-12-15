@@ -335,11 +335,36 @@ class GracePostTest(Base):
         self.assertIn('TATIZO', first)
         self.assertIn('MATOKEO', second)
         self.assertIn('Je, wateja wanakupata Google?', first)   # isirudie mwanzo wa karibuni
-        self.assertIn('wa.me/255750910158', first)
+        self.assertIn('Usiweke link', first)
         self.assertIn('LinkedIn', first)
         with mock.patch('apps.wafanyakazi.ai.write', return_value=''):
             fallback = grace._caption('Huduma za JamiiTek.', 'https://www.jamiitek.com/service/')
-        self.assertIn('wa.me/255750910158', fallback)
+        self.assertIn('📲 Tuandikie WhatsApp: 0750 910 158', fallback)
+        self.assertNotIn('wa.me', fallback)
+
+    def test_not_every_post_asks_for_whatsapp(self):
+        """Makala za blog hazimwambii mtu atuandikie WhatsApp; post za kuuza zinatofautiana kwa pembe."""
+        self.assertEqual(grace.ending('elimu', 'tatizo'), 'makala')
+        self.assertEqual(grace.ending('kuuza', 'tatizo'), 'whatsapp')
+        self.assertEqual(grace.ending('kuuza', 'swali'), 'swali')
+        self.assertEqual(grace.ending('kuuza', 'dhana'), 'link')
+        with mock.patch('apps.wafanyakazi.ai.write', return_value=''):
+            blog = grace._caption('Makala ya blog', 'https://www.jamiitek.com/blog/x/', day=0,
+                                  kind='elimu', fallback='📖 Kichwa\n\nMaelezo.\n\n#JamiiTek')
+        self.assertNotIn('WhatsApp', blog)
+        self.assertIn('Soma makala kamili', blog)
+
+    def test_ai_links_and_numbers_are_tidied(self):
+        ai_text = ('🚀 Biashara yako mtandaoni\nMaelezo mafupi.\nTuandikie https://wa.me/255750910158\n'
+                   '#JamiiTek #Tanzania\n———\nLinkedIn: Toleo fupi.')
+        with mock.patch('apps.wafanyakazi.ai.write', return_value=ai_text):
+            post = grace._caption('Huduma', 'https://www.jamiitek.com/service/', day=0)
+        top = post.split('———')[0]
+        self.assertNotIn('wa.me', top)
+        self.assertEqual(top.count('0750 910 158'), 1)
+        self.assertTrue(top.strip().endswith('#JamiiTek #Tanzania'))
+        self.assertIn('LinkedIn: Toleo fupi.', post)
+        self.assertTrue(post.endswith('🔗 https://www.jamiitek.com/service/'))
 
 
 class TemplateDescriptionTest(Base):
