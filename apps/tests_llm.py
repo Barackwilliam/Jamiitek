@@ -146,6 +146,7 @@ class GeminiModelReplacementTests(TestCase):
         from django.core.cache import cache
         cache.clear()
 
+    @override_settings(GEMINI_MODEL="gemini-2.5-flash")
     def test_model_suggested_by_google_is_used_and_remembered(self):
         gone = _http(404, {"error": {"message": "This model models/gemini-2.5-flash is no longer available to new "
                                                 "users. Please update your code to use models/gemini-3.8-flash for "
@@ -208,7 +209,7 @@ class AiChoiceTests(TestCase):
         llm.choose("gemini-pro")
         with mock.patch("apps.llm.requests.post", return_value=_http(200, GEMINI_OK)) as post:
             llm.gemini_chat(MSGS)
-        self.assertIn("gemini-2.5-pro:generateContent", post.call_args.args[0])
+        self.assertIn("gemini-3.1-pro-preview:generateContent", post.call_args.args[0])
 
     @mock.patch.dict("os.environ", {"STAFF_2FA_REQUIRED": "false"})
     def test_manage_page_switches_and_tests(self):
@@ -324,7 +325,7 @@ class JamiiBotModelChoiceTests(TestCase):
         self.assertEqual(res["content"], "Makala safi ya Kiswahili.")
         self.assertEqual(res["model"], "gemini")
         self.assertEqual(post.call_args.kwargs["params"]["key"], "AIzaMtejaKey123")
-        self.assertIn("gemini-2.5-flash:generateContent", post.call_args.args[0])
+        self.assertIn("gemini-3.8-flash:generateContent", post.call_args.args[0])
 
     def test_gemini_bot_without_key_never_uses_system_key(self):
         self.bot.ai_model = "gemini"
@@ -607,3 +608,49 @@ class JamiiBotOwnKeyProvidersTests(TestCase):
         self.bot.refresh_from_db()
         self.assertEqual(self.bot.ai_model, "")
         self.assertEqual(self.bot.ai_key("deepseek"), "")
+
+
+@override_settings(GEMINI_API_KEY="g", GROQ_API_KEY="q")
+class GeminiThreeThinkingTests(TestCase):
+    """Gemini 3+ haikubali thinkingBudget 0 (HTTP 400) — tunatuma thinkingLevel."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_default_model_is_current(self):
+        self.assertEqual(llm.flash_model(), "gemini-3.8-flash")
+
+    def test_thinking_config_per_model(self):
+        self.assertEqual(llm.thinking_config("gemini-2.5-flash"), {"thinkingBudget": 0})
+        self.assertIsNone(llm.thinking_config("gemini-2.5-pro"))
+        self.assertEqual(llm.thinking_config("gemini-3.8-flash"), {"thinkingLevel": "low"})
+        self.assertEqual(llm.thinking_config("gemini-3.5-flash-lite"), {"thinkingLevel": "minimal"})
+        self.assertEqual(llm.thinking_config("gemini-3.1-pro-preview"), {"thinkingLevel": "low"})
+
+    def test_request_for_gemini_three_has_no_thinking_budget(self):
+        with mock.patch("apps.llm.requests.post", return_value=_http(200, GEMINI_OK)) as post:
+            llm.gemini_chat(MSGS, max_tokens=500)
+        config = post.call_args.kwargs["json"]["generationConfig"]
+        self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "low"})
+        self.assertEqual(config["maxOutputTokens"], 1524)
+
+    def test_400_retries_without_thinking_config(self):
+        bad = _http(400, {"error": {"code": 400, "message": "Request contains an invalid argument."}})
+        with mock.patch("apps.llm.requests.post", side_effect=[bad, _http(200, GEMINI_OK)]) as post:
+            text, _ = llm.gemini_chat(MSGS)
+        self.assertEqual(text, "Makala safi ya Kiswahili.")
+        self.assertNotIn("thinkingConfig", post.call_args.kwargs["json"]["generationConfig"])
+
+    @override_settings(GEMINI_MODEL="gemini-2.5-flash")
+    def test_old_model_404_then_lite_works_and_is_remembered(self):
+        """Hali halisi ya Render (Des 14-15): 2.5 -> 404, Google inapendekeza 3.5 Flash-Lite."""
+        gone = _http(404, {"error": {"message": "This model models/gemini-2.5-flash is no longer available "
+                                                "to new users. Please use models/gemini-3.5-flash-lite."}})
+        with mock.patch("apps.llm.requests.post", side_effect=[gone, _http(200, GEMINI_OK)]) as post, \
+             mock.patch("apps.llm.requests.get", return_value=_http(200, {"models": []})):
+            text, _ = llm.gemini_chat(MSGS)
+        self.assertEqual(text, "Makala safi ya Kiswahili.")
+        sent = post.call_args.kwargs["json"]["generationConfig"]["thinkingConfig"]
+        self.assertEqual(sent, {"thinkingLevel": "minimal"})
+        self.assertEqual(llm.resolved_model("gemini-2.5-flash"), "gemini-3.5-flash-lite")

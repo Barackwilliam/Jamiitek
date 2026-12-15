@@ -82,17 +82,21 @@ def _ask(b64, mime, prompt, max_tokens=300, json_mode=False):
     except Exception:
         pass
 
-    config = {'temperature': 0.2, 'maxOutputTokens': max_tokens,
-              'thinkingConfig': {'thinkingBudget': 0}}
-    if json_mode:
-        config['responseMimeType'] = 'application/json'
-    body = {'contents': [{'role': 'user', 'parts': [
-                {'inline_data': {'mime_type': mime, 'data': b64}},
-                {'text': prompt}]}],
-            'generationConfig': config}
+    # Model ile ile ya majibu (pamoja na mbadala uliokumbukwa Google ikiiondoa model)
+    model = llm.resolved_model()
+
+    def send(thinking=True):
+        body = {'contents': [{'role': 'user', 'parts': [
+                    {'inline_data': {'mime_type': mime, 'data': b64}},
+                    {'text': prompt}]}],
+                'generationConfig': llm.generation_config(model, 0.2, max_tokens, json_mode, thinking)}
+        return requests.post(f'{llm.GEMINI_BASE}/models/{model}:generateContent',
+                             params={'key': key}, json=body, timeout=TIMEOUT)
+
     try:
-        r = requests.post(f'{llm.GEMINI_BASE}/models/{llm.flash_model()}:generateContent',
-                          params={'key': key}, json=body, timeout=TIMEOUT)
+        r = send()
+        if r.status_code == 400:   # model hii haikubali thinkingConfig -> bila
+            r = send(thinking=False)
     except requests.RequestException as exc:
         logger.warning('picha: Gemini haikufikika (%s)', type(exc).__name__)
         return ''

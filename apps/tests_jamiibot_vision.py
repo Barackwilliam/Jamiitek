@@ -42,6 +42,19 @@ class VisionUnitTests(TestCase):
         self.assertIn('mna hiki?', parts[1]['text'])
         self.assertEqual(post.call_args.kwargs['params'], {'key': 'k'})
 
+    def test_uses_current_model_and_retries_400_without_thinking(self):
+        """Gemini 3 inakataa thinkingBudget 0; picha zinatumia model ile ile ya majibu."""
+        from apps import llm
+        cache.set(llm.MODEL_KEY, {llm.flash_model(): 'gemini-3.5-flash-lite'})
+        with mock.patch('apps.chatbot.vision.requests.post',
+                        side_effect=[_gemini('', status=400), _gemini('Kiatu.')]) as post:
+            text = vision.describe(self.bot, IMG)
+        self.assertEqual(text, 'Kiatu.')
+        first, second = post.call_args_list
+        self.assertIn('gemini-3.5-flash-lite:generateContent', first.args[0])
+        self.assertEqual(first.kwargs['json']['generationConfig']['thinkingConfig'], {'thinkingLevel': 'minimal'})
+        self.assertNotIn('thinkingConfig', second.kwargs['json']['generationConfig'])
+
     def test_no_key_big_picture_or_odd_type_is_skipped(self):
         big = base64.b64encode(b'x' * (vision.MAX_BYTES + 1)).decode()
         with mock.patch('apps.chatbot.vision.requests.post') as post:
