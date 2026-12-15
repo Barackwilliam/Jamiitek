@@ -473,6 +473,20 @@ class FacebookTests(Base):
         self.assertTrue(text.startswith('Wateja wanakutafuta?'))
         self.assertTrue(text.endswith('🔗 https://www.jamiitek.com/bot/'))
 
+    def test_instagram_caption_turns_link_line_into_site_name(self):
+        from . import facebook
+        draft = ('📖 Kichwa\n\n👇 Soma makala kamili kwenye link hapa chini\n\n#JamiiTek'
+                 '\n\n🔗 https://www.jamiitek.com/blog/x/')
+        caption = facebook.instagram_caption(draft)
+        self.assertIn('🌐 Zaidi: www.jamiitek.com', caption)
+        self.assertNotIn('hapa chini', caption)
+        self.assertNotIn('http', caption)
+
+    def test_old_whatsapp_link_shows_as_number(self):
+        from . import facebook
+        text = facebook.post_text('Tuandikie WhatsApp: https://wa.me/255750910158')
+        self.assertEqual(text, 'Tuandikie WhatsApp: 0750 910 158')
+
     def test_approved_post_is_published_to_the_page(self):
         kazi = self.social('Post ya leo\n\n———\nLinkedIn: fupi\n\n🔗 https://www.jamiitek.com/bot/')
         with mock.patch.dict('os.environ', FB_ENV), \
@@ -483,6 +497,7 @@ class FacebookTests(Base):
         self.assertEqual(post.call_args[0][0], 'https://graph.facebook.com/503414790040106/feed')
         sent = post.call_args[1]['data']
         self.assertNotIn('LinkedIn', sent['message'])
+        self.assertNotIn('🔗', sent['message'])   # kadi ya link ya Facebook inaonyesha link
         self.assertEqual(sent['link'], 'https://www.jamiitek.com/bot/')
         kazi.refresh_from_db()
         self.assertEqual(kazi.status, Kazi.SENT)
@@ -551,7 +566,7 @@ class FacebookTests(Base):
         self.assertEqual(media['image_url'], 'https://cdn.example/b.jpg')
         self.assertIn('Website kwa TSh 180,000', media['caption'])
         self.assertNotIn('http', media['caption'])
-        self.assertIn('0750 910 158', media['caption'])
+        self.assertNotIn('0750 910 158', media['caption'])   # si kila post inahitaji WhatsApp
         published = [c for c in post.call_args_list if c[0][0].endswith('/1784/media_publish')]
         self.assertEqual(published[0][1]['data']['creation_id'], 'c1')
 

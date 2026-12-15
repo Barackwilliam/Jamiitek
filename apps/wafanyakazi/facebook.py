@@ -36,6 +36,13 @@ PHOTO_TIMEOUT = 60
 MAX_PHOTO_BYTES = 10 * 1024 * 1024   # kikomo cha Facebook kwa picha ni MB 10
 
 
+# Mstari wa mwisho wa post unaoanza hivi unaelekeza kwenye link iliyo chini ya post
+# (kadi ya link ya Facebook). Instagram haifungui link, kwa hiyo huko unabadilishwa.
+CTA_LINK_MARK = '👇'
+WHATSAPP_URL = 'https://wa.me/255750910158'
+WHATSAPP_NUMBER = '0750 910 158'
+
+
 class FacebookError(Exception):
     pass
 
@@ -91,7 +98,14 @@ def post_text(draft, link=''):
             if link and link in tail and link not in text:
                 text = f'{text}\n\n🔗 {link}'
             break
-    return text
+    # Rasimu za zamani zilikuwa na link ndefu ya WhatsApp — namba inasomeka vizuri zaidi
+    return text.replace(WHATSAPP_URL, WHATSAPP_NUMBER)
+
+
+def _without_link_line(text):
+    """Post ya maandishi: Facebook inaonyesha kadi ya link yenyewe, kwa hiyo mstari wa 🔗 hauhitajiki."""
+    lines = [ln for ln in text.splitlines() if not ln.strip().startswith('🔗')]
+    return '\n'.join(lines).strip()
 
 
 def check_photo(photo):
@@ -119,7 +133,7 @@ def publish(draft, link='', photo=None):
         if link and link not in message:
             message = f'{message}\n\n🔗 {link}'
         return publish_photo(draft, link, photo)[0]
-    params = {'message': message}
+    params = {'message': _without_link_line(message) if link else message}
     if link:
         params['link'] = link
     return _call('POST', f'{_page()}/feed', **params).get('id', '')
@@ -143,7 +157,7 @@ def publish_photo(draft, link, photo):
 
 # ── Instagram (kupitia ukurasa wa Facebook, ufunguo ule ule) ─────────────────────
 
-INSTAGRAM_WHATSAPP = '📲 WhatsApp: 0750 910 158'
+INSTAGRAM_SITE = '🌐 Zaidi: www.jamiitek.com'
 
 
 def instagram_account():
@@ -169,14 +183,14 @@ def photo_url(photo_id):
 def instagram_caption(draft):
     """
     Maandishi ya Instagram: sawa na ya Facebook bila link (Instagram haifungui link
-    ndani ya post), na namba ya WhatsApp mwishoni.
+    ndani ya post). Mstari wa "soma kwenye link hapa chini" unakuwa jina la tovuti.
     """
-    lines = [ln for ln in post_text(draft).splitlines()
-             if not ln.strip().startswith('🔗') and 'http' not in ln]
-    text = '\n'.join(lines).strip()
-    if '0750 910 158' not in text:
-        text = f'{text}\n\n{INSTAGRAM_WHATSAPP}'
-    return text[:2200]
+    lines = []
+    for ln in post_text(draft).splitlines():
+        if ln.strip().startswith('🔗') or 'http' in ln:
+            continue
+        lines.append(INSTAGRAM_SITE if ln.strip().startswith(CTA_LINK_MARK) else ln)
+    return '\n'.join(lines).strip()[:2200]
 
 
 def instagram_publish(account_id, draft, image_url, wait=2, tries=6):

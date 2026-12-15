@@ -19,8 +19,11 @@ Mara moja kwa wiki pia anafanya ukaguzi wa SEO kutoka Google Search Console
 """
 from datetime import timedelta
 
+import re
+
 from . import ai
 from .board import found, site
+from .facebook import CTA_LINK_MARK
 from .models import Kazi
 from .team import member
 
@@ -40,10 +43,20 @@ def _blog(now):
                  .order_by('-published_at')[:10]):
         ref = f'blog:{post.pk}'
         if not _used(ref):
-            return ref, f'Makala: {post.title}', (
-                f"Makala mpya ya blog ya JamiiTek: \"{post.title}\". Muhtasari: {post.excerpt}"
-            ), site(f'/blog/{post.slug}/')
+            facts = f"Makala ya blog ya JamiiTek yenye kichwa \"{post.title}\". Inahusu: {post.excerpt}"
+            fallback = (f"📖 {post.title}\n\n"
+                        "Tumeandika makala mpya kwenye blog ya JamiiTek, kwa ajili ya "
+                        "wafanyabiashara na wapenzi wa teknolojia Tanzania.\n\n"
+                        "#JamiiTek #Teknolojia #Tanzania")
+            return ref, f'Makala: {post.title}', facts, site(f'/blog/{post.slug}/'), 'elimu', fallback
     return None
+
+
+def _short(text, limit=180):
+    """Sentensi ya kwanza (au herufi `limit` za mwanzo) — kwa post isiyo na AI."""
+    text = ' '.join((text or '').split())
+    first = re.split(r'(?<=[.!?])\s', text, maxsplit=1)[0]
+    return first if len(first) <= limit else first[:limit].rsplit(' ', 1)[0] + '…'
 
 
 def _template(day):
@@ -57,33 +70,50 @@ def _template(day):
         link = site(t.get_absolute_url())
     except Exception:
         link = site('/templates/')
-    return f'template:{t.pk}:{day}', f'Template: {t.name}', (
-        f"Template ya tovuti '{t.name}' ({t.get_category_display()}) kwenye marketplace ya "
-        f"JamiiTek. {t.description} "
-        + (f"Bei: TSh {t.price:,} (mara moja), unaijaribu bure kwanza." if t.for_sale
-           else "Ni ya bure — unaijenga na kuiweka hewani bure.")
-    ), link
+    price = (f"Bei: TSh {t.price:,} (mara moja), unaijaribu bure kwanza." if t.for_sale
+             else "Ni ya bure — unaijenga na kuiweka hewani bure.")
+    facts = (f"Template ya tovuti '{t.name}' ({t.get_category_display()}) kwenye marketplace ya "
+             f"JamiiTek. {t.description} {price}")
+    fallback = (f"🌐 {t.name}: template ya tovuti kwa {t.get_category_display()}\n\n"
+                + (f"{_short(t.description)}\n\n" if t.description else '')
+                + (f"✅ Unaijaribu bure kwanza\n✅ Bei: TSh {t.price:,}, unalipa mara moja" if t.for_sale
+                   else "✅ Ni ya bure\n✅ Unaijenga na kuiweka hewani mwenyewe")
+                + "\n\n#JamiiTek #Website #Biashara #Tanzania")
+    return f'template:{t.pk}:{day}', f'Template: {t.name}', facts, link, 'kuuza', fallback
 
 
 SERVICES = (
     ('jamiibot', 'JamiiBot',
      'JamiiBot — chatbot ya AI inayojibu wateja kwenye WhatsApp ya biashara yako saa 24, kwa '
      'Kiswahili na Kiingereza, inajua huduma na bei zako na inakuunganisha na mteja anapohitaji binadamu.',
-     '/bot/'),
+     '/bot/',
+     "🤖 Wateja wako wanaandika WhatsApp hata saa 5 usiku.\n\n"
+     "JamiiBot inawajibu papo hapo, kwa Kiswahili na Kiingereza, ikijua huduma na bei zako.\n\n"
+     "✅ Inajibu saa 24, siku 7\n✅ Inakuita pale mteja anapohitaji binadamu\n\n"
+     "#JamiiBot #JamiiTek #WhatsApp #Biashara #Tanzania"),
     ('builder', 'Web builder',
      'JamiiTek web builder — tengeneza tovuti ya biashara yako mwenyewe kwa dakika chache, kwa '
      'msaada wa AI, bila kujua code. Unaweza kuunganisha domain yako.',
-     '/get-started/'),
+     '/get-started/',
+     "🌐 Tovuti ya biashara yako, tayari kwa dakika chache.\n\n"
+     "Ukiwa na JamiiTek web builder, AI inakusaidia kuijenga bila kujua code.\n\n"
+     "✅ Unaanza mwenyewe leo\n✅ Unaunganisha domain yako\n\n"
+     "#JamiiTek #Website #Biashara #Tanzania"),
     ('services', 'Huduma za JamiiTek',
      'JamiiTek inatengeneza tovuti za kitaalamu, mifumo, hosting, domain na email za biashara — '
      'Dar es Salaam, kwa wateja wa Tanzania nzima.',
-     '/service/'),
+     '/service/',
+     "💼 Biashara yako inastahili kuonekana kitaalamu mtandaoni.\n\n"
+     "JamiiTek inatengeneza tovuti, mifumo, hosting, domain na email za biashara, "
+     "kutoka Dar es Salaam kwa Tanzania nzima.\n\n"
+     "✅ Tovuti na mifumo ya kitaalamu\n✅ Hosting, domain na email mahali pamoja\n\n"
+     "#JamiiTek #Website #Biashara #Tanzania"),
 )
 
 
 def _service(day):
-    slug, label, facts, path = SERVICES[day % len(SERVICES)]
-    return f'service:{slug}:{day}', label, facts, site(path)
+    slug, label, facts, path, fallback = SERVICES[day % len(SERVICES)]
+    return f'service:{slug}:{day}', label, facts, site(path), 'kuuza', fallback
 
 
 WHATSAPP = 'https://wa.me/255750910158'
@@ -109,28 +139,78 @@ def _recent_openers(limit=6):
     return [d.strip().splitlines()[0][:90] for d in drafts if d.strip()]
 
 
-def _caption(facts, link, day=0):
+# Si kila post inamwambia mtu atuandikie WhatsApp (maneno ya William, 15 Des 2026):
+# makala za blog zinamaliza kwa kumwelekeza msomaji kwenye makala, na post za
+# kuuza zinatumia WhatsApp kwenye pembe za kuuza tu.
+ENDINGS = {
+    'whatsapp': '📲 Tuandikie WhatsApp: 0750 910 158',
+    'makala': f'{CTA_LINK_MARK} Soma makala kamili kwenye link hapa chini',
+    'link': f'{CTA_LINK_MARK} Soma zaidi kwenye link hapa chini',
+    'swali': '💬 Tuambie jibu lako kwenye comments',
+}
+
+
+def ending(kind, angle):
+    """Mwisho wa post: makala → link; post ya kuuza → WhatsApp, swali au link kufuatana na pembe."""
+    if kind == 'elimu':
+        return 'makala'
+    return {'swali': 'swali', 'dhana': 'link'}.get(angle, 'whatsapp')
+
+
+def _tidy(text, cta):
+    """
+    Panga post: maandishi, kisha mwisho (cta), kisha hashtags. Link na namba
+    zilizoandikwa na AI zinaondolewa — mwisho na link vinawekwa na mfumo.
+    """
+    head, sep, tail = text.partition('———')
+    body, tags = [], []
+    for line in head.strip().splitlines():
+        bare = line.strip()
+        if 'http' in bare or 'wa.me' in bare or '0750' in bare or '255750' in bare:
+            continue
+        if bare.startswith('#'):
+            tags.extend(w for w in bare.split() if w.startswith('#'))
+        else:
+            body.append(line.rstrip())
+    body = re.sub(r'\n{3,}', '\n\n', '\n'.join(body)).strip()
+    tags = list(dict.fromkeys(tags))[:5] or ['#JamiiTek', '#Tanzania']
+    out = f"{body}\n\n{cta}\n\n{' '.join(tags)}"
+    if sep:
+        out += f"\n\n———\n{tail.strip()}"
+    return out
+
+
+def _caption(facts, link, day=0, kind='kuuza', fallback=''):
     who = member(SLUG)
     angle, how = ANGLES[day % len(ANGLES)]
+    end = ending(kind, angle)
     recent = _recent_openers()
     avoid = ('\nPost za karibuni zilianza hivi — USIRUDIE mwanzo wala muundo huu:\n'
              + '\n'.join(f'- {r}' for r in recent)) if recent else ''
+    if kind == 'elimu':
+        how = ('Post hii inaelimisha: eleza kwa ufupi msomaji atajifunza nini kwenye makala na kwa nini '
+               'ni muhimu kwake. Usiuze huduma.')
+    question = '\n• Maliza maandishi kwa swali moja fupi kwa wasomaji.' if end == 'swali' else ''
     text = ai.write(
         ai.persona(who['name'], who['role']),
         f"UKWELI (tumia huu tu — usibuni bei, takwimu wala ahadi):\n{facts}\n\n"
-        f"Andika post ya leo kwa Kiswahili. Pembe: {how}{avoid}\n\n"
-        "Muundo:\n"
-        "• Facebook/Instagram/WhatsApp Status: mstari wa kwanza wenye nguvu; sentensi 2–4 fupi; "
-        "ikiwezekana orodha fupi ya ✅ ya mambo 2–3; wito wa kuchukua hatua unaotaja WhatsApp "
-        f"({WHATSAPP}); hashtags 4–6 (mfano #JamiiTek #Tanzania #Biashara). Emoji chache.\n"
-        "• Kisha mstari wenye '———' peke yake, halafu 'LinkedIn:' na toleo fupi la kitaalamu "
-        "(sentensi 2–3, bila emoji nyingi, hashtags 2–3).\n"
-        "Usiweke link ya ukurasa — itaongezwa.",
+        f"Andika post ya leo kwa Kiswahili fasaha. Kama ukweli uko kwa Kiingereza, uandike upya "
+        f"kwa Kiswahili — usinakili Kiingereza. Pembe: {how}{avoid}\n\n"
+        "Muundo wa Facebook/Instagram:\n"
+        "• Mstari wa kwanza: sentensi moja fupi yenye nguvu, na emoji moja mwanzoni.\n"
+        "• Kisha sentensi 2–3 fupi; ikifaa orodha ya ✅ ya mambo 2–3.\n"
+        "• Usiandike 'Makala mpya ya blog', 'Muhtasari' wala vichwa vya aina hiyo.\n"
+        "• Usiweke link, namba ya simu wala wito wa kutuandikia — mwisho wa post unaongezwa na mfumo."
+        f"{question}\n"
+        "• Mstari wa mwisho: hashtags 3–5 tu (mfano #JamiiTek #Tanzania #Biashara).\n"
+        "Kisha mstari wenye '———' peke yake, halafu 'LinkedIn:' na toleo fupi la kitaalamu "
+        "(sentensi 2–3, bila emoji nyingi, hashtags 2–3, bila link).",
         max_tokens=480, temperature=0.8)
     if not text:
-        text = (f"{facts}\n\n💬 Tuandikie WhatsApp leo: {WHATSAPP}\n\n"
-                "#JamiiTek #Tanzania #Biashara #Teknolojia")
-    return f"{text}\n\n🔗 {link}"
+        text = fallback or f"{_short(facts)}\n\n#JamiiTek #Tanzania #Biashara"
+        if end == 'swali':   # post ya akiba haina swali la kujibu
+            end = 'link'
+    return f"{_tidy(text, ENDINGS[end])}\n\n🔗 {link}"
 
 
 def run(now):
@@ -175,8 +255,9 @@ def _post(now):
     if not pick:
         return {'post': 'hakuna chanzo', 'expired': expired}
 
-    ref, label, facts, link = pick
-    found(SLUG, key, f'Post ya leo: {label}', draft=lambda: _caption(facts, link, day),
+    ref, label, facts, link, kind, fallback = pick
+    found(SLUG, key, f'Post ya leo: {label}',
+          draft=lambda: _caption(facts, link, day, kind, fallback),
           ref=ref, priority=2, detail=facts[:600], link=link, channel='social')
     return {'post': label, 'expired': expired}
 
