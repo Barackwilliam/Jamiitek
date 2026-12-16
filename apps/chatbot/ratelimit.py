@@ -119,7 +119,7 @@ def message_for(reason, bot=None):
     if reason == 'hour':
         phone = (getattr(bot, 'whatsapp_number', '') or '').strip()
         base = ("Umeuliza maswali mengi kwa muda mfupi. Tafadhali subiri "
-                "kidogo, au ongea na mtu wa timu yetu moja kwa moja.")
+                "kidogo, au ongea na mtoa huduma wetu moja kwa moja.")
         return f"{base}\n\n{phone}" if phone else base
     return ("Tafadhali nipe dakika moja nikushughulikie maswali yako "
             "ya awali. Andika tena baada ya muda mfupi.")

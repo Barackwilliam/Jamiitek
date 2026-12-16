@@ -45,7 +45,7 @@ logger = logging.getLogger('chatbot.handoff')
 
 TRIGGERS = [
     # Kiswahili
-    'binadamu', 'mtu halisi', 'mtu mwenyewe', 'mwambie mtu', 'nizungumze na mtu',
+    'binadamu', 'mtoa huduma', 'huduma kwa wateja', 'mtu halisi', 'mtu mwenyewe', 'mwambie mtu', 'nizungumze na mtu',
     'naomba kuongea na', 'nipigie', 'nipigie simu', 'piga simu', 'namba ya mmiliki',
     'muuzaji', 'meneja', 'mwenye duka', 'mwenye biashara', 'sitaki kuongea na robot',
     'wewe ni robot', 'wewe ni mashine',
@@ -351,7 +351,7 @@ def trigger(bot, wa, conv, from_phone, by='customer', reason=''):
 
     # 1. Mteja — ahadi tunayoitimiza kwa kunyamaza baada ya hapa
     msg = bot.human_handoff_msg or (
-        "Nimekuunganisha na mtu halisi wa timu yetu. "
+        "Nimekuunganisha na mtoa huduma wetu. "
         "Atakujibu hapa hivi punde — usifunge mazungumzo haya."
     )
     _send(wa, conv, from_phone, msg)

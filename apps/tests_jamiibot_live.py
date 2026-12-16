@@ -322,3 +322,22 @@ class ParseCommandTests(SimpleTestCase):
         self.assertEqual(parse_command('endelea a1b2c3'), ('resume', 'a1b2c3'))
         self.assertEqual(parse_command('endelea 482913'), ('resume', '482913'))
         self.assertEqual(parse_command('endelea'), ('resume', None))
+
+
+class WordingTests(SimpleTestCase):
+    """Mteja anaambiwa "mtoa huduma", si "mtu wa kweli" au "mtu wa timu"."""
+
+    def test_default_handoff_message_says_mtoa_huduma(self):
+        from apps.chatbot.models import BotConfig
+        msg = BotConfig._meta.get_field('human_handoff_msg').default
+        self.assertIn('mtoa huduma', msg)
+        self.assertNotIn('mtu wa kweli', msg)
+
+    def test_asking_for_mtoa_huduma_starts_handoff(self):
+        from apps.chatbot.handoff import detect
+        self.assertTrue(detect('Naomba kuongea na mtoa huduma')[0])
+
+    def test_widget_status_says_mtoa_huduma(self):
+        from apps.chatbot.webchat import _WIDGET_JS
+        self.assertIn('Mtoa huduma yuko hapa', _WIDGET_JS)
+        self.assertNotIn('mtu wa timu', _WIDGET_JS.lower())

@@ -123,7 +123,7 @@ class BotConfig(models.Model):
     fallback_msg   = models.TextField(
         default="Samahani, sijaelewa vizuri. Tafadhali uliza kwa njia nyingine.")
     human_handoff_msg = models.TextField(
-        default="Nitakupeleka kwa mtu wa kweli sasa hivi. Subiri kidogo...",
+        default="Nakuunganisha na mtoa huduma wetu sasa hivi. Subiri kidogo...",
         help_text="Message when bot cannot handle and transfers to human"
     )
     whatsapp_number    = models.CharField(max_length=20, help_text="e.g. +255750123456", blank=True)

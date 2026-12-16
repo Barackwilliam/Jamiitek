@@ -438,7 +438,7 @@ def web_chat(request, bot_id):
         # namba ya kupiga kila ujumbe.
         if not replies:
             replies.append(
-                "Uko kwenye foleni ya kuhudumiwa na mtu wa timu yetu. "
+                "Uko kwenye foleni ya kuhudumiwa na mtoa huduma wetu. "
                 "Tafadhali subiri kidogo."
             )
         if call_number:
@@ -729,8 +729,8 @@ _WIDGET_JS = r"""
     if (typeof d.handoff === 'boolean') handoff = d.handoff;
     if (typeof d.live === 'boolean') live = d.live;
     setWaiting(handoff);
-    statusTx.textContent = live ? 'Mtu wa timu yuko hapa'
-                         : handoff ? 'Unasubiri mtu wa timu…'
+    statusTx.textContent = live ? 'Mtoa huduma yuko hapa'
+                         : handoff ? 'Unasubiri mtoa huduma…'
                          : (CFG.businessName || 'Mtandaoni');
   }
 
