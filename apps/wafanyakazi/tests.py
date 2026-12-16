@@ -201,6 +201,13 @@ class IbrahimuTests(Base):
 
 
 class GraceTests(Base):
+    def setUp(self):
+        super().setUp()
+        # Makala za migrations zina tarehe ya leo kwenye DB ya test — vionjo visiingilie
+        patcher = mock.patch.object(grace, 'VIONJO_FROM', date(9999, 1, 1))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_one_post_per_day_after_seven(self):
         self.assertEqual(grace.run(_at(6))['post'], 'bado mapema')
         grace.run(_at(8))
@@ -480,9 +487,11 @@ class FacebookTests(Base):
         draft = ('📖 Kichwa\n\n👇 Soma makala kamili kwenye link hapa chini\n\n#JamiiTek'
                  '\n\n🔗 https://www.jamiitek.com/blog/x/')
         caption = facebook.instagram_caption(draft)
-        self.assertIn('🌐 Zaidi: www.jamiitek.com', caption)
+        self.assertIn('🌐 Soma makala kamili: www.jamiitek.com/blog', caption)
         self.assertNotIn('hapa chini', caption)
         self.assertNotIn('http', caption)
+        other = facebook.instagram_caption('Post\n\n👇 Soma zaidi kwenye link hapa chini')
+        self.assertIn('🌐 Zaidi: www.jamiitek.com', other)
 
     def test_old_whatsapp_link_shows_as_number(self):
         from . import facebook

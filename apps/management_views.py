@@ -1134,6 +1134,12 @@ def news_blog_endpoint(request):
             spotlight_blog.run_and_notify()
         except Exception:
             logger.exception('JamiiTek Spotlight background run failed')
+        # Dawati la Jamii: mada 3 za changamoto za watu + rasimu 1 (Jumanne/Ijumaa).
+        try:
+            from apps import dawati_jamii
+            dawati_jamii.run()
+        except Exception:
+            logger.exception('Dawati la Jamii background run failed')
 
     threading.Thread(target=_bg, name='jamiitek-news-blog', daemon=True).start()
     return JsonResponse({'ok': True, 'status': 'started', 'date': today})

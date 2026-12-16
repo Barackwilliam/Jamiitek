@@ -186,8 +186,13 @@ def _instagram(kazi, photo_id):
     """
     from . import facebook
     if not photo_id:
-        return 'Instagram inahitaji picha, kwa hiyo post hii haikwenda Instagram.'
+        cover = _blog_cover(kazi)
+        if not cover:
+            return 'Instagram inahitaji picha, kwa hiyo post hii haikwenda Instagram.'
     try:
+        if not photo_id:
+            # Kionjo cha makala bila picha yako: jalada la makala linatumika Instagram
+            photo_id = facebook.upload_hidden_photo(facebook.cover_jpeg(cover))
         account = facebook.instagram_account()
         if not account:
             return 'Instagram haijaunganishwa na ukurasa wa Facebook, kwa hiyo haikwenda Instagram.'
@@ -196,6 +201,15 @@ def _instagram(kazi, photo_id):
     except facebook.FacebookError as exc:
         logger.warning('[wafanyakazi] Instagram kazi #%s: %s', kazi.pk, exc)
         return f'Instagram haikufanikiwa ({exc}) — iweke mwenyewe kwa simu.'
+
+
+def _blog_cover(kazi):
+    """Link ya jalada la makala kwa post ya Grace inayohusu makala ya blog, au ''."""
+    if not kazi.ref.startswith('blog:'):
+        return ''
+    from apps.models import BlogPost
+    post = BlogPost.objects.filter(pk=kazi.ref.split(':', 1)[1]).only('cover_image').first()
+    return (post.cover_image or '').strip() if post else ''
 
 
 def dismiss(kazi_id, reason='Umeachana nayo.'):

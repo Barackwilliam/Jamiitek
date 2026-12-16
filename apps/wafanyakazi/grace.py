@@ -14,11 +14,17 @@ kubonyeza "Nimeifanya".
 Pia anasoma comments mpya za ukurasa wa Facebook na kuandaa rasimu ya jibu kwa
 kila moja; jibu linawekwa tu baada ya wewe kulikubali.
 
+Kila makala mpya ya blog (si habari za teknolojia) inapata pia KIONJO chake
+(`_vionjo`): post fupi inayosimulia mwanzo wa kisa na kusimama kwenye swali,
+kisha "Soma makala kamili". Ukiikubali inaenda Facebook (kadi ya link) na
+Instagram (picha ya jalada la makala, bila link) — maneno ya William, 16 Des 2026.
+
 Mara moja kwa wiki pia anafanya ukaguzi wa SEO kutoka Google Search Console
 (apps/wafanyakazi/seo.py) na kuandaa vichwa vipya vya kurasa zinazopoteza mibofyo.
 """
-from datetime import timedelta
+from datetime import date, timedelta
 
+import html as html_lib
 import re
 
 from . import ai
@@ -42,6 +48,8 @@ def _blog(now):
     for post in (BlogPost.objects.filter(status='published', published_at__gte=now - timedelta(days=4))
                  .order_by('-published_at')[:10]):
         ref = f'blog:{post.pk}'
+        if _gets_teaser(post):
+            continue     # makala hii ina kionjo chake (_vionjo)
         if not _used(ref):
             facts = f"Makala ya blog ya JamiiTek yenye kichwa \"{post.title}\". Inahusu: {post.excerpt}"
             fallback = (f"📖 {post.title}\n\n"
@@ -217,6 +225,10 @@ def run(now):
     from . import maelezo, seo
     result = _post(now)
     try:
+        result['vionjo'] = _vionjo(now)
+    except Exception as exc:
+        result['vionjo'] = f'kosa: {type(exc).__name__}'
+    try:
         result['comments'] = _comments(now)
     except Exception as exc:
         result['comments'] = f'kosa: {type(exc).__name__}'
@@ -260,6 +272,99 @@ def _post(now):
           draft=lambda: _caption(facts, link, day, kind, fallback),
           ref=ref, priority=2, detail=facts[:600], link=link, channel='social')
     return {'post': label, 'expired': expired}
+
+
+# ── Vionjo vya makala ──────────────────────────────────────────────────────────
+# Makala zilizochapishwa kuanzia tarehe hii zinapata kionjo chake. Makala mbili za
+# kwanza (WhatsApp na iPhone, 16 Des 2026) vionjo vyake vilichapishwa Facebook kwa
+# mkono siku hiyo, kwa hiyo hazipati kionjo kingine wala post ya kila siku.
+VIONJO_FROM = date(2026, 12, 16)
+SHARED_BY_HAND = {'whatsapp-imedukuliwa-jinsi-ya-kuirudisha',
+                  'jinsi-ilivyokuwa-baada-ya-kupoteza-iphone-yangu'}
+VIONJO_LOOKBACK_DAYS = 4
+VIONJO_PER_RUN = 2
+BODY_FOR_AI = 3500
+
+
+def _gets_teaser(post):
+    """Makala za jamii/elimu (si habari za teknolojia) zilizochapishwa tangu VIONJO_FROM."""
+    if post.is_news or not post.published_at:
+        return False
+    from django.utils import timezone
+    return timezone.localtime(post.published_at).date() >= VIONJO_FROM
+
+
+def _plain(html, limit=BODY_FOR_AI):
+    """Maandishi ya makala bila HTML — AI inasoma kisa chenyewe, si muhtasari tu."""
+    text = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', html or '', flags=re.S | re.I)
+    text = re.sub(r'<br\s*/?>|</p>|</h[1-6]>|</li>', '\n', text, flags=re.I)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    text = html_lib.unescape(text).replace('\xa0', ' ')
+    text = re.sub(r'[ \t]+', ' ', text)
+    text = re.sub(r'\n\s*\n+', '\n', text).strip()
+    return text[:limit]
+
+
+def _teaser_fallback(post):
+    """Kionjo kisicho na AI: muhtasari wa makala, na swali la kumvuta msomaji."""
+    hook = _short(post.excerpt or _plain(post.body, 400), 220)
+    return (f"📖 {post.title}\n\n{hook}\n\n"
+            "Je, ungejua cha kufanya ingekuwa wewe?\n\n"
+            "#JamiiTek #Tanzania #Teknolojia")
+
+
+def _teaser(post, link):
+    """
+    Kionjo cha makala: mwanzo wa kisa (watu, mahali, wakati, hatari), kisha
+    kusimama kwenye swali kabla ya suluhisho. Hakuna hatua wala jibu — hizo
+    ziko kwenye makala. Mwisho ni "Soma makala kamili" na link (bila WhatsApp).
+    """
+    who = member(SLUG)
+    text = ai.write(
+        ai.persona(who['name'], who['role']),
+        f"MAKALA (tumia ukweli wa humu tu — usibuni majina, namba, bei wala matukio):\n"
+        f"Kichwa: {post.title}\nMuhtasari: {post.excerpt}\n\n{_plain(post.body)}\n\n"
+        "Andika KIONJO cha makala hii kwa Facebook na Instagram, kwa Kiswahili fasaha.\n"
+        "Lengo: msomaji ahisi kisa kinamhusu na atake kujua kilichoendelea, kisha abonyeze kusoma.\n"
+        "• Mstari wa kwanza: wakati wenye mvutano kutoka kwenye kisa (ujumbe, sauti, tukio), "
+        "na emoji moja mwanzoni.\n"
+        "• Kisha sentensi 2–4 fupi: nani, wapi, nini kilikuwa hatarini — kama kilivyo kwenye makala.\n"
+        "• Simama kabla ya suluhisho: usitoe hatua, ushauri wala jibu. Maliza maandishi kwa swali "
+        "moja linalomgusa msomaji mwenyewe.\n"
+        "• Kama makala inasema kisa ni cha mfano, sema hivyo kwa sentensi moja fupi.\n"
+        "• Usiweke link, namba ya simu wala wito wa kutuandikia — mwisho unaongezwa na mfumo.\n"
+        "• Mstari wa mwisho: hashtags 3–5 tu (mfano #JamiiTek #Tanzania).\n"
+        "Usiandike LinkedIn wala '———'.",
+        max_tokens=420, temperature=0.8)
+    text = text.split('———')[0] if text else _teaser_fallback(post)
+    return f"{_tidy(text, ENDINGS['makala'])}\n\n🔗 {link}"
+
+
+def _vionjo(now):
+    """Kionjo kimoja kwa kila makala mpya ya jamii/elimu — kinasubiri ukikubali."""
+    from apps.models import BlogPost
+
+    made = 0
+    recent = (BlogPost.objects.filter(status='published', is_news=False,
+                                      published_at__gte=now - timedelta(days=VIONJO_LOOKBACK_DAYS))
+              .order_by('published_at'))
+    for post in recent:
+        if made >= VIONJO_PER_RUN:
+            break
+        if not _gets_teaser(post) or post.slug in SHARED_BY_HAND:
+            continue
+        key = f'grace:kionjo:{post.pk}'
+        if Kazi.objects.filter(key=key).exists():
+            continue
+        link = site(f'/blog/{post.slug}/')
+        found(SLUG, key, f'Kionjo cha makala: {post.title}'[:200],
+              draft=lambda p=post, l=link: _teaser(p, l),
+              ref=f'blog:{post.pk}', priority=2, channel='social', link=link,
+              detail=(f'Kionjo cha makala "{post.title}" kwa Facebook na Instagram. '
+                      'Ukikubali, Facebook inaonyesha kadi ya makala, na Instagram inapata '
+                      'jalada la makala kama picha (kama hukuweka picha yako).')[:600])
+        made += 1
+    return made
 
 
 COMMENT_LOOKBACK = timedelta(days=3)
