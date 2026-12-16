@@ -42,12 +42,20 @@ def _email(kazi):
     # Maandishi ni yale uliyoidhinisha, bila kubadilishwa.
     from apps.utils.customer_email import render_customer_email
     _, html = render_customer_email(kazi.subject or kazi.title, kazi.draft)
+    from email.utils import parseaddr
+
+    from .team import department, department_email
+    # Jina la idara kwenye "From" (mf. "JamiiTek Sales Team"), anwani ileile
+    # iliyothibitishwa Brevo — kwa hiyo hakuna kinachoweza kukataliwa. Majibu ya
+    # mteja yanaenda kwa anwani ya idara (mauzo@...) ikiwa imewekwa kwenye env.
+    sender = parseaddr(getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '')[1] or 'info@jamiitek.com'
     msg = EmailMultiAlternatives(
         subject=kazi.subject or kazi.title,
         body=kazi.draft,
-        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'JamiiTek <info@jamiitek.com>'),
+        from_email=f"JamiiTek {department(kazi.worker, 'en')} <{sender}>",
         to=[kazi.recipient_email],
-        reply_to=[getattr(settings, 'WORKERS_REPLY_TO', '') or 'info@jamiitek.com'],
+        reply_to=[department_email(kazi.worker) or getattr(settings, 'WORKERS_REPLY_TO', '')
+                  or 'info@jamiitek.com'],
     )
     msg.attach_alternative(html, 'text/html')
     msg.send(fail_silently=False)
@@ -109,8 +117,14 @@ def approve(kazi_id, draft=None, photo=None):
     if not kazi.is_live:
         return False, f'Kazi hii tayari: {kazi.get_status_display()}.'
     if draft is not None and draft.strip():
+        before = kazi.draft
         kazi.draft = draft.strip()
         kazi.save(update_fields=['draft', 'updated_at'])
+        try:
+            from .mhakiki import record_edit
+            record_edit(kazi, before, kazi.draft)   # timu inajifunza kutoka marekebisho yako
+        except Exception:
+            logger.exception('[wafanyakazi] somo la kazi #%s', kazi.pk)
 
     try:
         if kazi.channel == 'email' and kazi.recipient_email and kazi.draft:

@@ -61,8 +61,34 @@ def member(slug):
                            'color': '#64748b', 'duty': '', 'title': '', 'photo': '', 'motto': ''})
 
 
+# Idara inayozungumza na mteja kwa niaba ya kila mfanyakazi. Wateja hawaambiwi
+# majina ya wafanyakazi wa AI: ujumbe unatoka kwa "Timu ya Mauzo, JamiiTek",
+# si kwa mtu ambaye hayupo. Anwani ya email ni ya hiari (env); bila hiyo
+# inatumika info@jamiitek.com.
+DEPARTMENTS = {
+    'selvester': ('Timu ya Mauzo', 'Sales Team', 'WORKERS_EMAIL_MAUZO'),
+    'diana': ('Timu ya Malipo', 'Billing Team', 'WORKERS_EMAIL_MALIPO'),
+    'ibrahimu': ('Timu ya Huduma kwa Wateja', 'Customer Care Team', 'WORKERS_EMAIL_MSAADA'),
+    'grace': ('Timu ya Masoko', 'Marketing Team', 'WORKERS_EMAIL_MASOKO'),
+    'william': ('Ofisi ya JamiiTek', 'JamiiTek Office', 'WORKERS_EMAIL_OFISI'),
+}
+
+
+def department(slug, lang='sw'):
+    sw, en, _ = DEPARTMENTS.get(slug, DEPARTMENTS['william'])
+    return en if lang == 'en' else sw
+
+
+def department_email(slug):
+    """Anwani ya idara (mf. mauzo@jamiitek.com) kama imewekwa kwenye env, au ''."""
+    import os
+    _, _, env = DEPARTMENTS.get(slug, DEPARTMENTS['william'])
+    return os.getenv(env, '').strip()
+
+
 def signature(slug, lang='sw'):
-    """Sahihi ya mfanyakazi. Email za wateja ni kwa Kiingereza (lang='en')."""
-    w = member(slug)
-    role = (w.get('role_en') or w['role']) if lang == 'en' else w['role']
-    return f"{w['name']}\n{role} — JamiiTek"
+    """Sahihi ya ujumbe kwa mteja: idara na JamiiTek. Email za wateja ni kwa Kiingereza (lang='en')."""
+    dept = department(slug, lang)
+    if slug == 'william':
+        return dept
+    return f"{dept}\nJamiiTek"

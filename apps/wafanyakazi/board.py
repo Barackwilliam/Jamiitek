@@ -44,6 +44,10 @@ def found(worker, key, title, *, draft=None, **fields):
     kazi = Kazi.objects.create(
         worker=worker, key=key, title=title[:200], draft=text or '', subject=subject[:200],
         status=Kazi.AWAITING if text else Kazi.OPEN, **fields)
+    if text:
+        # Mhakiki anakagua kabla rasimu haijakufikia
+        from .mhakiki import kagua
+        kagua(kazi)
     return kazi, True
 
 

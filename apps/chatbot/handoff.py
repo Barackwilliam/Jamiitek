@@ -202,7 +202,14 @@ def handle_owner_command(bot, wa, from_phone, text):
         return False
 
     if cmd == 'help':
-        wa.send_text(from_phone, HELP_TEXT)
+        text = HELP_TEXT
+        try:
+            from apps.wafanyakazi import amri
+            if amri.is_team_bot(bot):
+                text += amri.HELP
+        except Exception:
+            pass
+        wa.send_text(from_phone, text)
         return True
 
     waiting = (Conversation.objects

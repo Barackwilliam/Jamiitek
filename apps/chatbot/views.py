@@ -1221,6 +1221,14 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     if msg_data.get('channel') != 'web' and bot.is_owner(from_phone):
         if handoff.handle_owner_command(bot, wa, from_phone, text):
             return
+        # Amri za timu ya AI ya JamiiTek (maamuzi, "Timu, ..." kwa sauti) —
+        # bot ya JamiiTek yenyewe tu; bot za wateja zinapita kama kawaida.
+        try:
+            from apps.wafanyakazi import amri as _team
+            if _team.handle(bot, wa, from_phone, text):
+                return
+        except Exception:
+            logger.exception('[%s] amri za timu', bot.session_name)
 
     # ── HUDUMA IMESIMAMA (trial imeisha / haijalipiwa / jumbe zimeisha) ──
     # Awali bot ilimwandikia KILA mteja: "Samahani, huduma hii

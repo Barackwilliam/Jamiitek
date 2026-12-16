@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.management_views import staff_required
 
-from . import actions, facebook, mtihani, ofisi, runner, wilife
+from . import actions, facebook, kadi, maamuzi, mtihani, ofisi, runner, wilife
 from .models import Alama, Kazi, Mtihani, Ripoti
 from .team import TEAM, member
 from .william import snapshot
@@ -72,7 +72,22 @@ def dashboard(request):
         'wilife_ready': wilife.is_configured(),
         'facebook_ready': facebook.is_configured(),
         'awaiting_total': Kazi.objects.filter(status=Kazi.AWAITING).count(),
+        'kadi': [r for r in kadi.scores(timezone.now()) if r['rasimu'] or r['zimekataliwa']],
     })
+
+
+@staff_required
+@require_POST
+def decisions_now(request):
+    """Tuma orodha ya maamuzi kwenye WhatsApp yako sasa hivi."""
+    result = maamuzi.send(timezone.now())
+    if result == 'hakuna kinachosubiri':
+        messages.success(request, 'Hakuna kinachosubiri uamuzi wako sasa hivi.')
+    elif result == 'haikufika':
+        messages.error(request, 'Orodha haikufika. Angalia kama JamiiBot imeunganishwa na WhatsApp.')
+    else:
+        messages.success(request, f'Orodha ya maamuzi imetumwa ({result}). Jibu kwenye WhatsApp, mfano "1 ndio 2 hapana".')
+    return redirect('wafanyakazi_dashboard')
 
 
 @staff_required

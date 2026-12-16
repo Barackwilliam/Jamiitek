@@ -57,6 +57,10 @@ class Kazi(models.Model):
     wilife_code = models.CharField(max_length=12, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     result = models.CharField(max_length=400, blank=True)
+    ubora = models.PositiveSmallIntegerField(null=True, blank=True,
+                                             help_text='Alama ya Mhakiki (0-10) kwa rasimu hii')
+    ukaguzi = models.CharField(max_length=400, blank=True,
+                               help_text='Alichoona Mhakiki kwenye rasimu')
 
     class Meta:
         ordering = ['priority', '-created_at']
@@ -221,3 +225,94 @@ class SeoBadiliko(models.Model):
         if a_clk < b_clk * 0.8 and a_ctr < b_ctr:
             return 'imeshuka', 'Clicks na CTR zimeshuka — fikiria kurudisha kichwa cha zamani'
         return 'sawa', 'Hakuna tofauti kubwa'
+
+
+class Ukweli(models.Model):
+    """
+    Kitabu kimoja cha ukweli: bei, namba, saa za kazi na sera za JamiiTek.
+
+    Kila mfanyakazi anakisoma kabla ya kuandika (ai.persona), Mhakiki
+    anakitumia kukagua rasimu, na JamiiBot ya JamiiTek inapewa nakala
+    ukibonyeza "Tuma kwa JamiiBot" kwenye admin. Ukibadilisha bei hapa,
+    inabadilika kila mahali.
+    """
+
+    key = models.SlugField(max_length=60, unique=True)
+    jina = models.CharField(max_length=120, help_text='Mfano: Namba ya WhatsApp')
+    thamani = models.CharField(max_length=400)
+    kundi = models.CharField(max_length=40, default='Jumla',
+                             help_text='Mawasiliano, Bei, Sera...')
+    order = models.PositiveSmallIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'jina']
+        verbose_name = 'Ukweli wa JamiiTek'
+        verbose_name_plural = 'Kitabu cha ukweli'
+
+    def __str__(self):
+        return f'{self.jina}: {self.thamani}'
+
+
+class Somo(models.Model):
+    """
+    Somo kutoka kwa mmiliki: rasimu aliyoirekebisha kabla ya kuikubali,
+    au maelekezo aliyotoa ("badilisha: ..."). Mfanyakazi husika anasoma
+    masomo yake ya karibuni kila anapoandika, ili kosa lisijirudie.
+    """
+
+    worker = models.CharField(max_length=20, choices=CHOICES, db_index=True)
+    kazi = models.ForeignKey(Kazi, on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name='masomo')
+    channel = models.CharField(max_length=10, blank=True)
+    kabla = models.TextField(blank=True)
+    baada = models.TextField(blank=True)
+    maelekezo = models.CharField(max_length=400, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Somo la timu'
+        verbose_name_plural = 'Masomo ya timu'
+
+    def __str__(self):
+        return f'{self.worker}: {self.maelekezo or "rasimu iliyorekebishwa"}'[:80]
+
+
+class Mradi(models.Model):
+    """
+    Mradi wa mteja unaoendelea (tovuti, mfumo, app).
+
+    Unaundwa wenyewe proposal ikikubaliwa, au unauongeza kwenye admin.
+    Kila Ijumaa Ibrahimu anaandaa ripoti ya maendeleo kwa mteja; ukiweka
+    hali "Imekabidhiwa", timu inaandaa orodha ya makabidhiano, ombi la
+    review na kesi ya mafanikio.
+    """
+
+    ACTIVE, PAUSED, HANDED = 'inaendelea', 'imesimama', 'imekabidhiwa'
+    STATUS = [(ACTIVE, 'Inaendelea'), (PAUSED, 'Imesimama'), (HANDED, 'Imekabidhiwa')]
+
+    jina = models.CharField(max_length=200, help_text='Mfano: Website ya Duka la Juma')
+    aina = models.CharField(max_length=60, blank=True, help_text='Website, mfumo, app, JamiiBot...')
+    mteja = models.CharField(max_length=160)
+    simu = models.CharField(max_length=40, blank=True)
+    email = models.EmailField(blank=True)
+    proposal = models.OneToOneField('apps.Proposal', on_delete=models.SET_NULL, null=True,
+                                    blank=True, related_name='mradi')
+    status = models.CharField(max_length=14, choices=STATUS, default=ACTIVE, db_index=True)
+    asilimia = models.PositiveSmallIntegerField(default=0, help_text='Maendeleo kwa asilimia (0-100)')
+    kilichofanyika = models.TextField(blank=True, help_text='Kilichofanyika wiki hii (mistari mifupi)')
+    kinachofuata = models.TextField(blank=True, help_text='Hatua inayofuata')
+    deadline = models.DateField(null=True, blank=True)
+    live_url = models.URLField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    handed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['status', 'deadline', '-created_at']
+        verbose_name = 'Mradi'
+        verbose_name_plural = 'Miradi'
+
+    def __str__(self):
+        return f'{self.jina} ({self.mteja})'
