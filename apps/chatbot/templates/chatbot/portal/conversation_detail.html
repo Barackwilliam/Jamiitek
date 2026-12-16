@@ -173,6 +173,7 @@
       </div>
       <span style="margin-left:auto;display:flex;gap:6px">
         <span id="bannedBadge" class="jt-badge b-suspended" style="{% if not conv.is_banned %}display:none{% endif %}">BANNED</span>
+        {% if conv.rating %}<span class="jt-badge {% if conv.rating == 'up' %}b-active{% else %}b-suspended{% endif %}" title="Customer rating">{% if conv.rating == 'up' %}👍 RATED GOOD{% else %}👎 RATED BAD{% endif %}</span>{% endif %}
         <span id="handoffBadge" class="jt-badge b-trial" style="{% if not conv.is_human_handoff %}display:none{% endif %}"><span class="live-dot"></span>BOT PAUSED</span>
       </span>
     </div>

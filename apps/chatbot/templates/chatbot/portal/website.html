@@ -51,6 +51,70 @@
 .warn i{margin-top:2px;flex-shrink:0}
 
 .try-row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* widget settings */
+.set-grid{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:start}
+@media(max-width:760px){.set-grid{grid-template-columns:1fr}}
+.set-row{padding:14px 0;border-bottom:1px solid var(--border)}
+.set-row:first-child{padding-top:0}
+.set-row:last-of-type{border-bottom:none}
+.set-lbl{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:4px;display:block}
+.set-hint{font-size:12.5px;color:var(--text-3);line-height:1.5;margin:0 0 10px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;
+  box-shadow:0 0 0 1px var(--border)}
+.sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+.sw-pick{width:34px;height:34px;border:none;background:none;padding:0;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg label{padding:8px 14px;font-size:13px;color:var(--text-2);cursor:pointer;user-select:none}
+.seg input{display:none}
+.seg input:checked+span{color:var(--text);font-weight:600}
+.seg label:has(input:checked){background:var(--gold-d)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--text-2);line-height:1.5;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--gold)}
+.chk.disabled{opacity:.55;cursor:default}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.day{position:relative}
+.day input{position:absolute;opacity:0;pointer-events:none}
+.day span{display:inline-block;padding:6px 10px;border:1px solid var(--border);border-radius:8px;
+  font-size:12.5px;color:var(--text-2);cursor:pointer}
+.day input:checked+span{background:var(--gold-d);border-color:var(--border-s);color:var(--gold);font-weight:600}
+.times{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--text-2)}
+.times input,.set-sel{background:var(--bg-2,#0b1730);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:7px 10px;font-size:13px}
+.hours-box[hidden]{display:none}
+.set-foot{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.set-msg{font-size:13px}
+.set-msg.ok{color:var(--green)}.set-msg.err{color:var(--red,#ef4444)}
+.paid-tag{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--gold);
+  border:1px solid var(--border-s);border-radius:5px;padding:1px 6px;margin-left:6px}
+
+/* live preview */
+.pv{position:sticky;top:16px}
+.pv-stage{position:relative;height:330px;border-radius:14px;border:1px solid var(--border);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 10px,transparent 10px 20px);overflow:hidden}
+.pv-panel{position:absolute;bottom:64px;right:12px;width:210px;border-radius:12px;overflow:hidden;
+  background:#0B141A;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.pv-head{display:flex;gap:8px;align-items:center;padding:9px 10px}
+.pv-av{width:26px;height:26px;border-radius:50%;background:#fff url('/static/img/jamiibot-icon.png') center/cover}
+.pv-title{font-size:12.5px;font-weight:700}
+.pv-status{font-size:10.5px;display:flex;align-items:center;gap:4px}
+.pv-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.pv-hours{background:#182229;color:#AEBAC1;font-size:10px;padding:5px 10px}
+.pv-hours[hidden]{display:none}
+.pv-body{padding:10px;display:flex;flex-direction:column;gap:6px;min-height:110px}
+.pv-b{font-size:11px;line-height:1.4;color:#E9EDEF;padding:6px 8px;border-radius:8px;max-width:85%}
+.pv-b.in{background:#202C33;align-self:flex-start}
+.pv-b.out{background:#005C4B;align-self:flex-end}
+.pv-rate{background:#111B21;color:#AEBAC1;font-size:10px;padding:5px;text-align:center}
+.pv-rate[hidden]{display:none}
+.pv-brand{background:#111B21;color:#667781;font-size:9.5px;text-align:center;padding:4px}
+.pv-brand[hidden]{display:none}
+.pv-launch{position:absolute;bottom:12px;right:12px;width:42px;height:42px;border-radius:50%;
+  background:#fff url('/static/img/jamiibot-icon.png') center/cover}
+.pv-stage.left .pv-panel{right:auto;left:12px}
+.pv-stage.left .pv-launch{right:auto;left:12px}
+.pv-cap{font-size:12px;color:var(--text-3);text-align:center;margin-top:8px}
 </style>
 {% endblock %}
 
@@ -127,6 +191,113 @@
       <div>Works on phone and desktop, and never changes the look of your website.</div></div>
   </div>
 
+  <!-- WIDGET SETTINGS -->
+  <div class="steps-card" id="wsCard">
+    <h3><i class="fas fa-sliders" style="color:var(--gold)"></i> Chat window settings</h3>
+    <div class="set-grid">
+      <form id="wsForm" data-jt-skip data-url="{% url 'chatbot_widget_settings' %}" novalidate>
+        {% csrf_token %}
+        <div class="set-row">
+          <span class="set-lbl">Colour</span>
+          <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.</p>
+          <div class="swatches">
+            {% for c in swatches %}<button type="button" class="sw{% if c == wset.color %} on{% endif %}" data-c="{{ c }}" style="background:{{ c }}" aria-label="{{ c }}"></button>{% endfor %}
+            <input type="color" class="sw-pick" name="color" value="{{ wset.color }}" aria-label="Custom colour">
+          </div>
+        </div>
+
+        <div class="set-row">
+          <span class="set-lbl">Position</span>
+          <div class="seg">
+            <label><input type="radio" name="position" value="right" {% if wset.position == 'right' %}checked{% endif %}><span>Bottom right</span></label>
+            <label><input type="radio" name="position" value="left" {% if wset.position == 'left' %}checked{% endif %}><span>Bottom left</span></label>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <span class="set-lbl">Language of the chat window</span>
+          <p class="set-hint">The buttons and system messages. Your bot still replies in the language each customer writes in.</p>
+          <div class="seg">
+            <label><input type="radio" name="lang" value="sw" {% if wset.lang == 'sw' %}checked{% endif %}><span>Kiswahili</span></label>
+            <label><input type="radio" name="lang" value="en" {% if wset.lang == 'en' %}checked{% endif %}><span>English</span></label>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <label class="chk"><input type="checkbox" name="hours_on" value="1" {% if wset.hours.on %}checked{% endif %}>
+            <span><strong style="color:var(--text)">Office hours</strong><br>
+            Outside these hours, a customer who asks for your team is told you are away and asked to leave a number or email. The bot keeps helping.</span></label>
+          <div class="hours-box" {% if not wset.hours.on %}hidden{% endif %}>
+            <div class="days">
+              {% for i, d in day_names %}<label class="day"><input type="checkbox" name="days" value="{{ i }}" {% if i in wset.hours.days %}checked{% endif %}><span>{{ d }}</span></label>{% endfor %}
+            </div>
+            <div class="times">From <input type="time" name="start" value="{{ wset.hours.start }}"> to <input type="time" name="end" value="{{ wset.hours.end }}"> <span style="color:var(--text-3)">(Dar es Salaam time)</span></div>
+            <label class="chk" style="margin-top:12px"><input type="checkbox" name="hide_offline" value="1" {% if wset.hide_offline %}checked{% endif %}>
+              <span>Hide the chat button outside office hours</span></label>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <span class="set-lbl">When a customer waits for your team</span>
+          <p class="set-hint">If nobody replies within this time, the bot tells the customer your team is busy, asks for a number or email, and keeps helping.</p>
+          <select name="rescue_minutes" class="set-sel">
+            {% for m in rescue_choices %}<option value="{{ m }}" {% if m == wset.rescue_minutes %}selected{% endif %}>{{ m }} minute{{ m|pluralize }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="set-row">
+          <label class="chk"><input type="checkbox" name="rating" value="1" {% if wset.rating %}checked{% endif %}>
+            <span>Ask customers to rate the chat (👍 / 👎). You see the rating in Conversations.</span></label>
+        </div>
+
+        <div class="set-row">
+          <label class="chk{% if not wset.can_hide_branding %} disabled{% endif %}"><input type="checkbox" name="hide_branding" value="1" {% if wset.hide_branding and wset.can_hide_branding %}checked{% endif %} {% if not wset.can_hide_branding %}disabled{% endif %}>
+            <span>Hide “Powered by JamiiBot”<span class="paid-tag">PAID PLANS</span>
+            {% if not wset.can_hide_branding %}<br><span style="color:var(--text-3)">Available once your plan is paid. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a></span>{% endif %}</span></label>
+        </div>
+
+        <div class="set-foot">
+          <button type="submit" class="jt-btn btn-primary" id="wsSave"><i class="fas fa-check"></i>&nbsp; Save settings</button>
+          <span class="set-msg" id="wsMsg" role="status"></span>
+        </div>
+      </form>
+
+      <div class="pv">
+        <div class="pv-stage{% if wset.position == 'left' %} left{% endif %}" id="pvStage">
+          <div class="pv-panel">
+            <div class="pv-head" id="pvHead">
+              <div class="pv-av"></div>
+              <div><div class="pv-title">{{ bot.bot_name }}</div>
+                <div class="pv-status"><span class="pv-dot" id="pvDot"></span><span id="pvStatus"></span></div></div>
+            </div>
+            <div class="pv-hours" id="pvHours" hidden></div>
+            <div class="pv-body">
+              <div class="pv-b in" id="pvGreet"></div>
+              <div class="pv-b out" id="pvOut"></div>
+            </div>
+            <div class="pv-rate" id="pvRate"></div>
+            <div class="pv-brand" id="pvBrand"></div>
+          </div>
+          <div class="pv-launch" id="pvLaunch"></div>
+        </div>
+        <div class="pv-cap" id="pvCap">Preview</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIRECT LINK -->
+  <div class="code-card">
+    <span class="code-label"><i class="fas fa-link"></i>&nbsp; Direct chat link</span>
+    <p style="font-size:13.5px;color:var(--text-2);line-height:1.6;margin:0 0 12px">
+      No website? Share this link on Instagram, Facebook, your business card or by SMS.
+      It opens the same chat on a page of its own.</p>
+    <div class="code-box"><code id="directUrl">{{ direct_url }}</code></div>
+    <div class="try-row" style="margin-top:14px">
+      <button type="button" class="jt-btn btn-primary" id="copyDirect"><i class="fas fa-copy"></i>&nbsp; Copy link</button>
+      <a class="jt-btn btn-ghost" href="{{ direct_url }}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i>&nbsp; Open</a>
+    </div>
+  </div>
+
   <!-- TRY IT -->
   <div class="code-card">
     <span class="code-label"><i class="fas fa-flask"></i>&nbsp; Try it now</span>
@@ -147,6 +318,108 @@
 {% endblock %}
 
 {% block extra_js %}
+
+{{ wset|json_script:"wsData" }}
+<script>
+(function(){
+  var form = document.getElementById('wsForm');
+  if (!form) return;
+  var data = JSON.parse(document.getElementById('wsData').textContent);
+  var TXT = {
+    sw: {online:'{{ bot.business_name|escapejs }}' || 'Mtandaoni', offline:'Tuko nje ya saa za kazi', hours:'Saa za kazi',
+         greet:'Karibu! Nitakusaidiaje leo?', out:'Bei ya huduma ni ngapi?', rate:'Je, mazungumzo haya yamekusaidia? 👍 👎',
+         powered:'Inaendeshwa na JamiiBot'},
+    en: {online:'{{ bot.business_name|escapejs }}' || 'Online', offline:"We're outside office hours", hours:'Office hours',
+         greet:'Karibu! Nitakusaidiaje leo?', out:'How much does it cost?', rate:'Did this chat help you? 👍 👎',
+         powered:'Powered by JamiiBot'}
+  };
+  var DAYS = {sw:['Jumatatu','Jumanne','Jumatano','Alhamisi','Ijumaa','Jumamosi','Jumapili'],
+              en:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']};
+  var $ = function(id){ return document.getElementById(id); };
+  var hoursBox = form.querySelector('.hours-box');
+  var picker = form.querySelector('input[name=color]');
+
+  function textOn(hex){
+    var c = hex.replace('#',''), v = [0,2,4].map(function(i){
+      var x = parseInt(c.substr(i,2),16)/255; return x <= .03928 ? x/12.92 : Math.pow((x+.055)/1.055,2.4); });
+    var L = .2126*v[0] + .7152*v[1] + .0722*v[2];
+    return (1.05/(L+.05)) >= ((L+.05)/.05) ? '#FFFFFF' : '#0B141A';
+  }
+  function val(name){ var el = form.querySelector('[name='+name+']:checked'); return el ? el.value : ''; }
+  function on(name){ var el = form.querySelector('[name='+name+']'); return !!(el && el.checked && !el.disabled); }
+  function label(days, a, b, lang){
+    days = days.slice().sort(); if (!days.length) return '';
+    var names = DAYS[lang], parts = [], s = null, p = null;
+    days.forEach(function(d){ if (s === null){ s = p = d; } else if (d === p+1){ p = d; } else { parts.push([s,p]); s = p = d; } });
+    parts.push([s,p]);
+    return parts.map(function(r){ return r[0]===r[1] ? names[r[0]] : names[r[0]]+'–'+names[r[1]]; }).join(', ') + ' ' + a + '–' + b;
+  }
+
+  function render(){
+    var c = picker.value.toUpperCase(), ct = textOn(c), lang = val('lang') || 'sw', t = TXT[lang];
+    var hoursOn = on('hours_on');
+    hoursBox.hidden = !hoursOn;
+    form.querySelectorAll('.sw').forEach(function(b){ b.classList.toggle('on', b.dataset.c === c); });
+    var head = $('pvHead'); head.style.background = c; head.style.color = ct;
+    $('pvStatus').style.color = ct === '#FFFFFF' ? 'rgba(255,255,255,.82)' : 'rgba(11,20,26,.72)';
+    $('pvStatus').textContent = previewOffline ? t.offline : t.online;
+    $('pvDot').style.background = previewOffline ? '#9AA5AD' : (ct === '#FFFFFF' ? '#7CFFB2' : '#0B7A55');
+    var days = Array.prototype.map.call(form.querySelectorAll('[name=days]:checked'), function(x){ return +x.value; });
+    var lbl = label(days, form.querySelector('[name=start]').value, form.querySelector('[name=end]').value, lang);
+    $('pvHours').hidden = !(previewOffline && lbl);
+    $('pvHours').textContent = t.hours + ': ' + lbl;
+    $('pvGreet').textContent = t.greet;
+    $('pvOut').textContent = t.out;
+    $('pvRate').hidden = !on('rating');
+    $('pvRate').textContent = t.rate;
+    $('pvBrand').hidden = on('hide_branding');
+    $('pvBrand').textContent = t.powered;
+    $('pvLaunch').style.boxShadow = '0 0 0 3px ' + c + ',0 6px 16px rgba(0,0,0,.4)';
+    $('pvStage').classList.toggle('left', val('position') === 'left');
+    $('pvCap').innerHTML = hoursOn
+      ? 'Preview: <a href="#" id="pvToggle" style="color:var(--gold)">' + (previewOffline ? 'show inside office hours' : 'show outside office hours') + '</a>'
+      : 'Preview';
+    var tg = $('pvToggle');
+    if (tg) tg.addEventListener('click', function(e){ e.preventDefault(); previewOffline = !previewOffline; render(); });
+  }
+  var previewOffline = false;
+
+  form.addEventListener('click', function(e){
+    var sw = e.target.closest('.sw'); if (!sw) return;
+    picker.value = sw.dataset.c; render();
+  });
+  form.addEventListener('input', render);
+  form.addEventListener('change', function(e){
+    if (e.target.name === 'hours_on' && !e.target.checked) previewOffline = false;
+    render();
+  });
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn = $('wsSave'), msg = $('wsMsg');
+    btn.disabled = true; msg.className = 'set-msg'; msg.textContent = 'Saving…';
+    fetch(form.dataset.url, {method:'POST', body:new FormData(form), credentials:'same-origin',
+                             headers:{'X-Requested-With':'XMLHttpRequest'}})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Could not save. Try again.'}; }); })
+      .then(function(d){
+        if (d.ok){ msg.className = 'set-msg ok'; msg.textContent = 'Saved. Your website chat uses these settings within a minute or two.'; }
+        else { msg.className = 'set-msg err'; msg.textContent = d.error || 'Could not save. Try again.'; }
+      })
+      .catch(function(){ msg.className = 'set-msg err'; msg.textContent = 'No connection. Try again.'; })
+      .finally(function(){ btn.disabled = false; });
+  });
+
+  var cd = $('copyDirect');
+  if (cd) cd.addEventListener('click', function(){
+    var text = $('directUrl').innerText;
+    var done = function(){ cd.innerHTML = '<i class="fas fa-check"></i>&nbsp; Copied!';
+      setTimeout(function(){ cd.innerHTML = '<i class="fas fa-copy"></i>&nbsp; Copy link'; }, 2200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done);
+  });
+
+  render();
+})();
+</script>
 <script>
 function copySnippet(){
   var text = document.getElementById('snippet').innerText;
@@ -176,7 +449,7 @@ function loadWidget(){
     return;
   }
   var s = document.createElement('script');
-  s.src = "{{ widget_src }}"; s.defer = true;
+  s.src = "{{ widget_src }}?v=" + Date.now(); s.defer = true;
   document.body.appendChild(s);
   btn.innerHTML = '<i class="fas fa-check"></i>&nbsp; Look bottom-right ↘';
   btn.disabled = true;

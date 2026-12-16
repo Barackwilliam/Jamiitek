@@ -203,6 +203,7 @@
         <div class="msg-count" style="margin-top:5px">{{ conv.message_count }} msgs</div>
         {% if conv.is_human_handoff %}<div style="margin-top:4px"><span class="jt-badge b-trial" style="font-size:9px">WAITING</span></div>{% endif %}
         {% if conv.is_banned %}<div style="margin-top:4px"><span class="jt-badge b-suspended" style="font-size:9px">BANNED</span></div>{% endif %}
+        {% if conv.rating %}<div style="margin-top:4px;font-size:13px" title="Customer rating">{% if conv.rating == 'up' %}👍{% else %}👎{% endif %}</div>{% endif %}
       </div>
     </a>
     {% empty %}
