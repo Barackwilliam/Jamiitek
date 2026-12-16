@@ -61,8 +61,26 @@ def member(slug):
                            'color': '#64748b', 'duty': '', 'title': '', 'photo': '', 'motto': ''})
 
 
+# Idara inayozungumza na mteja kwa niaba ya kila mfanyakazi. Wateja hawaambiwi
+# majina ya wafanyakazi wa AI: ujumbe unatoka kwa "Timu ya Mauzo, JamiiTek",
+# si kwa mtu ambaye hayupo. Majibu yote ya wateja yanarudi info@jamiitek.com.
+DEPARTMENTS = {
+    'selvester': ('Timu ya Mauzo', 'Sales Team'),
+    'diana': ('Timu ya Malipo', 'Billing Team'),
+    'ibrahimu': ('Timu ya Huduma kwa Wateja', 'Customer Care Team'),
+    'grace': ('Timu ya Masoko', 'Marketing Team'),
+    'william': ('Ofisi ya JamiiTek', 'JamiiTek Office'),
+}
+
+
+def department(slug, lang='sw'):
+    sw, en = DEPARTMENTS.get(slug, DEPARTMENTS['william'])
+    return en if lang == 'en' else sw
+
+
 def signature(slug, lang='sw'):
-    """Sahihi ya mfanyakazi. Email za wateja ni kwa Kiingereza (lang='en')."""
-    w = member(slug)
-    role = (w.get('role_en') or w['role']) if lang == 'en' else w['role']
-    return f"{w['name']}\n{role} — JamiiTek"
+    """Sahihi ya ujumbe kwa mteja: idara na JamiiTek. Email za wateja ni kwa Kiingereza (lang='en')."""
+    dept = department(slug, lang)
+    if slug == 'william':
+        return dept
+    return f"{dept}\nJamiiTek"

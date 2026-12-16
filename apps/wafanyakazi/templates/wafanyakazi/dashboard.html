@@ -214,6 +214,11 @@
       <form method="post" action="{% url 'wafanyakazi_run' %}">{% csrf_token %}<input type="hidden" name="ripoti" value="wiki">
         <button class="of-b" title="Muhtasari wa wiki">📅 Wiki</button></form>
       <a class="of-b" href="{% url 'wafanyakazi_exam' %}">🧪 Mtihani</a>
+      <form method="post" action="{% url 'wafanyakazi_maamuzi' %}">{% csrf_token %}
+        <button class="of-b" title="Tuma orodha ya maamuzi kwenye WhatsApp sasa">✅ Maamuzi</button></form>
+      <a class="of-b" href="/admin/wafanyakazi/ukweli/" title="Bei, simu na saa ambazo timu nzima na JamiiBot hutumia">📘 Kitabu cha ukweli</a>
+      <a class="of-b" href="/admin/wafanyakazi/mradi/" title="Miradi ya wateja na ripoti za Ijumaa">📂 Miradi</a>
+      <a class="of-b" href="/admin/wafanyakazi/somo/" title="Timu imejifunza nini kutoka kwa marekebisho yako">🧠 Masomo</a>
     </div>
   </header>
 
@@ -322,7 +327,9 @@
             {% if k.channel != 'none' %}<span class="pill">{{ k.get_channel_display }}</span>{% endif %}
             {% if k.reminders %}<span class="pill amber">William amekumbusha ×{{ k.reminders }}</span>{% endif %}
             {% if k.wilife_code %}<span class="pill blue">wILife: OK {{ k.wilife_code }}</span>{% endif %}
+            {% if k.ubora %}<span class="pill{% if k.ubora < 7 %} amber{% else %} blue{% endif %}" title="{{ k.ukaguzi }}">Mhakiki: {{ k.ubora }}/10</span>{% endif %}
           </div>
+          {% if k.is_live and k.ubora and k.ubora < 7 and k.ukaguzi %}<div class="pic-note">🔎 {{ k.ukaguzi }}</div>{% endif %}
           {% if k.detail %}<div class="det">{% if k.channel == 'seo' %}{{ k.detail|truncatechars:1400 }}{% else %}{{ k.detail|truncatechars:420 }}{% endif %}</div>{% endif %}
 
           {% if k.is_live %}
@@ -390,6 +397,22 @@
           {% endfor %}
         </ul>
       </div>
+
+      {% if kadi %}
+      <div class="of-card rise" id="kadi" style="--i:6">
+        <div class="of-h" style="margin-bottom:2px"><h2><i class="fas fa-medal" style="color:#fcd34d"></i> Kadi ya alama (siku 7)</h2></div>
+        <ul class="of-feed">
+          {% for r in kadi %}
+          <li><span></span><p><b>{{ r.name }}</b>: rasimu {{ r.rasimu }}
+            {% if r.zimekubaliwa %} · zimekubaliwa {{ r.zimekubaliwa }}{% endif %}
+            {% if r.zimerekebishwa %} · umerekebisha {{ r.zimerekebishwa }}{% endif %}
+            {% if r.zimekataliwa %} · umekataa {{ r.zimekataliwa }}{% endif %}
+            {% if r.ubora %} · ubora {{ r.ubora }}/10{% endif %}
+            {% if r.muda is not None %}<time>uamuzi baada ya saa {{ r.muda }}</time>{% endif %}</p></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
 
       <div class="of-card rise" id="ripoti" style="--i:6">
         <div class="of-h" style="margin-bottom:2px"><h2><img src="{% static lead.photo %}" alt="" width="22" height="22" style="border-radius:7px"> Ripoti za William</h2></div>

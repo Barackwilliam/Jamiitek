@@ -219,6 +219,14 @@ def weekly_report(now, header=True):
     lines.append(f"  • Wateja waliosubiri binadamu: {new.filter(key__startswith='ibra:handoff:').count()}")
     lines.append("")
 
+    try:
+        from .kadi import lines as kadi_lines
+        card = kadi_lines(now)
+        if card:
+            lines += card + [""]
+    except Exception:
+        pass
+
     waiting = Kazi.objects.filter(status=Kazi.AWAITING).count()
     stale = _stale_lines(now)
     lines.append("➡️ *Kinachofuata*")

@@ -68,7 +68,8 @@ class DianaTests(Base):
         self.assertEqual(kazi.recipient_email, 'asha@example.com')
         self.assertIn('imechelewa (siku 20)', kazi.title)
         self.assertIn(f'/invoice/{inv.token}/', kazi.draft)
-        self.assertIn('Diana', kazi.draft)
+        self.assertIn('Billing Team\nJamiiTek', kazi.draft)   # idara, si jina la AI
+        self.assertNotIn('Diana', kazi.draft)
 
     def test_same_invoice_is_one_task_and_paying_closes_it(self):
         inv = self.invoice()
@@ -96,7 +97,7 @@ class DianaTests(Base):
         self.assertEqual(kazi.draft.count('Hello Asha Shop'), 1)            # email kwa mteja: Kiingereza
         self.assertIn('Thank you,', kazi.draft)
         self.assertNotIn('Habari', kazi.draft)
-        self.assertIn('Finance and office — JamiiTek', kazi.draft)
+        self.assertIn('Billing Team\nJamiiTek', kazi.draft)
 
         # Moja ikilipwa: ukumbusho mpya wenye invoice 2, wa zamani unafungwa
         c.status = 'paid'
@@ -294,7 +295,8 @@ class RunnerAndApiTests(Base):
         self.invoice()
         response = mock.Mock(status_code=200)
         response.json.return_value = {'ok': True, 'code': '4821'}
-        with mock.patch.dict('os.environ', {'WILIFE_URL': 'https://wilife.test'}), \
+        with mock.patch.dict('os.environ', {'WILIFE_URL': 'https://wilife.test',
+                                            'WORKERS_BATCH_APPROVALS': '0'}), \
                 mock.patch('apps.wafanyakazi.wilife.requests.post', return_value=response) as post:
             result = run_all(now=self.now)
         self.assertEqual(result['status'], 'ok')

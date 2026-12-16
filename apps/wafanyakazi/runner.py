@@ -28,6 +28,12 @@ logger = logging.getLogger(__name__)
 LOCK = 'jamiitek:wafanyakazi:lock'
 LOCK_TTL = 10 * 60
 PUSH_PER_RUN = 5
+# Moduli zinazoendeshwa baada ya timu, kwa mpangilio huu:
+#   mlinzi     tovuti za wateja (kila saa 3)
+#   maendeleo  miradi: ripoti ya Ijumaa, makabidhiano, kesi za mafanikio
+#   maamuzi    ujumbe wa maamuzi (saa 2 asubuhi na saa 7 mchana) — wa mwisho,
+#              ili ubebe rasimu zote mpya za mzunguko huu
+EXTRAS = ('mlinzi', 'maendeleo', 'maamuzi')
 
 
 def _push_approvals():
@@ -35,10 +41,16 @@ def _push_approvals():
 
     if not is_configured():
         return 0
+    from .maamuzi import batching
+
     pushed = 0
     qs = (Kazi.objects.filter(status=Kazi.AWAITING, pushed_at__isnull=True,
                               channel__in=['email', 'whatsapp', 'faq'])
-          .order_by('priority', 'created_at')[:PUSH_PER_RUN])
+          .order_by('priority', 'created_at'))
+    if batching():
+        # Saa mbili za maamuzi: za kawaida zinasubiri ujumbe wa maamuzi; za haraka tu papo hapo
+        qs = qs.filter(priority=1)
+    qs = qs[:PUSH_PER_RUN]
     for kazi in qs:
         if push_approval(kazi):
             pushed += 1
@@ -72,6 +84,15 @@ def run_all(now=None, force_report=None):
                 logger.exception('[wafanyakazi] %s ameshindwa', slug)
                 summary[slug] = {'error': f'{type(exc).__name__}: {exc}'[:300]}
                 Alama.put(f'error:{slug}', f"{now:%d/%m %H:%M} {type(exc).__name__}: {exc}")
+        # Baada ya timu: walinzi na ratiba za ziada (kila moja ina saa yake)
+        for name in EXTRAS:
+            try:
+                module = importlib.import_module(f'apps.wafanyakazi.{name}')
+                summary[name] = module.run(now)
+            except Exception as exc:
+                logger.exception('[wafanyakazi] %s imeshindwa', name)
+                summary[name] = {'error': f'{type(exc).__name__}: {exc}'[:300]}
+                Alama.put(f'error:{name}', f"{now:%d/%m %H:%M} {type(exc).__name__}: {exc}")
         Alama.put('run:last', now.isoformat(timespec='seconds'))
     finally:
         cache.delete(LOCK)

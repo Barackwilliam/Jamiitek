@@ -124,8 +124,8 @@ def _buyers(now, bot_qs):
                 "Andika ujumbe mfupi wa WhatsApp (sentensi 2-4) wa kumfuatilia kibinadamu, "
                 "ukimwalika kuendelea na mazungumzo au simu. Usibuni bei.",
                 max_tokens=220) or (
-                f"Habari {name}, ni Selvester kutoka JamiiTek. Nimeona uliuliza kuhusu huduma zetu "
-                "— ningependa kukusaidia moja kwa moja. Una muda wa kuzungumza leo?")
+                f"Habari {name}, tunakuandikia kutoka JamiiTek. Tumeona uliuliza kuhusu huduma zetu "
+                "na tungependa kukusaidia moja kwa moja. Una muda wa kuzungumza leo?")
             return f"{body}\n\n— {signature('selvester').splitlines()[0]}, JamiiTek"
 
         _, created = found('selvester', key, f'Mteja wa JamiiBot ana nia ya kununua: {name}',

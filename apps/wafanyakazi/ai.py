@@ -28,7 +28,7 @@ PREFERRED = (
 )
 NOT_CHAT = ('whisper', 'guard', 'tts', 'playai', 'orpheus', 'compound', 'distil')
 
-BUDGET = 12
+BUDGET = 16
 _state = {'left': BUDGET, 'model': None, 'written': [], 'failed': 0}
 
 
@@ -36,6 +36,11 @@ def reset_budget(n=BUDGET):
     _state['left'] = n
     _state['written'] = []
     _state['failed'] = 0
+
+
+def left():
+    """Maombi yaliyobaki kwenye mzunguko huu."""
+    return _state['left']
 
 
 def written():
@@ -68,12 +73,17 @@ def _pick_replacement(current):
     return next((i for i in ids if i != current), None)
 
 
-def write(system, prompt, max_tokens=500, temperature=0.5):
-    """Rudisha jibu la AI, au '' (hakuna key, kikomo kimefika, au hitilafu)."""
+def write(system, prompt, max_tokens=500, temperature=0.5, force=False):
+    """
+    Rudisha jibu la AI, au '' (hakuna key, kikomo kimefika, au hitilafu).
+    `force=True` ni kwa ombi lako mwenyewe (voice note, "badilisha"): halihesabiwi
+    kwenye kikomo cha mzunguko, kwa sababu umesubiri jibu.
+    """
     from apps import llm
-    if not (_key() or llm.gemini_first()) or _state['left'] <= 0:
+    if not (_key() or llm.gemini_first()) or (_state['left'] <= 0 and not force):
         return ''
-    _state['left'] -= 1
+    if not force:
+        _state['left'] -= 1
     model = _state['model'] or os.getenv('GROQ_MODEL') or PREFERRED[0]
 
     def post(name):
@@ -115,13 +125,33 @@ def write(system, prompt, max_tokens=500, temperature=0.5):
 
 
 def persona(name, role, lang='sw'):
-    """lang='en' kwa email za wateja (zote ni kwa Kiingereza); 'sw' kwa WhatsApp na kazi za ndani."""
+    """
+    lang='en' kwa email za wateja (zote ni kwa Kiingereza); 'sw' kwa WhatsApp na kazi za ndani.
+
+    Kila mfanyakazi anapewa kitabu cha ukweli (bei, namba, saa) na masomo
+    yake ya karibuni kutoka kwa mmiliki, ili rasimu zianze zikiwa sahihi.
+    """
     language = ("Andika kwa Kiingereza rahisi na fasaha (simple, polite English), kwa heshima na kwa ufupi. "
                 if lang == 'en' else "Andika kwa Kiswahili fasaha, kwa heshima na kwa ufupi. ")
-    return (
+    text = (
         f"Wewe ni {name}, {role} wa JamiiTek — kampuni ya kidijitali ya Dar es Salaam "
-        "inayotengeneza tovuti, web builder, JamiiBot (chatbot ya WhatsApp), templates za "
-        "tovuti, hosting na domain. " + language +
+        "inayotengeneza tovuti, mifumo, apps, JamiiBot (chatbot ya WhatsApp), JamiiLite (WiFi), "
+        "templates za tovuti, hosting na domain. " + language +
         "Usibuni bei, tarehe wala ahadi ambazo hazijatolewa kwako. Usiweke salamu ya "
-        "kufunga wala sahihi — itaongezwa yenyewe."
+        "kufunga wala sahihi — itaongezwa yenyewe. Ujumbe kwa mteja unatoka kwa timu ya "
+        "JamiiTek: usijitambulishe kwa jina lako binafsi."
     )
+    extra = []
+    try:
+        from . import ukweli
+        extra.append(ukweli.as_prompt())
+    except Exception:
+        logger.debug('[wafanyakazi] kitabu cha ukweli hakikusomeka', exc_info=True)
+    try:
+        from .mhakiki import lessons_prompt
+        lesson = lessons_prompt(name)
+        if lesson:
+            extra.append(lesson)
+    except Exception:
+        logger.debug('[wafanyakazi] masomo hayakusomeka', exc_info=True)
+    return '\n\n'.join([text] + extra)
