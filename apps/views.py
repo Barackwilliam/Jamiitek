@@ -843,9 +843,10 @@ def template_detail(request, slug):
     # Supabase hapa — demo zinapakiwa na iframe, na anatomia iko kwenye cache ya RAM.
     heavy = ('preview_html', 'long_description')
     tpl = get_object_or_404(WebsiteTemplate.objects.defer('preview_html'), slug=slug, is_active=True)
-    from . import template_funnel
-    if request.method == 'GET' and template_funnel.is_person(request):
-        template_funnel.count(tpl.pk, 'views')
+    if request.method == 'GET':
+        # Hesabu ya funnel inaandikwa kwa makundi (apps/deferred_counts.py) — ukurasa haungoji
+        from . import deferred_counts
+        deferred_counts.template_view(request, tpl.pk)
     offer = _offer()
     related = list(WebsiteTemplate.objects.defer(*heavy).filter(is_active=True, category=tpl.category)
                    .exclude(pk=tpl.pk).order_by('order', '-created_at')[:3])

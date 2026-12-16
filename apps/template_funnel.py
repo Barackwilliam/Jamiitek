@@ -29,21 +29,22 @@ def is_person(request):
     return bool(ua) and not BOT_RE.search(ua) and not (user and user.is_authenticated and user.is_staff)
 
 
-def count(template_id, step):
-    if not template_id or step not in STEPS:
+def count(template_id, step, n=1, day=None):
+    """n > 1: hesabu za views zilizokusanywa na apps/deferred_counts.py."""
+    if not template_id or step not in STEPS or n < 1:
         return
     try:
         from .models import TemplateFunnel
-        day = timezone.localdate()
+        day = day or timezone.localdate()
         # Savepoint: kosa la DB hapa halivunji transaction ya anayeita (mf. malipo ya Pesapal)
         with transaction.atomic():
             rows = TemplateFunnel.objects.filter(template_id=template_id, day=day)
-            if rows.update(**{step: F(step) + 1}):
+            if rows.update(**{step: F(step) + n}):
                 return
             try:
                 with transaction.atomic():
-                    TemplateFunnel.objects.create(template_id=template_id, day=day, **{step: 1})
+                    TemplateFunnel.objects.create(template_id=template_id, day=day, **{step: n})
             except IntegrityError:                 # ombi jingine liliunda safu hiyo hiyo sekunde hiyo hiyo
-                rows.update(**{step: F(step) + 1})
+                rows.update(**{step: F(step) + n})
     except Exception:
         logger.exception('template funnel: %s %s', template_id, step)

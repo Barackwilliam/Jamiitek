@@ -21,7 +21,14 @@ DATABASES = {
 }
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
           # apps/public_cache.py — cache ya RAM ya kurasa za umma (kama settings.py)
-          'local': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'jamiitek-public'}}
+          'local': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'jamiitek-public'},
+          'pages': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'jamiitek-pages'},
+          'fast': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'jamiitek-fast'}}
+# Cache za kasi zinazimwa kwa tests za kawaida (zinabadilisha data kwa .update() kisha kusoma);
+# tests zake zinaziwasha zenyewe — apps/tests_speed.py
+PAGE_CACHE_ENABLED = False
+PANEL_CACHE_SECONDS = 0
+DEFERRED_COUNTS = False
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 PDF_PREWARM = False  # usiandae PDF kwenye thread wakati wa tests

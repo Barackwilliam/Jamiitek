@@ -18,5 +18,9 @@ keepalive = 5
 # lilikuwa linazuia kila ombi jingine — dashibodi ilisubiri hadi lile limalize.
 # gthread: worker moja (RAM ile ile) lakini maombi 4 kwa wakati mmoja.
 # Django ni salama kwa threads; kila thread ina muunganisho wake wa database.
+# WORKERS: process moja. Session, mtumiaji wa login na kurasa za umma zinakaa
+# kwenye RAM ya process hii (jamiitek/settings.py SINGLE_PROCESS). Settings
+# zinasoma WEB_CONCURRENCY ile ile, kwa hiyo ukiiongeza zinajirekebisha.
+workers = int(os.getenv('WEB_CONCURRENCY', '1'))
 worker_class = os.getenv('GUNICORN_WORKER_CLASS', 'gthread')
 threads = int(os.getenv('GUNICORN_THREADS', '4'))

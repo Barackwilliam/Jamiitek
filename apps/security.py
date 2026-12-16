@@ -174,6 +174,25 @@ class ThrottledModelBackend(ModelBackend):
             raise PermissionDenied
         return super().authenticate(request, username=username, password=password, **kwargs)
 
+    def get_user(self, user_id):
+        """Mtumiaji wa login kutoka RAM (apps/speed.py) — swali moja la database
+        (~0.2s Oregon → Stockholm) kwa kila ukurasa wa aliye na login lilikuwa
+        halihitajiki. LocMem inarudisha nakala mpya kila mara (pickle), na
+        inafutika mtumiaji akihifadhiwa, kufutwa au ruhusa zake zikibadilika."""
+        from django.conf import settings
+        if not getattr(settings, 'AUTH_USER_CACHE', False):
+            return super().get_user(user_id)
+        from django.core.cache import caches
+
+        from .speed import USER_TTL, user_key
+        c = caches['fast']
+        user = c.get(user_key(user_id))
+        if user is None:
+            user = super().get_user(user_id)
+            if user is not None:
+                c.set(user_key(user_id), user, USER_TTL)
+        return user if user is not None and self.user_can_authenticate(user) else None
+
 
 @receiver(user_login_failed)
 def _count_failure(sender, credentials, request=None, **kwargs):

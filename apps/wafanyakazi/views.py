@@ -51,29 +51,44 @@ def dashboard(request):
         # 'awaiting' < 'open' kialfabeti: zinazosubiri idhini zinakaa juu
         qs = qs.filter(status__in=Kazi.LIVE).order_by('status', 'priority', '-created_at')
 
-    tasks = list(qs[:100])
-    for kazi in tasks:
-        kazi.who = member(kazi.worker)
-        if kazi.channel == 'whatsapp' and kazi.recipient_phone:
-            kazi.wa = actions.wa_link(kazi.recipient_phone, kazi.draft)
+    def build_tasks():
+        tasks = list(qs[:100])
+        for kazi in tasks:
+            kazi.who = member(kazi.worker)
+            if kazi.channel == 'whatsapp' and kazi.recipient_phone:
+                kazi.wa = actions.wa_link(kazi.recipient_phone, kazi.draft)
+        return tasks
 
+    # Data inakaa RAM hadi dakika 2 (apps/speed.py panel_cache): inafutika papo hapo
+    # kazi/ripoti yoyote ikihifadhiwa au ukibonyeza kitufe chochote cha panel.
+    from apps.speed import panel_cache
+    tasks = panel_cache(f'timu:tasks:{worker}:{view}', build_tasks)
+    office = panel_cache('timu:office', _office_data)
+    team = office['team']
+
+    return render(request, 'wafanyakazi/dashboard.html', dict(
+        office,
+        nav='wafanyakazi', title='Ofisi ya timu',
+        lead=team[0], staff=team[1:],
+        tasks=tasks, worker=worker, view=view,
+        current=next((w for w in team if w['slug'] == worker), None),
+        awaiting_total=office['counts']['awaiting'],
+    ))
+
+
+def _office_data():
     team = ofisi.team(snapshot())
-    counts = ofisi.counts()
     says, says_report = ofisi.william_says()
-
-    return render(request, 'wafanyakazi/dashboard.html', {
-        'nav': 'wafanyakazi', 'title': 'Ofisi ya timu',
-        'team': team, 'lead': team[0], 'staff': team[1:],
-        'tasks': tasks, 'worker': worker, 'view': view,
-        'current': next((w for w in team if w['slug'] == worker), None),
-        'feed': ofisi.feed(), 'counts': counts, 'awaiting_total': counts['awaiting'],
+    return {
+        'team': team,
+        'feed': ofisi.feed(), 'counts': ofisi.counts(),
         'william_says': says, 'william_report': says_report,
-        'reports': Ripoti.objects.all()[:6],
+        'reports': list(Ripoti.objects.all()[:6]),
         'last_run': _when(Alama.get('run:last')),
         'wilife_ready': wilife.is_configured(),
         'facebook_ready': facebook.is_configured(),
         'kadi': [r for r in kadi.scores(timezone.now()) if r['rasimu'] or r['zimekataliwa']],
-    })
+    }
 
 
 @staff_required
