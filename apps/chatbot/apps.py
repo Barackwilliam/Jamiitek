@@ -5,3 +5,8 @@ class ChatbotConfig(AppConfig):
     name = 'apps.chatbot'
     label = 'chatbot'
     verbose_name = 'JamiiBot ChatBot SaaS'
+
+    def ready(self):
+        # Wizard (/chatbot/setup/) inasoma hali ya mteja kutoka RAM; ifutike data ikibadilika
+        from . import wizard_state
+        wizard_state.connect()

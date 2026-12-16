@@ -321,11 +321,14 @@ def chatbot_register(request):
                     username=username, password=password, email=email,
                     first_name=full_name.split()[0] if full_name else ''
                 )
-                ChatbotClient.objects.create(
+                cb_client = ChatbotClient.objects.create(
                     user=user, full_name=full_name, business_name=business,
                     email=email, phone=phone
                 )
                 login(request, user)
+                # Wizard inayofuata ifunguke bila swali la database
+                from . import wizard_state
+                transaction.on_commit(lambda: wizard_state.prime(user, cb_client.pk))
                 messages.success(request, f"Welcome {full_name}! Now create your first bot.")
                 return redirect('chatbot_setup_wizard')
         except Exception as e:
@@ -393,204 +396,233 @@ def chatbot_logout(request):
 # ════════════════════════════════════════════════════════
 
 @login_required(login_url='chatbot_login')
+@never_cache   # HTML ina CSRF token ya mtumiaji — isikae kwenye cache ya browser
 def chatbot_setup_wizard(request):
-    client = _get_or_create_client(request.user)
-    step   = int(request.GET.get('step', 1))
-    bot    = client.bots.first()
+    # ══════════════════════════════════════════════════════
+    # WIZARD: HATUA 3 — Biashara, Huduma, Kuanza
+    # ══════════════════════════════════════════════════════
+    # Zamani zilikuwa 6 (biashara, jumbe, huduma, FAQs, namba, mpango).
+    # Jumbe na FAQs zilimtaka mmiliki ABASHIRI kabla hajaona bot ikifanya kazi;
+    # zimehamia /chatbot/config/ na /chatbot/knowledge/ baada ya kuanza.
+    #
+    # KASI (Des 16 2026, lengo la mmiliki: fomu ionekane < 0.4s):
+    #   GET  — hakuna swali la database: hali ya mteja inatoka RAM
+    #          (wizard_state). CSS yote iko ndani ya ukurasa.
+    #   POST — JavaScript inatuma kwa fetch (kichwa X-JT-Wizard) na kubadilisha
+    #          hatua papo hapo bila kupakia ukurasa; jibu ni JSON. Bila JS
+    #          fomu zinafanya kazi kama zamani (redirect).
+    from . import wizard_state
 
-    # Bot already deployed (pending or active) — go to dashboard unless editing
-    if bot and bot.status in ('active', 'pending') and not request.GET.get('edit') and request.method == 'GET':
-        if step == 1:
+    try:
+        step = int(request.GET.get('step', 1))
+    except (TypeError, ValueError):
+        step = 1
+    step = min(max(step, 1), 3)
+    editing = bool(request.GET.get('edit'))
+    is_fetch = request.headers.get('X-JT-Wizard') == '1'
+
+    if request.method != 'POST':
+        state = wizard_state.get(request.user, with_services=True)
+        bot = state['bot']
+        # Bot iliyokwisha anza (active/pending) — dashboard, isipokuwa anahariri
+        if bot and bot['status'] in ('active', 'pending') and not editing and step == 1:
             return redirect('chatbot_dashboard')
+        if not bot and step > 1:
+            step = 1
+        return render(request, 'chatbot/portal/wizard.html', {
+            'step': step, 'bot': bot or {}, 'services': state.get('services', []),
+            'editing': editing, 'errors': {},
+        })
 
-    services = bot.services.all() if bot else []
-    faqs     = bot.faqs.all() if bot else []
-    plans    = SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order')
+    client = _get_or_create_client(request.user)
+    bot = client.bots.first()
+    action = request.POST.get('action')
 
-    context = {
-        'client': client, 'step': step, 'bot': bot,
-        'services': services, 'faqs': faqs, 'plans': plans,
-    }
+    def done(next_url, **data):
+        if is_fetch:
+            return JsonResponse({'ok': True, **data})
+        return redirect(next_url)
 
-    if request.method == 'POST':
-        action = request.POST.get('action')
+    def failed(errors, back_step, form_bot=None):
+        if is_fetch:
+            return JsonResponse({'ok': False, 'errors': errors}, status=400)
+        for msg in errors.values():
+            messages.error(request, msg)
+        state = wizard_state.get(request.user, with_services=True)
+        return render(request, 'chatbot/portal/wizard.html', {
+            'step': back_step, 'bot': form_bot or state['bot'] or {},
+            'services': state.get('services', []), 'editing': editing, 'errors': errors,
+        }, status=400)
 
-        # ══════════════════════════════════════════════════════
-        # WIZARD: HATUA 3, SI 6
-        # ══════════════════════════════════════════════════════
-        # Zamani: biashara, jumbe, huduma, FAQs, namba, mpango.
-        #
-        # Mbili kati ya hizo zilimtaka mmiliki ABASHIRI kabla hajaona
-        # bot yake ikifanya kazi:
-        #
-        #   Jumbe  — greeting, fallback, handoff. Chaguo-msingi
-        #            zinafanya kazi mara moja; mmiliki anaziboresha
-        #            baada ya kuona bot ikijibu.
-        #   FAQs   — kubashiri maswali ambayo wateja HAWAJAULIZA.
-        #            Mfumo wa maarifa sasa unayajifunza kutoka maswali
-        #            HALISI — kuuliza mbele ni kuuliza abuni.
-        #
-        # Zote mbili zimehamia /chatbot/config/ baada ya kuanza.
-        #
-        # Namba ya WhatsApp imeungana na hatua ya 1 — ni taarifa ya
-        # biashara, si hatua yake mwenyewe.
+    # ── HATUA 1: Biashara ──
+    if action == 'save_step1':
+        data = {
+            'bot_name':        request.POST.get('bot_name', '').strip()[:100],
+            'business_name':   request.POST.get('business_name', '').strip()[:200],
+            'description':     request.POST.get('description', '').strip()[:4000],
+            'whatsapp_number': request.POST.get('whatsapp_number', '').strip()[:20],
+            'language':        request.POST.get('language', 'sw+en'),
+            'tone':            request.POST.get('tone', 'friendly'),
+        }
+        if data['language'] not in dict(BotConfig.LANGUAGE_CHOICES):
+            data['language'] = 'sw+en'
+        if data['tone'] not in dict(BotConfig.TONE_CHOICES):
+            data['tone'] = 'friendly'
 
-        # ── HATUA 1: Biashara ──
-        if action == 'save_step1':
-            import re as _re
-            bot_name    = request.POST.get('bot_name', '').strip()
-            business    = request.POST.get('business_name', '').strip()
-            description = request.POST.get('description', '').strip()
-            wa_number   = request.POST.get('whatsapp_number', '').strip()
-            language    = request.POST.get('language', 'sw+en')
-            tone        = request.POST.get('tone', 'friendly')
+        errors = {}
+        if not data['bot_name']:
+            errors['bot_name'] = "Give your bot a name."
+        if not data['business_name']:
+            errors['business_name'] = "Enter your business name."
+        if not data['description']:
+            errors['description'] = "Tell the bot what your business does."
+        digits = re.sub(r'\D', '', data['whatsapp_number'])
+        if data['whatsapp_number'] and not (7 <= len(digits) <= 15):
+            errors['whatsapp_number'] = "This WhatsApp number doesn't look right. Example: +255 712 345 678"
+        if errors:
+            return failed(errors, 1, form_bot=data)
 
-            if not all([bot_name, business, description]):
-                messages.error(request, "Jaza jina la bot, biashara na maelezo.")
-                return render(request, 'chatbot/portal/wizard.html', context)
-
-            digits = _re.sub(r'\D', '', wa_number)
-            if wa_number and not (7 <= len(digits) <= 15):
-                messages.error(request, "Namba ya WhatsApp si sahihi.")
-                context.update({'bot': bot, 'step': 1})
-                return render(request, 'chatbot/portal/wizard.html', context)
-
-            if bot:
-                bot.bot_name = bot_name; bot.business_name = business
-                bot.description = description; bot.language = language
-                bot.tone = tone
-                if wa_number: bot.whatsapp_number = wa_number
-                bot.save()
-            else:
-                bot = BotConfig.objects.create(
-                    client=client, bot_name=bot_name, business_name=business,
-                    description=description, language=language, tone=tone,
-                    whatsapp_number=wa_number,
-                    greeting_msg=f"Karibu {{name}}! Mimi ni {bot_name} wa {business}. Nitakusaidiaje?",
-                )
-            return redirect('/chatbot/setup/?step=2')
-
-        # ── Jumbe: sasa ziko /chatbot/config/, si kwenye wizard ──
-        elif action == 'save_step2':
-            if not bot: return redirect('/chatbot/setup/?step=1')
-            bot.greeting_msg      = request.POST.get('greeting_msg', bot.greeting_msg)
-            bot.fallback_msg      = request.POST.get('fallback_msg', bot.fallback_msg)
-            bot.human_handoff_msg = request.POST.get('human_handoff_msg', bot.human_handoff_msg)
-            bot.collect_name      = request.POST.get('collect_name') == 'on'
-            bot.collect_phone     = request.POST.get('collect_phone') == 'on'
+        if bot:
+            for k, v in data.items():
+                if k == 'whatsapp_number' and not v:
+                    continue
+                setattr(bot, k, v)
             bot.save()
-            return redirect('/chatbot/config/')
+        else:
+            bot = BotConfig.objects.create(
+                client=client,
+                greeting_msg=f"Karibu {{name}}! Mimi ni {data['bot_name']} wa {data['business_name']}. Nitakusaidiaje?",
+                **data,
+            )
+        return done('/chatbot/setup/?step=2' + ('&edit=1' if editing else ''), bot_id=bot.id)
 
-        # ── HATUA 2: Huduma ──
-        elif action == 'add_service':
-            if bot:
-                name  = request.POST.get('service_name', '').strip()
-                desc  = request.POST.get('service_desc', '').strip()
-                price = request.POST.get('service_price', '').strip()
-                if name and desc:
-                    BotService.objects.create(bot=bot, name=name, description=desc, price=price)
-            return redirect('/chatbot/setup/?step=2')
+    # ── Jumbe: sasa ziko /chatbot/config/, si kwenye wizard ──
+    elif action == 'save_step2':
+        if not bot: return redirect('/chatbot/setup/?step=1')
+        bot.greeting_msg      = request.POST.get('greeting_msg', bot.greeting_msg)
+        bot.fallback_msg      = request.POST.get('fallback_msg', bot.fallback_msg)
+        bot.human_handoff_msg = request.POST.get('human_handoff_msg', bot.human_handoff_msg)
+        bot.collect_name      = request.POST.get('collect_name') == 'on'
+        bot.collect_phone     = request.POST.get('collect_phone') == 'on'
+        bot.save()
+        return redirect('/chatbot/config/')
 
-        elif action == 'delete_service':
-            if bot:
-                BotService.objects.filter(id=request.POST.get('service_id'), bot=bot).delete()
-            return redirect('/chatbot/setup/?step=2')
+    # ── HATUA 2: Huduma ──
+    elif action == 'add_service':
+        if not bot:
+            return failed({'service_name': "Save your business details first."}, 1)
+        name  = request.POST.get('service_name', '').strip()[:150]
+        desc  = request.POST.get('service_desc', '').strip()
+        price = request.POST.get('service_price', '').strip()[:100]
+        errors = {}
+        if not name:
+            errors['service_name'] = "Enter the product or service name."
+        if not desc:
+            errors['service_desc'] = "Add a short detail, e.g. size or what's included."
+        if errors:
+            return failed(errors, 2)
+        s = BotService.objects.create(bot=bot, name=name, description=desc, price=price)
+        return done('/chatbot/setup/?step=2' + ('&edit=1' if editing else ''),
+                    service={'id': s.id, 'name': s.name, 'description': s.description, 'price': s.price})
 
-        elif action == 'next_step2':
-            _notify_william(bot)
+    elif action == 'delete_service':
+        if bot:
+            sid = request.POST.get('service_id', '')
+            if sid.isdigit():
+                for s in BotService.objects.filter(id=int(sid), bot=bot):
+                    s.delete()   # moja moja ili signal ifute hali ya wizard
+        return done('/chatbot/setup/?step=2' + ('&edit=1' if editing else ''))
+
+    elif action == 'next_step2':
+        if not bot:
+            return failed({'bot_name': "Save your business details first."}, 1)
+        _notify_william(bot)
+        return done('/chatbot/setup/?step=3' + ('&edit=1' if editing else ''))
+
+    # ── FAQs: sasa ziko /chatbot/config/ na /chatbot/knowledge/ ──
+    # Kuuliza FAQs kabla mteja hajaanza ni kumtaka abashiri maswali
+    # ambayo wateja HAWAJAULIZA. Mfumo wa maarifa sasa unayajifunza
+    # kutoka maswali halisi — bot ikishindwa, swali linaingia kwenye
+    # orodha na mmiliki analijibu mara moja.
+    elif action == 'add_faq':
+        if bot:
+            q = request.POST.get('faq_question', '').strip()
+            a = request.POST.get('faq_answer', '').strip()
+            if q and a:
+                BotFAQ.objects.create(bot=bot, question=q, answer=a)
+        return redirect(_local_next(request, '/chatbot/config/'))
+
+    elif action == 'delete_faq':
+        if bot:
+            BotFAQ.objects.filter(id=request.POST.get('faq_id'), bot=bot).delete()
+        return redirect(_local_next(request, '/chatbot/config/'))
+
+    # ── HATUA 3: Mpango + kuanza ──
+    elif action == 'deploy':
+        if not bot:
+            messages.error(request, "Please start from step 1.")
+            return redirect('/chatbot/setup/?step=1')
+
+        # Safely resolve plan — never pass '' to filter(id=...)
+        plan_id = request.POST.get('plan_id', '').strip()
+        plan = None
+        if plan_id and plan_id.isdigit():
+            plan = SubscriptionPlan.objects.filter(id=int(plan_id), is_active=True).first()
+        if not plan:
+            plan = SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
+        if not plan:
+            messages.error(request, "No plan is set up yet. Please contact our team.")
+            # Ilikuwa step 6 — hatua isiyokuwepo; template ilionyesha ukurasa mtupu.
             return redirect('/chatbot/setup/?step=3')
 
-        # ── FAQs: sasa ziko /chatbot/config/ na /chatbot/knowledge/ ──
-        # Kuuliza FAQs kabla mteja hajaanza ni kumtaka abashiri maswali
-        # ambayo wateja HAWAJAULIZA. Mfumo wa maarifa sasa unayajifunza
-        # kutoka maswali halisi — bot ikishindwa, swali linaingia kwenye
-        # orodha na mmiliki analijibu mara moja.
-        elif action == 'add_faq':
-            if bot:
-                q = request.POST.get('faq_question', '').strip()
-                a = request.POST.get('faq_answer', '').strip()
-                if q and a:
-                    BotFAQ.objects.create(bot=bot, question=q, answer=a)
-            return redirect(_local_next(request, '/chatbot/config/'))
+        # Bot iliyosimamishwa na admin inarudishwa na staff tu — awali
+        # kubonyeza "Deploy" tena kuliirudisha hewani.
+        if bot.status == 'suspended' or bot.admin_suspended_reason:
+            messages.error(request, "Your bot has been paused by JamiiTek. Please contact our team.")
+            return redirect('chatbot_dashboard')
 
-        elif action == 'delete_faq':
-            if bot:
-                BotFAQ.objects.filter(id=request.POST.get('faq_id'), bot=bot).delete()
-            return redirect(_local_next(request, '/chatbot/config/'))
+        sub, created = BotSubscription.objects.get_or_create(
+            bot=bot,
+            defaults={
+                'plan':       plan,
+                'status':     'trial',
+                'trial_ends': date.today() + timedelta(days=7),
+                'end_date':   date.today() + timedelta(days=7),
+            }
+        )
+        # Mpango unabadilika bure wakati wa trial tu. Subscription
+        # iliyolipiwa inabadilisha mpango kupitia malipo yaliyothibitishwa
+        # (billing.verify_payment) — vinginevyo mteja angejipa
+        # mpango wa "unlimited" bila kulipa.
+        if not created and sub.status == 'trial' and sub.plan_id != plan.id:
+            sub.plan = plan
+            sub.save(update_fields=['plan'])
 
-        # ── HATUA 3: Mpango + kuanza ──
-        elif action == 'deploy':
-            if not bot:
-                messages.error(request, "Tafadhali anza kutoka hatua ya kwanza.")
-                return redirect('/chatbot/setup/?step=1')
+        # Zamani bot ilikaa 'pending' hadi William aweke Meta phone ID
+        # kwa mkono — mteja alisubiri saa 24. Kwa Baileys hakuna cha
+        # kusubiri: trial inaanza, QR inafunguka, mteja anascan mwenyewe.
+        #
+        # Lango la malipo halijaondoka — limehamia kwenye subscription.
+        # `_process_message` inakagua `sub.is_active`, ambayo ni kweli
+        # kwa 'trial' na 'active' pekee. Trial ikiisha bila malipo,
+        # bot inanyamaza yenyewe.
+        bot.status      = 'active'
+        bot.is_active   = True
+        bot.deployed_at = timezone.now()
+        bot.save()
 
-            # Safely resolve plan — never pass '' to filter(id=...)
-            plan_id = request.POST.get('plan_id', '').strip()
-            plan = None
-            if plan_id and plan_id.isdigit():
-                plan = SubscriptionPlan.objects.filter(id=int(plan_id), is_active=True).first()
-            if not plan:
-                plan = SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
-            if not plan:
-                messages.error(request, "Hakuna mpango uliowekwa. Wasiliana na timu yetu.")
-                # Ilikuwa step 6 — hatua isiyokuwepo; template ilionyesha ukurasa mtupu.
-                context.update({'step': 3})
-                return render(request, 'chatbot/portal/wizard.html', context)
+        # Anzisha session ili QR iwe tayari mteja anapofika ukurasa
+        try:
+            from apps.chatbot import bridge
+            if bridge.is_configured():
+                bridge.start_session(bot.session_name)
+        except Exception:
+            logger.warning('Haikuweza kuanzisha session %s', bot.session_name)
 
-            # Bot iliyosimamishwa na admin inarudishwa na staff tu — awali
-            # kubonyeza "Deploy" tena kuliirudisha hewani.
-            if bot.status == 'suspended' or bot.admin_suspended_reason:
-                messages.error(request, "Bot yako imesimamishwa na JamiiTek. Wasiliana na timu yetu.")
-                return redirect('chatbot_dashboard')
+        messages.success(request, f"🎉 Bot yako '{bot.bot_name}' iko tayari! Iunganishe na WhatsApp sasa.")
+        return redirect('chatbot_connect')
 
-            sub, created = BotSubscription.objects.get_or_create(
-                bot=bot,
-                defaults={
-                    'plan':       plan,
-                    'status':     'trial',
-                    'trial_ends': date.today() + timedelta(days=7),
-                    'end_date':   date.today() + timedelta(days=7),
-                }
-            )
-            # Mpango unabadilika bure wakati wa trial tu. Subscription
-            # iliyolipiwa inabadilisha mpango kupitia malipo yaliyothibitishwa
-            # (billing.verify_payment) — vinginevyo mteja angejipa
-            # mpango wa "unlimited" bila kulipa.
-            if not created and sub.status == 'trial' and sub.plan_id != plan.id:
-                sub.plan = plan
-                sub.save(update_fields=['plan'])
-
-            # Zamani bot ilikaa 'pending' hadi William aweke Meta phone ID
-            # kwa mkono — mteja alisubiri saa 24. Kwa Baileys hakuna cha
-            # kusubiri: trial inaanza, QR inafunguka, mteja anascan mwenyewe.
-            #
-            # Lango la malipo halijaondoka — limehamia kwenye subscription.
-            # `_process_message` inakagua `sub.is_active`, ambayo ni kweli
-            # kwa 'trial' na 'active' pekee. Trial ikiisha bila malipo,
-            # bot inanyamaza yenyewe.
-            bot.status      = 'active'
-            bot.is_active   = True
-            bot.deployed_at = timezone.now()
-            bot.save()
-
-            # Anzisha session ili QR iwe tayari mteja anapofika ukurasa
-            try:
-                from apps.chatbot import bridge
-                if bridge.is_configured():
-                    bridge.start_session(bot.session_name)
-            except Exception:
-                logger.warning('Haikuweza kuanzisha session %s', bot.session_name)
-
-            messages.success(request, f"🎉 Bot yako '{bot.bot_name}' iko tayari! Iunganishe na WhatsApp sasa.")
-            return redirect('chatbot_connect')
-
-    # Refresh services/faqs after any POST changes
-    if bot:
-        context['services'] = bot.services.all()
-        context['faqs']     = bot.faqs.all()
-        context['bot']      = bot
-
-    return render(request, 'chatbot/portal/wizard.html', context)
+    return redirect('/chatbot/setup/?step=%d' % step)
 
 
 # ════════════════════════════════════════════════════════
@@ -599,6 +631,10 @@ def chatbot_setup_wizard(request):
 
 @login_required(login_url='chatbot_login')
 def chatbot_dashboard(request):
+    # Mteja asiye na bot anaenda kwenye wizard bila kuuliza database (RAM, wizard_state)
+    from . import wizard_state
+    if not wizard_state.get(request.user)['bot']:
+        return redirect('chatbot_setup_wizard')
     client, bot = _client_and_bot(request)
     if not bot:
         return redirect('chatbot_setup_wizard')
