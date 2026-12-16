@@ -1579,6 +1579,11 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     # ── Kumbukumbu ya mteja (kila baada ya jumbe kadhaa) ───────────
     knowledge.maybe_update_memory(bot, conv)
 
+    # ── Mteja mwenye nia ya kununua? Andika lead, mjulishe mmiliki ─
+    if not conv.is_human_handoff:
+        from . import leads
+        leads.maybe_capture(bot, wa, conv, final_text)
+
     _update_analytics(bot, result)
 
 
