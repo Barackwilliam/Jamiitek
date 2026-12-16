@@ -158,6 +158,8 @@ def publish_photo(draft, link, photo):
 # ── Instagram (kupitia ukurasa wa Facebook, ufunguo ule ule) ─────────────────────
 
 INSTAGRAM_SITE = '🌐 Zaidi: www.jamiitek.com'
+# Kionjo cha makala: Instagram haifungui link, kwa hiyo msomaji anaelekezwa blog kwa jina.
+INSTAGRAM_BLOG = '🌐 Soma makala kamili: www.jamiitek.com/blog'
 
 
 def instagram_account():
@@ -189,8 +191,57 @@ def instagram_caption(draft):
     for ln in post_text(draft).splitlines():
         if ln.strip().startswith('🔗') or 'http' in ln:
             continue
-        lines.append(INSTAGRAM_SITE if ln.strip().startswith(CTA_LINK_MARK) else ln)
+        if ln.strip().startswith(CTA_LINK_MARK):
+            ln = INSTAGRAM_BLOG if 'makala' in ln.lower() else INSTAGRAM_SITE
+        lines.append(ln)
     return '\n'.join(lines).strip()[:2200]
+
+
+def cover_jpeg(image_url, max_bytes=MAX_PHOTO_BYTES):
+    """
+    Pakua jalada la makala (mara nyingi .webp) na ulibadilishe kuwa JPEG —
+    Instagram inakubali JPEG tu. Rudisha bytes; kosa lolote ni FacebookError.
+    """
+    import io
+
+    if not (image_url or '').startswith('https://'):
+        raise FacebookError('Makala haina jalada lenye link ya https.')
+    try:
+        r = requests.get(image_url, timeout=TIMEOUT)
+    except requests.RequestException as exc:
+        raise FacebookError(f'Jalada la makala halikupatikana: {type(exc).__name__}') from exc
+    if r.status_code != 200 or len(r.content) > max_bytes:
+        raise FacebookError('Jalada la makala halikupatikana au ni kubwa mno.')
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(r.content))
+        img = img.convert('RGB')
+        # Instagram: upana kwa urefu kati ya 4:5 na 1.91:1 — kata pembeni ikizidi
+        w, h = img.size
+        if w / h > 1.91:
+            nw = int(h * 1.91)
+            img = img.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+        elif w / h < 0.8:
+            nh = int(w / 0.8)
+            img = img.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+        out = io.BytesIO()
+        img.save(out, format='JPEG', quality=88)
+    except Exception as exc:
+        raise FacebookError(f'Jalada la makala halikusomeka: {type(exc).__name__}') from exc
+    return out.getvalue()
+
+
+def upload_hidden_photo(jpeg_bytes, name='jalada.jpg'):
+    """
+    Weka picha kwenye ukurasa BILA kuichapisha (published=false) — inatumika
+    kupata link ya umma ya JPEG ambayo Instagram inaweza kuichukua.
+    Rudisha photo_id.
+    """
+    files = {'source': (name, jpeg_bytes, 'image/jpeg')}
+    data = _call('POST', f'{_page()}/photos', files=files, published='false')
+    if not data.get('id'):
+        raise FacebookError('Facebook haikupokea jalada.')
+    return data['id']
 
 
 def instagram_publish(account_id, draft, image_url, wait=2, tries=6):

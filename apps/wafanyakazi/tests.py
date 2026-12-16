@@ -480,9 +480,11 @@ class FacebookTests(Base):
         draft = ('📖 Kichwa\n\n👇 Soma makala kamili kwenye link hapa chini\n\n#JamiiTek'
                  '\n\n🔗 https://www.jamiitek.com/blog/x/')
         caption = facebook.instagram_caption(draft)
-        self.assertIn('🌐 Zaidi: www.jamiitek.com', caption)
+        self.assertIn('🌐 Soma makala kamili: www.jamiitek.com/blog', caption)
         self.assertNotIn('hapa chini', caption)
         self.assertNotIn('http', caption)
+        other = facebook.instagram_caption('Post\n\n👇 Soma zaidi kwenye link hapa chini')
+        self.assertIn('🌐 Zaidi: www.jamiitek.com', other)
 
     def test_old_whatsapp_link_shows_as_number(self):
         from . import facebook
