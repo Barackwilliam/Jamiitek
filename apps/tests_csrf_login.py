@@ -16,9 +16,9 @@ def _token(response):
 
 @override_settings(TURNSTILE_ENABLED=False)
 class LoginSentTwiceTest(TestCase):
-    password = 'Siri-ya-test-123'
-
     def setUp(self):
+        import secrets
+        self.password = secrets.token_urlsafe(16)   # kila test inapata yake (si nenosiri lililoandikwa)
         self.client = Client(enforce_csrf_checks=True)
         User.objects.create_user('mteja1', password=self.password)
         User.objects.create_user('mkuu', password=self.password, is_staff=True)
