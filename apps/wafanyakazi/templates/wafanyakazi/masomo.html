@@ -1,0 +1,43 @@
+{% extends 'management/base.html' %}
+{% block title %}Masomo ya timu{% endblock %}
+{% block content %}
+{% include 'wafanyakazi/_panel_css.html' %}
+<div class="pn">
+  <div class="pn-top">
+    <div>
+      <h1>🧠 Masomo ya timu</h1>
+      <p>Kila unaporekebisha rasimu au kuandika "badilisha: ..." kwenye WhatsApp, mfanyakazi husika anajifunza.
+        Anasoma masomo yake ya karibuni kila anapoandika. Futa somo lisilofaa ili timu isilitumie tena.</p>
+    </div>
+    <div class="pn-acts"><a class="pn-b" href="{% url 'wafanyakazi_dashboard' %}"><i class="fas fa-arrow-left"></i> Timu</a></div>
+  </div>
+
+  <div class="pn-tabs">
+    <a href="?" class="{% if not worker %}on{% endif %}">Wote</a>
+    {% for w in team %}<a href="?w={{ w.slug }}" class="{% if worker == w.slug %}on{% endif %}">{{ w.name }}</a>{% endfor %}
+  </div>
+
+  {% for s in masomo %}
+  <div class="pn-card">
+    <div class="pn-m"><div class="t"><b>{{ s.who.name }}</b>
+      <span class="pn-acts"><span class="pn-pill">{{ s.created_at|date:"j M Y, H:i" }}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="pn-b bad sm" name="futa" value="{{ s.pk }}" onclick="return confirm('Futa somo hili?')"><i class="fas fa-trash"></i> Futa</button></form>
+      </span></div>
+      {% if s.maelekezo %}<div class="s">Maelekezo yako: <b>{{ s.maelekezo }}</b></div>{% endif %}
+      {% if s.kazi %}<div class="s">Kazi: {{ s.kazi.title }}</div>{% endif %}
+    </div>
+    {% if s.kabla or s.baada %}
+    <details><summary>Ona rasimu kabla na baada ya marekebisho yako</summary>
+      <div class="pn-two">
+        <div><div class="s">Kabla</div><pre>{{ s.kabla }}</pre></div>
+        <div><div class="s">Baada</div><pre>{{ s.baada }}</pre></div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="pn-card pn-empty">Bado hakuna somo. Masomo yanaanza ukirekebisha rasimu kabla ya kuikubali.</div>
+  {% endfor %}
+</div>
+{% endblock %}

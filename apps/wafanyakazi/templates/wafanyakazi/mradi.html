@@ -1,0 +1,35 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'wafanyakazi/_panel_css.html' %}
+<div class="pn">
+  <div class="pn-top">
+    <div>
+      <h1>📂 {% if obj %}{{ obj.jina }}{% else %}Mradi mpya{% endif %}</h1>
+      <p>Jaza asilimia, kilichofanyika na kinachofuata. Ripoti ya Ijumaa kwa mteja inaandikwa kutoka hapa.</p>
+    </div>
+    <div class="pn-acts"><a class="pn-b" href="{% url 'wafanyakazi_miradi' %}"><i class="fas fa-arrow-left"></i> Miradi</a></div>
+  </div>
+
+  <form method="post">{% csrf_token %}
+    <div class="pn-card">
+      {% if form.non_field_errors %}<div class="pn-f"><div class="err">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+      <div class="pn-grid">
+        {% for f in form %}
+        <div class="pn-f{% if f.name == 'kilichofanyika' or f.name == 'kinachofuata' %} wide{% endif %}">
+          <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+          {{ f }}
+          {% if f.errors %}<div class="err">{{ f.errors|join:" " }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if obj and obj.proposal_id %}<div class="pn-f" style="margin-top:12px"><div class="help">Umetokana na proposal iliyokubaliwa.</div></div>{% endif %}
+    </div>
+    <div class="pn-acts">
+      <button class="pn-b pri"><i class="fas fa-floppy-disk"></i> Hifadhi</button>
+      {% if obj %}<button class="pn-b bad" name="futa" value="1" formnovalidate
+        onclick="return confirm('Futa mradi huu? Hauwezi kurudishwa.')"><i class="fas fa-trash"></i> Futa mradi</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

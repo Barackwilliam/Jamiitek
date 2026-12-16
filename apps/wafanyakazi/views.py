@@ -58,6 +58,7 @@ def dashboard(request):
             kazi.wa = actions.wa_link(kazi.recipient_phone, kazi.draft)
 
     team = ofisi.team(snapshot())
+    counts = ofisi.counts()
     says, says_report = ofisi.william_says()
 
     return render(request, 'wafanyakazi/dashboard.html', {
@@ -65,13 +66,12 @@ def dashboard(request):
         'team': team, 'lead': team[0], 'staff': team[1:],
         'tasks': tasks, 'worker': worker, 'view': view,
         'current': next((w for w in team if w['slug'] == worker), None),
-        'feed': ofisi.feed(), 'counts': ofisi.counts(),
+        'feed': ofisi.feed(), 'counts': counts, 'awaiting_total': counts['awaiting'],
         'william_says': says, 'william_report': says_report,
         'reports': Ripoti.objects.all()[:6],
         'last_run': _when(Alama.get('run:last')),
         'wilife_ready': wilife.is_configured(),
         'facebook_ready': facebook.is_configured(),
-        'awaiting_total': Kazi.objects.filter(status=Kazi.AWAITING).count(),
         'kadi': [r for r in kadi.scores(timezone.now()) if r['rasimu'] or r['zimekataliwa']],
     })
 
@@ -300,3 +300,162 @@ def api_run(request):
     report = _body(request).get('ripoti')
     runner.run_in_background(force_report=report if report in ('asubuhi', 'jioni') else None)
     return JsonResponse({'ok': True, 'status': 'started'})
+
+
+# ══════════════════════════════════════════════════════════════
+#  KITABU CHA UKWELI · MIRADI · MASOMO  — ndani ya panel ya timu
+#  (bila kupelekwa kwenye Django admin)
+# ══════════════════════════════════════════════════════════════
+
+def _sync_jamiibot(request):
+    from .ukweli import sync_jamiibot
+    try:
+        if sync_jamiibot():
+            messages.success(request, 'JamiiBot imesasishwa na taarifa hizi.')
+    except Exception as exc:  # pragma: no cover - inategemea chatbot
+        messages.warning(request, f'Kitabu kimehifadhiwa, ila JamiiBot haikusasishwa: {exc}')
+
+
+@staff_required
+def kitabu(request):
+    """Kitabu cha ukweli: bei, namba na saa ambazo timu nzima na JamiiBot hutumia."""
+    from django.utils.text import slugify
+
+    from .models import Ukweli
+
+    if request.method == 'POST':
+        futa = request.POST.get('futa')
+        if futa:
+            Ukweli.objects.filter(pk=futa).delete()
+            messages.success(request, 'Taarifa imefutwa kwenye kitabu.')
+            _sync_jamiibot(request)
+            return redirect('wafanyakazi_kitabu')
+        changed = 0
+        for u in Ukweli.objects.all():
+            value = (request.POST.get(f'u{u.pk}') or '').strip()[:400]
+            if value and value != u.thamani:
+                u.thamani = value
+                u.save(update_fields=['thamani', 'updated_at'])
+                changed += 1
+        jina = (request.POST.get('jina') or '').strip()[:120]
+        thamani = (request.POST.get('thamani') or '').strip()[:400]
+        if jina and thamani:
+            base = slugify(jina)[:50] or 'ukweli'
+            key, n = base, 2
+            while Ukweli.objects.filter(key=key).exists():
+                key, n = f'{base}-{n}', n + 1
+            Ukweli.objects.create(key=key, jina=jina, thamani=thamani,
+                                  kundi=(request.POST.get('kundi') or 'Jumla').strip()[:40] or 'Jumla',
+                                  order=Ukweli.objects.count() + 1)
+            changed += 1
+        if changed:
+            messages.success(request, f'Kitabu kimehifadhiwa ({changed} {"badiliko" if changed == 1 else "mabadiliko"}).')
+            _sync_jamiibot(request)
+        else:
+            messages.info(request, 'Hakuna kilichobadilika.')
+        return redirect('wafanyakazi_kitabu')
+
+    groups = {}
+    for u in Ukweli.objects.all():
+        groups.setdefault(u.kundi or 'Jumla', []).append(u)
+    return render(request, 'wafanyakazi/kitabu.html', {
+        'nav': 'wafanyakazi', 'title': 'Kitabu cha ukweli',
+        'groups': groups.items(), 'kundi_list': sorted(groups),
+    })
+
+
+def _mradi_form():
+    from django import forms
+
+    from .models import Mradi
+
+    class MradiForm(forms.ModelForm):
+        class Meta:
+            model = Mradi
+            fields = ('jina', 'aina', 'mteja', 'simu', 'email', 'status', 'asilimia', 'deadline',
+                      'live_url', 'kilichofanyika', 'kinachofuata')
+            labels = {'jina': 'Jina la mradi', 'aina': 'Aina', 'mteja': 'Mteja', 'simu': 'Simu ya mteja',
+                      'email': 'Email ya mteja', 'status': 'Hali', 'asilimia': 'Maendeleo (%)',
+                      'deadline': 'Tarehe ya kukabidhi', 'live_url': 'Link ya mradi (ukiwa hewani)',
+                      'kilichofanyika': 'Kilichofanyika wiki hii', 'kinachofuata': 'Kinachofuata'}
+            widgets = {'deadline': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+                       'kilichofanyika': forms.Textarea(attrs={'rows': 3}),
+                       'kinachofuata': forms.Textarea(attrs={'rows': 2})}
+
+        def clean_asilimia(self):
+            return min(max(self.cleaned_data.get('asilimia') or 0, 0), 100)
+
+    return MradiForm
+
+
+@staff_required
+def miradi(request):
+    """Miradi ya wateja: hali, asilimia na ripoti za Ijumaa."""
+    from .models import Mradi
+
+    hali = request.GET.get('hali', 'hai')
+    qs = Mradi.objects.all().order_by('-updated_at')
+    if hali == 'hai':
+        qs = qs.exclude(status=Mradi.HANDED)
+    elif hali == 'zilizokabidhiwa':
+        qs = qs.filter(status=Mradi.HANDED)
+    else:
+        hali = 'zote'
+    stale = timezone.now() - timedelta(days=7)
+    rows = list(qs[:200])
+    for m in rows:
+        m.stale = m.status == Mradi.ACTIVE and m.updated_at < stale
+    return render(request, 'wafanyakazi/miradi.html', {
+        'nav': 'wafanyakazi', 'title': 'Miradi', 'miradi': rows, 'hali': hali,
+    })
+
+
+@staff_required
+def mradi(request, pk=None):
+    """Ongeza au badilisha mradi."""
+    from .models import Mradi
+
+    obj = get_object_or_404(Mradi, pk=pk) if pk else None
+    Form = _mradi_form()
+    if request.method == 'POST':
+        if obj and request.POST.get('futa'):
+            obj.delete()
+            messages.success(request, 'Mradi umefutwa.')
+            return redirect('wafanyakazi_miradi')
+        form = Form(request.POST, instance=obj)
+        if form.is_valid():
+            saved = form.save()
+            messages.success(request, f'Mradi "{saved.jina}" umehifadhiwa.'
+                             + (' Timu itaandaa makabidhiano, ombi la review na kesi ya mafanikio.'
+                                if saved.status == Mradi.HANDED and not saved.handed_at else ''))
+            return redirect('wafanyakazi_miradi')
+    else:
+        form = Form(instance=obj)
+    return render(request, 'wafanyakazi/mradi.html', {
+        'nav': 'wafanyakazi', 'title': obj.jina if obj else 'Mradi mpya', 'form': form, 'obj': obj,
+    })
+
+
+@staff_required
+def masomo(request):
+    """Timu imejifunza nini kutoka kwa marekebisho yako. Futa somo lisilofaa."""
+    from .models import Somo
+
+    if request.method == 'POST' and request.POST.get('futa'):
+        Somo.objects.filter(pk=request.POST['futa']).delete()
+        messages.success(request, 'Somo limefutwa. Timu haitalitumia tena.')
+        back = request.POST.get('next') or ''
+        return redirect(back if back.startswith('/manage/wafanyakazi/') else 'wafanyakazi_masomo')
+    worker = request.GET.get('w', '')
+    qs = Somo.objects.select_related('kazi')
+    if worker in TEAM:
+        qs = qs.filter(worker=worker)
+    else:
+        worker = ''
+    rows = list(qs[:150])
+    for s in rows:
+        s.who = member(s.worker)
+    return render(request, 'wafanyakazi/masomo.html', {
+        'nav': 'wafanyakazi', 'title': 'Masomo ya timu', 'masomo': rows, 'worker': worker,
+        'team': [dict(TEAM[s], slug=s) for s in TEAM if s != 'william'],
+    })

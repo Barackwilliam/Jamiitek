@@ -1,0 +1,46 @@
+{% extends 'management/base.html' %}
+{% block title %}Kitabu cha ukweli{% endblock %}
+{% block content %}
+{% include 'wafanyakazi/_panel_css.html' %}
+<div class="pn">
+  <div class="pn-top">
+    <div>
+      <h1>📘 Kitabu cha ukweli</h1>
+      <p>Bei, namba za simu, saa za kazi na sera. Timu nzima inasoma hapa kabla ya kuandika, Mhakiki anakagua rasimu
+        dhidi ya kitabu hiki, na JamiiBot inapewa nakala ukihifadhi. Ukibadilisha bei hapa, inabadilika kila mahali.</p>
+    </div>
+    <div class="pn-acts"><a class="pn-b" href="{% url 'wafanyakazi_dashboard' %}"><i class="fas fa-arrow-left"></i> Timu</a></div>
+  </div>
+
+  <form method="post" id="kitabuForm">{% csrf_token %}
+    {% for kundi, items in groups %}
+    <div class="pn-card">
+      <h2>{{ kundi }}</h2>
+      {% for u in items %}
+      <div class="pn-row">
+        <label for="u{{ u.pk }}">{{ u.jina }}<small>Ilibadilishwa {{ u.updated_at|date:"j M Y" }}</small></label>
+        <input type="text" id="u{{ u.pk }}" name="u{{ u.pk }}" value="{{ u.thamani }}" maxlength="400">
+        <button class="pn-b bad sm" name="futa" value="{{ u.pk }}" formnovalidate
+                onclick="return confirm('Futa {{ u.jina|escapejs }} kwenye kitabu?')" title="Futa"><i class="fas fa-trash"></i></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% empty %}
+    <div class="pn-card pn-empty">Kitabu bado hakina taarifa. Ongeza ya kwanza hapa chini.</div>
+    {% endfor %}
+
+    <div class="pn-card">
+      <h2>➕ Ongeza taarifa mpya</h2>
+      <div class="pn-grid">
+        <div class="pn-f"><label for="jina">Jina</label><input type="text" id="jina" name="jina" maxlength="120" placeholder="Mfano: Bei ya JamiiLite"></div>
+        <div class="pn-f"><label for="thamani">Thamani</label><input type="text" id="thamani" name="thamani" maxlength="400" placeholder="Mfano: TZS 10,000 kwa mwezi"></div>
+        <div class="pn-f"><label for="kundi">Kundi</label>
+          <input type="text" id="kundi" name="kundi" list="makundi" maxlength="40" value="Jumla">
+          <datalist id="makundi">{% for k in kundi_list %}<option value="{{ k }}">{% endfor %}</datalist></div>
+      </div>
+    </div>
+
+    <div class="pn-acts"><button class="pn-b pri"><i class="fas fa-floppy-disk"></i> Hifadhi na usasishe JamiiBot</button></div>
+  </form>
+</div>
+{% endblock %}
