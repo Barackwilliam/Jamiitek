@@ -1,0 +1,122 @@
+{% extends 'chatbot/portal/base.html' %}
+{% block title %}Visitors — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}Visitors{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }} / Visitors{% endblock %}
+{% block content %}
+<style>
+.vs-intro{font-size:13px;color:var(--text2);line-height:1.65;margin:0 0 16px;max-width:760px}
+.vs-intro a{color:var(--green)}
+.vs-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.vs-counts{display:flex;gap:18px;flex-wrap:wrap;padding:13px 20px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2)}
+.vs-count b{font-family:var(--mono);font-size:16px;color:var(--green);margin-right:3px}
+.vs-count.dim b{color:var(--text)}
+.vs-row{display:flex;gap:14px;padding:15px 20px;border-bottom:1px solid rgba(255,255,255,.05);align-items:flex-start}
+.vs-row:last-child{border-bottom:none}
+.vs-dot{width:10px;height:10px;border-radius:50%;background:var(--green);margin-top:6px;flex:0 0 auto;
+  box-shadow:0 0 0 4px rgba(0,220,130,.14);animation:vs-pulse 2s infinite}
+.vs-dot.warn{background:var(--yellow);box-shadow:0 0 0 4px rgba(255,200,0,.14)}
+@keyframes vs-pulse{50%{box-shadow:0 0 0 7px rgba(0,220,130,.04)}}
+.vs-main{flex:1;min-width:0}
+.vs-who{font-size:14px;font-weight:700;color:var(--text);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.vs-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--text3);
+  border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-weight:600}
+.vs-tag.on{color:var(--green);border-color:rgba(0,220,130,.35)}
+.vs-tag.warn{color:var(--yellow);border-color:rgba(255,200,0,.35)}
+.vs-page{font-size:13px;color:var(--text2);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-page i{color:var(--text3);margin-right:3px}
+.vs-path{font-family:var(--mono);font-size:11px;color:var(--text3);margin-left:4px}
+.vs-meta{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-top:4px}
+.vs-side{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.vs-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(0,220,130,.3);background:rgba(0,220,130,.12);
+  color:var(--green);border-radius:9px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:inherit;white-space:nowrap;text-decoration:none}
+.vs-btn.ghost{border-color:var(--border);background:transparent;color:var(--text2)}
+.vs-btn:disabled{opacity:.5;cursor:default}
+.vs-say{display:flex;gap:8px;padding:0 20px 15px 44px;border-bottom:1px solid rgba(255,255,255,.05)}
+.vs-say input{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);padding:9px 12px;font-size:13px;font-family:inherit}
+.vs-say input:focus{outline:none;border-color:rgba(0,220,130,.45)}
+.vs-err{color:var(--red,#ff6b6b);font-size:12px;padding:0 20px 12px 44px}
+.vs-empty{padding:42px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:1.7}
+.vs-empty i{font-size:26px;color:var(--green);display:block;margin-bottom:10px}
+@media(max-width:640px){.vs-row{flex-wrap:wrap}.vs-side{width:100%;justify-content:flex-start;padding-left:24px}
+  .vs-say,.vs-err{padding-left:20px}}
+</style>
+
+<p class="vs-intro">
+  People on your website right now, the page they are reading and where they came from.
+  Tap <b>Say hi</b> to start a chat with someone who hasn't written yet: your message pops up above their chat button.
+  {% if not has_triggers %}You can also greet every visitor automatically with a welcome message on <a href="{% url 'chatbot_website' %}#welcome">Add to Website</a>.{% endif %}
+  This page updates every 15 seconds.
+</p>
+
+<div class="vs-card">
+  {% csrf_token %}
+  <div class="vs-list">{% include 'chatbot/portal/_visitors_list.html' %}</div>
+</div>
+
+<script>
+{
+  const card = document.querySelector('.vs-card');
+  const list = card.querySelector('.vs-list');
+  const csrf = card.querySelector('[name=csrfmiddlewaretoken]');
+  let typing = false;
+
+  function refresh() {
+    // Usibadilishe orodha mmiliki akiwa anaandika salamu
+    if (typing || document.hidden) return;
+    fetch('?partial=1', {credentials: 'same-origin', cache: 'no-store'})
+      .then(r => r.ok ? r.text() : Promise.reject())
+      .then(html => { if (!typing) list.innerHTML = html; })
+      .catch(() => {});
+  }
+  setInterval(refresh, 15000);
+
+  list.addEventListener('click', e => {
+    const btn = e.target.closest('[data-say]');
+    if (!btn) return;
+    const row = btn.closest('.vs-row');
+    if (row.nextElementSibling && row.nextElementSibling.classList.contains('vs-say')) {
+      row.nextElementSibling.querySelector('input').focus();
+      return;
+    }
+    typing = true;
+    const box = document.createElement('form');
+    box.className = 'vs-say';
+    box.innerHTML = '<input type="text" maxlength="1000" placeholder="Write a greeting…">'
+                  + '<button type="submit" class="vs-btn"><i class="fas fa-paper-plane"></i> Send</button>'
+                  + '<button type="button" class="vs-btn ghost" data-cancel>Cancel</button>';
+    row.after(box);
+    const input = box.querySelector('input');
+    input.value = '{{ say_hi|escapejs }}';
+    input.focus(); input.select();
+    box.querySelector('[data-cancel]').onclick = () => { box.remove(); typing = !!list.querySelector('.vs-say'); };
+    box.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const send = box.querySelector('[type=submit]');
+      const fd = new FormData();
+      fd.append('text', input.value);
+      fd.append('csrfmiddlewaretoken', csrf ? csrf.value : '');
+      send.disabled = true;
+      fetch(row.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin',
+                              headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) throw new Error(d.error || 'Could not send. Please try again.');
+          box.remove();
+          typing = !!list.querySelector('.vs-say');
+          refresh();
+        })
+        .catch(err => {
+          let note = box.nextElementSibling;
+          if (!note || !note.classList.contains('vs-err')) {
+            note = document.createElement('div'); note.className = 'vs-err'; box.after(note);
+          }
+          note.textContent = err.message;
+        })
+        .finally(() => { send.disabled = false; });
+    });
+  });
+}
+</script>
+{% endblock %}

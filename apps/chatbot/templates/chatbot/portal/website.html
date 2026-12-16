@@ -115,6 +115,22 @@
 .pv-stage.left .pv-panel{right:auto;left:12px}
 .pv-stage.left .pv-launch{right:auto;left:12px}
 .pv-cap{font-size:12px;color:var(--text-3);text-align:center;margin-top:8px}
+/* welcome messages (triggers) */
+.tg-list{display:flex;flex-direction:column;gap:12px;margin:4px 0 14px}
+.tg{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.015)}
+.tg.off{opacity:.6}
+.tg-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.tg-top .chk{font-size:13px}
+.tg-del{background:none;border:none;color:var(--text-3);cursor:pointer;font-size:13px;padding:4px 6px}
+.tg-del:hover{color:var(--red,#ef4444)}
+.tg textarea{width:100%;box-sizing:border-box;min-height:58px;resize:vertical;background:var(--bg-2,#0b1730);
+  color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font:inherit;font-size:13.5px}
+.tg-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tg-opts label{font-size:11.5px;color:var(--text-3);display:flex;flex-direction:column;gap:4px}
+.tg-opts input,.tg-opts select{background:var(--bg-2,#0b1730);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:7px 9px;font-size:13px;min-width:0}
+.tg-empty{font-size:13px;color:var(--text-3);padding:4px 0}
+@media (max-width:640px){.tg-opts{grid-template-columns:1fr}}
 </style>
 {% endblock %}
 
@@ -285,6 +301,21 @@
     </div>
   </div>
 
+  <!-- WELCOME MESSAGES (triggers) -->
+  <div class="steps-card" id="welcome">
+    <h3><i class="fas fa-hand-sparkles" style="color:var(--gold)"></i> Welcome messages</h3>
+    <p class="set-hint" style="margin-top:-8px">A short message pops up above the chat button after a visitor has been on your page for a while. Tapping it opens the chat. Each visitor sees it once per visit, and never on the direct chat link.</p>
+    <form id="tgForm" data-jt-skip data-url="{% url 'chatbot_widget_triggers' %}" novalidate>
+      {% csrf_token %}
+      <div class="tg-list" id="tgList"></div>
+      <div class="set-foot" style="margin-top:0">
+        <button type="button" class="jt-btn btn-ghost" id="tgAdd"><i class="fas fa-plus"></i>&nbsp; Add a welcome message</button>
+        <button type="submit" class="jt-btn btn-primary" id="tgSave"><i class="fas fa-check"></i>&nbsp; Save</button>
+        <span class="set-msg" id="tgMsg" role="status"></span>
+      </div>
+    </form>
+  </div>
+
   <!-- DIRECT LINK -->
   <div class="code-card">
     <span class="code-label"><i class="fas fa-link"></i>&nbsp; Direct chat link</span>
@@ -418,6 +449,77 @@
   });
 
   render();
+})();
+</script>
+{{ triggers|json_script:"tgData" }}
+<script>
+(function(){
+  var form = document.getElementById('tgForm');
+  if (!form) return;
+  var list = document.getElementById('tgList'), add = document.getElementById('tgAdd');
+  var MAX = {{ trigger_max }}, DELAYS = {{ trigger_delays|safe }};
+  var SUGGEST = '{{ trigger_suggested|escapejs }}';
+  var WHO = [['all','Everyone'],['new','First-time visitors'],['returning','Returning visitors']];
+  var items = JSON.parse(document.getElementById('tgData').textContent) || [];
+  function delayName(d){ return d === 0 ? 'Right away' : d < 60 ? 'After ' + d + ' seconds' : 'After ' + (d/60) + ' minute' + (d > 60 ? 's' : ''); }
+  function opt(v, t, sel){ var o = document.createElement('option'); o.value = v; o.textContent = t; if (sel) o.selected = true; return o; }
+  function row(it){
+    var d = document.createElement('div'); d.className = 'tg' + (it.on ? '' : ' off');
+    d.innerHTML = '<div class="tg-top"><label class="chk"><input type="checkbox" data-k="on"><span>Show this message</span></label>'
+      + '<button type="button" class="tg-del" aria-label="Remove"><i class="fas fa-trash"></i></button></div>'
+      + '<textarea data-k="text" maxlength="300" placeholder="What the visitor sees"></textarea>'
+      + '<div class="tg-opts"><label>When<select data-k="delay"></select></label>'
+      + '<label>Only on pages containing<input data-k="url" maxlength="120" placeholder="e.g. /prices (optional)"></label>'
+      + '<label>Who sees it<select data-k="who"></select></label></div>';
+    d.querySelector('[data-k=on]').checked = !!it.on;
+    d.querySelector('[data-k=text]').value = it.text || '';
+    d.querySelector('[data-k=url]').value = it.url || '';
+    var ds = d.querySelector('[data-k=delay]'); DELAYS.forEach(function(x){ ds.appendChild(opt(x, delayName(x), x === it.delay)); });
+    var ws = d.querySelector('[data-k=who]'); WHO.forEach(function(w){ ws.appendChild(opt(w[0], w[1], w[0] === it.who)); });
+    return d;
+  }
+  function read(){
+    return Array.prototype.map.call(list.querySelectorAll('.tg'), function(d){
+      return {on: d.querySelector('[data-k=on]').checked, text: d.querySelector('[data-k=text]').value,
+              delay: +d.querySelector('[data-k=delay]').value, url: d.querySelector('[data-k=url]').value,
+              who: d.querySelector('[data-k=who]').value};
+    });
+  }
+  function draw(){
+    list.innerHTML = '';
+    if (!items.length){ var e = document.createElement('div'); e.className = 'tg-empty'; e.textContent = 'No welcome messages yet.'; list.appendChild(e); }
+    items.forEach(function(it){ list.appendChild(row(it)); });
+    add.hidden = items.length >= MAX;
+  }
+  add.addEventListener('click', function(){
+    items = read(); if (items.length >= MAX) return;
+    items.push({on:true, text: items.length ? '' : SUGGEST, delay:10, url:'', who:'all'}); draw();
+    var t = list.querySelectorAll('textarea'); t[t.length-1].focus();
+  });
+  list.addEventListener('click', function(e){
+    var b = e.target.closest('.tg-del'); if (!b) return;
+    items = read(); var all = Array.prototype.slice.call(list.querySelectorAll('.tg'));
+    items.splice(all.indexOf(b.closest('.tg')), 1); draw();
+  });
+  list.addEventListener('change', function(e){
+    if (e.target.dataset.k === 'on') e.target.closest('.tg').classList.toggle('off', !e.target.checked);
+  });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn = document.getElementById('tgSave'), msg = document.getElementById('tgMsg');
+    var fd = new FormData(); fd.append('csrfmiddlewaretoken', form.querySelector('[name=csrfmiddlewaretoken]').value);
+    fd.append('triggers', JSON.stringify(read()));
+    btn.disabled = true; msg.className = 'set-msg'; msg.textContent = 'Saving…';
+    fetch(form.dataset.url, {method:'POST', body:fd, credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+      .then(function(d){
+        if (d.ok){ items = d.triggers; draw(); msg.className = 'set-msg ok'; msg.textContent = 'Saved. Visitors see the change within a minute or two.'; }
+        else { msg.className = 'set-msg err'; msg.textContent = d.error || 'Could not save. Try again.'; }
+      })
+      .catch(function(){ msg.className = 'set-msg err'; msg.textContent = 'No connection. Try again.'; })
+      .finally(function(){ btn.disabled = false; });
+  });
+  draw();
 })();
 </script>
 <script>

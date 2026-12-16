@@ -1,0 +1,258 @@
+"""
+Hatua 5 ya JamiiBot kama tawk.to: salamu za kiotomatiki (triggers) na
+wageni walio mtandaoni (Visitors), pamoja na "Say hi" ya mmiliki.
+"""
+import json
+from datetime import timedelta
+from unittest import mock
+
+from django.test import TestCase, SimpleTestCase
+from django.utils import timezone
+
+from apps.tests_jamiibot_widget import _WidgetMixin, RAW, KEY
+
+
+class _VisitorMixin(_WidgetMixin):
+    def seen(self, url='https://duka.co.tz/bei?token=siri#juu', visitor=RAW, **kw):
+        body = {'visitor': visitor, 'url': url, 'title': 'Bei zetu'}
+        body.update(kw)
+        return self.client.post(f'/chatbot/web/{self.bot.id}/seen/', json.dumps(body),
+                                content_type='application/json')
+
+    def login(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.get(username='duka'))
+
+
+class SeenTests(_VisitorMixin, TestCase):
+    def test_records_page_without_query(self):
+        from apps.chatbot.models import WebVisitor
+        r = self.seen(ref='https://www.google.com/search?q=viatu', m=1)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {'visitor': RAW, 'wake': False})
+        self.assertEqual(r['Cache-Control'], 'no-store')
+        v = WebVisitor.objects.get(bot=self.bot, key=KEY)
+        self.assertEqual(v.page_url, 'https://duka.co.tz/bei')
+        self.assertEqual(v.page_title, 'Bei zetu')
+        self.assertEqual(v.referrer, 'google.com')
+        self.assertEqual(v.device, 'mobile')
+        self.assertEqual((v.visits, v.pages), (1, 1))
+
+    def test_new_visitor_gets_a_key(self):
+        from apps.chatbot.models import WebVisitor
+        r = self.seen(visitor='')
+        raw = r.json()['visitor']
+        self.assertTrue(len(raw) >= 6)
+        self.assertTrue(WebVisitor.objects.filter(bot=self.bot, key='w' + raw[:20]).exists())
+
+    def test_pages_and_new_visit(self):
+        from apps.chatbot import visitors
+        from apps.chatbot.models import WebVisitor
+        now = timezone.now()
+        visitors.record(self.bot, KEY, 'https://duka.co.tz/', now=now)
+        visitors.record(self.bot, KEY, 'https://duka.co.tz/bei', now=now + timedelta(minutes=1))
+        visitors.record(self.bot, KEY, 'https://duka.co.tz/bei', now=now + timedelta(minutes=2))
+        v = WebVisitor.objects.get(key=KEY)
+        self.assertEqual((v.visits, v.pages), (1, 2))
+        visitors.record(self.bot, KEY, 'https://duka.co.tz/', ref='https://facebook.com/x',
+                        now=now + timedelta(hours=2))
+        v.refresh_from_db()
+        self.assertEqual((v.visits, v.pages), (2, 1))
+        self.assertEqual(v.referrer, 'facebook.com')
+
+    def test_own_site_is_not_a_referrer_and_bad_urls_are_dropped(self):
+        from apps.chatbot import visitors
+        self.assertEqual(visitors.ref_host('https://www.duka.co.tz/x', 'duka.co.tz'), '')
+        self.assertEqual(visitors.clean_url('javascript:alert(1)'), '')
+        self.assertEqual(visitors.clean_url('https://a.tz/p?x=1'), 'https://a.tz/p')
+
+    def test_online_list_and_counts(self):
+        from apps.chatbot import visitors
+        now = timezone.now()
+        visitors.record(self.bot, KEY, 'https://duka.co.tz/bei', now=now)
+        visitors.record(self.bot, 'wold000000', 'https://duka.co.tz/', now=now - timedelta(minutes=10))
+        rows = visitors.online(self.bot, now=now + timedelta(seconds=30))
+        self.assertEqual([v.key for v in rows], [KEY])
+        self.assertEqual(rows[0].conv, self.web)     # mazungumzo ya mgeni huyu
+        self.assertEqual(rows[0].path, '/bei')
+        self.assertEqual(visitors.counts(self.bot, now=now + timedelta(seconds=30)),
+                         {'online': 1, 'today': 2} if timezone.localtime(now - timedelta(minutes=10)).date()
+                         == timezone.localtime(now).date() else {'online': 1, 'today': 1})
+
+    def test_wake_when_owner_has_written(self):
+        self.seen()
+        self.web.start_handoff(by='owner', reason='x')
+        self.assertTrue(self.seen().json()['wake'])
+
+    def test_bad_json_and_missing_bot(self):
+        r = self.client.post(f'/chatbot/web/{self.bot.id}/seen/', '[1]', content_type='application/json')
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/chatbot/web/00000000-0000-0000-0000-000000000000/seen/', '{}',
+                             content_type='application/json')
+        self.assertEqual(r.status_code, 404)
+
+
+class InviteTests(_VisitorMixin, TestCase):
+    def test_say_hi_reaches_a_visitor_who_never_wrote(self):
+        from apps.chatbot.models import Conversation, Message
+        from apps.chatbot import livechat
+        new_raw = 'feed00beef11'
+        self.seen(visitor=new_raw)
+        self.login()
+        r = self.client.post(f'/chatbot/visitors/w{new_raw}/invite/', {'text': 'Habari! Karibu.'})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()['ok'])
+        conv = Conversation.objects.get(bot=self.bot, customer_phone='w' + new_raw)
+        self.assertTrue(conv.is_human_handoff)
+        self.assertTrue(Message.objects.filter(conversation=conv, ai_model=livechat.HUMAN,
+                                               content='Habari! Karibu.').exists())
+        # Kidirisha kinaamka na kuuliza: salamu inafika hata bila `after`
+        self.assertTrue(self.seen(visitor=new_raw).json()['wake'])
+        p = self.client.get(f'/chatbot/web/{self.bot.id}/poll/?visitor={new_raw}').json()
+        self.assertEqual([m['text'] for m in p['messages']], ['Habari! Karibu.'])
+        self.assertTrue(p['messages'][0]['human'])
+
+    def test_visitor_opens_chat_after_say_hi(self):
+        new_raw = 'feed00beef22'
+        self.seen(visitor=new_raw)
+        self.login()
+        self.client.post(f'/chatbot/visitors/w{new_raw}/invite/', {'text': 'Karibu sana'})
+        self.client.logout()
+        d = self.client.post(f'/chatbot/web/{self.bot.id}/', json.dumps({'visitor': new_raw}),
+                             content_type='application/json').json()
+        p = self.client.get(f'/chatbot/web/{self.bot.id}/poll/?visitor={new_raw}&after={d["cursor"]}').json()
+        self.assertEqual([m['text'] for m in p['messages']], ['Karibu sana'])
+
+    def test_unknown_visitor_and_empty_text(self):
+        self.login()
+        r = self.client.post('/chatbot/visitors/wnobody00000/invite/', {'text': 'Habari'})
+        self.assertEqual(r.status_code, 400)
+        self.seen()
+        r = self.client.post(f'/chatbot/visitors/{KEY}/invite/', {'text': '  '})
+        self.assertEqual(r.status_code, 400)
+
+    def test_whatsapp_numbers_cannot_be_invited(self):
+        from apps.chatbot import visitors
+        conv, err = visitors.invite(self.bot, '255711000111', 'Habari')
+        self.assertIsNone(conv)
+        self.assertTrue(err)
+
+    def test_needs_login_and_own_bot(self):
+        from django.contrib.auth.models import User
+        self.seen()
+        r = self.client.post(f'/chatbot/visitors/{KEY}/invite/', {'text': 'Habari'})
+        self.assertNotEqual(r.status_code, 200)
+        User.objects.create_user('mwingine', 'm@x.com', 'x')
+        self.client.force_login(User.objects.get(username='mwingine'))
+        r = self.client.post(f'/chatbot/visitors/{KEY}/invite/', {'text': 'Habari'})
+        self.assertNotEqual(r.status_code, 200)
+
+
+class VisitorsPageTests(_VisitorMixin, TestCase):
+    def test_page_and_partial(self):
+        self.seen()
+        self.login()
+        r = self.client.get('/chatbot/visitors/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Bei zetu')
+        self.assertContains(r, '/bei')
+        self.assertNotContains(r, 'token=siri')
+        p = self.client.get('/chatbot/visitors/?partial=1')
+        self.assertEqual(p.status_code, 200)
+        self.assertIn('no-store', p['Cache-Control'])
+        self.assertContains(p, 'Bei zetu')
+        self.assertNotContains(p, '<html')
+
+    def test_needs_login(self):
+        r = self.client.get('/chatbot/visitors/')
+        self.assertEqual(r.status_code, 302)
+
+
+class TriggerSaveTests(_VisitorMixin, TestCase):
+    def save(self, items):
+        self.login()
+        return self.client.post('/chatbot/website/triggers/', {'triggers': json.dumps(items)})
+
+    def test_saves_clean_list(self):
+        r = self.save([{'on': True, 'text': '  Habari!\n  Una swali? ', 'delay': 10, 'url': '/bei', 'who': 'new'},
+                       {'on': False, 'text': 'Ya pili', 'delay': 0, 'who': 'all'}])
+        self.assertEqual(r.status_code, 200, r.content)
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.widget_triggers[0],
+                         {'on': True, 'text': 'Habari! Una swali?', 'delay': 10, 'url': '/bei', 'who': 'new'})
+        from apps.chatbot import triggers
+        self.assertEqual(len(triggers.active(self.bot)), 1)
+
+    def test_refuses_bad_values(self):
+        for bad in ([{'text': '', 'delay': 10}], [{'text': 'x', 'delay': 7}],
+                    [{'text': 'x', 'delay': 10, 'who': 'kila mtu'}],
+                    [{'text': 'x', 'delay': 0}] * 6, {'text': 'x'}):
+            r = self.save(bad)
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertFalse(r.json()['ok'])
+        r = self.client.post('/chatbot/website/triggers/', {'triggers': 'si json'})
+        self.assertEqual(r.status_code, 400)
+
+    def test_needs_login(self):
+        r = self.client.post('/chatbot/website/triggers/', {'triggers': '[]'})
+        self.assertNotEqual(r.status_code, 200)
+
+    def test_website_page_shows_the_card(self):
+        self.save([{'on': True, 'text': 'Karibu dukani', 'delay': 5, 'who': 'all'}])
+        r = self.client.get('/chatbot/website/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Welcome messages')
+        self.assertContains(r, 'Karibu dukani')
+        self.assertContains(r, 'DELAYS = [0, 5, 10, 20, 30, 60, 120]')
+
+
+class TriggerWidgetTests(_VisitorMixin, TestCase):
+    def set_triggers(self, *items):
+        self.bot.widget_triggers = list(items)
+        self.bot.save(update_fields=['widget_triggers'])
+
+    def open_chat(self, visitor='cafe0000babe', trigger=None):
+        body = {'visitor': visitor}
+        if trigger is not None:
+            body['trigger'] = trigger
+        return self.client.post(f'/chatbot/web/{self.bot.id}/', json.dumps(body),
+                                content_type='application/json').json()
+
+    def test_widget_gets_active_triggers_and_seen_url(self):
+        self.set_triggers({'on': True, 'text': 'Karibu', 'delay': 10, 'url': '', 'who': 'all'},
+                          {'on': False, 'text': 'Imezimwa', 'delay': 0, 'url': '', 'who': 'all'})
+        cfg = self.widget_cfg()
+        self.assertEqual(cfg['triggers'], [{'text': 'Karibu', 'delay': 10, 'url': '', 'who': 'all'}])
+        self.assertIn(f'/chatbot/web/{self.bot.id}/seen/', cfg['seenUrl'])
+        self.assertEqual(self.widget_cfg('?direct=1')['triggers'], [])
+
+    def test_trigger_becomes_first_bot_message(self):
+        from apps.chatbot import triggers
+        from apps.chatbot.models import Conversation
+        self.set_triggers({'on': True, 'text': 'Unatafuta viatu?', 'delay': 10, 'url': '', 'who': 'all'})
+        d = self.open_chat(trigger='Unatafuta viatu?')
+        self.assertEqual(d['replies'][0], 'Unatafuta viatu?')
+        conv = Conversation.objects.get(bot=self.bot, customer_phone='wcafe0000babe')
+        first = conv.messages.order_by('created_at').first()
+        self.assertEqual((first.content, first.ai_model), ('Unatafuta viatu?', triggers.AI_MODEL))
+
+    def test_made_up_trigger_text_is_ignored(self):
+        self.set_triggers({'on': True, 'text': 'Karibu', 'delay': 10, 'url': '', 'who': 'all'},
+                          {'on': False, 'text': 'Imezimwa', 'delay': 0, 'url': '', 'who': 'all'})
+        for fake in ('Lipa sasa kwa namba 0700', 'Imezimwa'):
+            d = self.open_chat(visitor='cafe0000' + str(len(fake)).zfill(4), trigger=fake)
+            self.assertNotEqual(d['replies'][0], fake)
+
+    def test_existing_chat_keeps_trigger_in_history(self):
+        from apps.chatbot import triggers
+        self.set_triggers({'on': True, 'text': 'Karibu tena', 'delay': 0, 'url': '', 'who': 'returning'})
+        d = self.open_chat(visitor=RAW, trigger='Karibu tena')
+        self.assertEqual(d['replies'][0], 'Karibu tena')
+        self.assertTrue(self.web.messages.filter(content='Karibu tena', ai_model=triggers.AI_MODEL).exists())
+
+
+class WidgetScriptTextTests(_VisitorMixin, TestCase):
+    def test_script_has_teaser_and_heartbeat(self):
+        js = self.widget_js()
+        for bit in ('jt-teaser', 'function beat(', 'pendingTrigger', 'visibilitychange'):
+            self.assertIn(bit, js)

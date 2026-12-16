@@ -839,6 +839,44 @@ def chatbot_ticket_action(request, number):
 
 
 @login_required(login_url='chatbot_login')
+def chatbot_visitors(request):
+    """
+    Wageni walio kwenye tovuti ya mmiliki sasa hivi (hatua 5 ya tawk.to).
+    Ukurasa unajisasisha kila sek 15 (`?partial=1` inarudisha orodha tu).
+    """
+    client, bot = _client_and_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    from . import visitors
+    ctx = {'client': client, 'bot': bot, 'visitors': visitors.online(bot),
+           'counts': visitors.counts(bot), 'online_seconds': visitors.ONLINE_SECONDS}
+    if request.GET.get('partial') == '1':
+        resp = render(request, 'chatbot/portal/_visitors_list.html', ctx)
+        resp['Cache-Control'] = 'no-store'
+        return resp
+    from . import triggers, widget_settings as ws
+    ctx['has_triggers'] = bool(triggers.active(bot))
+    ctx['say_hi'] = visitors.SAY_HI[ws.lang(bot)]
+    return render(request, 'chatbot/portal/visitors.html', ctx)
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_visitor_invite(request, key):
+    """POST text=… — mmiliki anamsalimia mgeni aliye mtandaoni. JSON."""
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    from . import visitors
+    conv, err = visitors.invite(bot, key, request.POST.get('text', ''))
+    if err:
+        return JsonResponse({'ok': False, 'error': err}, status=400)
+    from django.urls import reverse
+    return JsonResponse({'ok': True, 'chat_url': reverse('chatbot_conversation_detail', args=[conv.id])})
+
+
+@login_required(login_url='chatbot_login')
 def chatbot_conversation_detail(request, conv_id):
     client, bot = _client_and_bot(request)
     if not bot:
@@ -2243,7 +2281,7 @@ def chatbot_website(request):
     widget_src = f"{origin}/chatbot/widget/{bot.id}.js"
     snippet = f'<script src="{widget_src}" defer></script>'
 
-    from . import widget_settings as ws
+    from . import triggers, widget_settings as ws
     return render(request, 'chatbot/portal/website.html', {
         'bot':        bot,
         'sub':        sub,
@@ -2257,6 +2295,10 @@ def chatbot_website(request):
         'swatches':   ws.COLORS,
         'rescue_choices': ws.RESCUE_CHOICES,
         'day_names':  list(enumerate(ws.DAY_SHORT['en'])),
+        'triggers':   triggers.all_for(bot),
+        'trigger_delays': list(triggers.DELAYS),
+        'trigger_max': triggers.MAX_TRIGGERS,
+        'trigger_suggested': triggers.SUGGESTED[ws.lang(bot)],
     })
 
 
@@ -2273,6 +2315,21 @@ def chatbot_widget_settings(request):
     if err:
         return JsonResponse({'ok': False, 'error': err}, status=400)
     return JsonResponse({'ok': True, 'settings': data})
+
+
+@login_required(login_url='/chatbot/login/')
+def chatbot_widget_triggers(request):
+    """POST triggers=<JSON> — salamu za kiotomatiki za kidirisha."""
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    from . import triggers
+    data, err = triggers.save(bot, request.POST.get('triggers'))
+    if err:
+        return JsonResponse({'ok': False, 'error': err}, status=400)
+    return JsonResponse({'ok': True, 'triggers': data})
 
 
 @login_required(login_url='/chatbot/login/')
