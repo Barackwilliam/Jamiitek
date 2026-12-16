@@ -48,7 +48,7 @@
         <label class="sw"><span>{{ t.publish }}</span><input type="checkbox" name="allow_publish"><i></i></label>
       </div>
 
-      <button class="go" type="submit">{{ t.send }} <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+      <button class="go" type="submit" data-jt-wait="{{ t.sending }}"><span>{{ t.send }}</span> <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
       <p class="fine">{{ t.private }}</p>
     </form>
   </div>

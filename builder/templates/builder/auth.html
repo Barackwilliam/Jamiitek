@@ -1,4 +1,4 @@
-{% load jt_contact %}
+{% load jt_contact static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -147,7 +147,7 @@ a{color:var(--cyan)}
           <input id="u" name="username" autocomplete="username" required value="{{ form.data.username|default:'' }}"></div>
         <div class="f"><label for="p">Password</label>
           <input id="p" name="password" type="password" autocomplete="current-password" required></div>
-        <button class="go" type="submit">Sign in →</button>
+        <button class="go" type="submit" data-jt-wait="Signing in…">Sign in →</button>
         <p class="alt">New to JamiiTek? <a href="{% url 'builder:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create a free account</a></p>
         <p class="fine">Forgot your password? <a href="{% url 'password_reset' %}?from=builder">Reset it by email</a> · <a href="https://wa.me/{% contact "wa" %}?text=Hello%20JamiiTek,%20I%20need%20help%20resetting%20my%20Website%20Builder%20password" target="_blank" rel="noopener">Ask us on WhatsApp</a></p>
       {% else %}
@@ -181,7 +181,7 @@ a{color:var(--cyan)}
             {% for t in website_types %}<option value="{{ t.key }}"{% if t.key == ai_prefill.website_type %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
           </select></div>
         {% endif %}
-        <button class="go" type="submit">{% if account_only %}Create account & continue →{% else %}Create my website →{% endif %}</button>
+        <button class="go" type="submit" data-jt-wait="Creating…">{% if account_only %}Create account & continue →{% else %}Create my website →{% endif %}</button>
         <p class="alt">Already have an account? <a href="{% url 'builder:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a></p>
         <p class="fine">Prefer we build it for you? <a href="/proposals/">Order a custom website</a> · <a href="/templates/">Browse templates</a></p>
       {% endif %}
@@ -201,5 +201,6 @@ a{color:var(--cyan)}
   });
 })();
 </script>
+<script src="{% static 'js/form-once.js' %}" defer></script>
 </body>
 </html>

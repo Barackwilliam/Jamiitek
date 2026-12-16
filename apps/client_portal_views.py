@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Sum
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from django.utils import timezone
 from django.conf import settings
 
@@ -159,6 +160,7 @@ def portal_register(request):
 # ── LOGIN ──────────────────────────────────────────────────────────
 from apps.turnstile import verify_token, get_client_ip
 
+@never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
 def portal_login(request):
     if request.user.is_authenticated and not request.user.is_staff:
         return redirect('portal_dashboard')
@@ -217,7 +219,7 @@ def portal_logout(request):
 def portal_dashboard(request):
     import json as _json
     client      = request.client_profile
-    websites    = ManagedWebsite.objects.filter(client=client).select_related('client')
+    websites    = ManagedWebsite.objects.filter(client=client).select_related('client').prefetch_related('payments')
     domains     = DomainRecord.objects.filter(website__client=client)
     email_plans = EmailHostingPlan.objects.filter(client=client)
     today       = date.today()
@@ -226,7 +228,7 @@ def portal_dashboard(request):
     from . import payment_history as ph_service
     history = ph_service.build_history(client, websites)
     notifications = ClientNotification.objects.filter(
-        client=client).order_by('-sent_at')[:5]
+        client=client).select_related('website').order_by('-sent_at')[:5]
 
     # Alerts - no duplicate for suspended+overdue
     alerts = []
@@ -273,10 +275,11 @@ def portal_dashboard(request):
         expiry_data.append({'name': w.name[:18], 'days': max(raw, 0), 'raw': raw, 'status': st})
 
     health = {
-        'active':    websites.filter(status='active').count(),
-        'suspended': websites.filter(status='suspended').count(),
+        # Hesabu kutoka orodha zilizokwisha letwa juu — bila maswali 3 ya ziada kwa database
+        'active':    sum(1 for w in websites if w.status == 'active'),
+        'suspended': sum(1 for w in websites if w.status == 'suspended'),
         'expiring':  sum(1 for w in websites if 0 < (w.hosting_end_date - today).days <= 7),
-        'domains_ok': domains.filter(status='active').count(),
+        'domains_ok': sum(1 for d in domains if d.status == 'active'),
     }
 
     # Check if client has a JamiiBot account (same Django user)
@@ -360,7 +363,8 @@ def _bento_context(websites, history, today, ph_service):
 @client_required
 def portal_website_list(request):
     client = request.client_profile
-    websites = ManagedWebsite.objects.filter(client=client).select_related('static_repo').order_by('name')
+    websites = (ManagedWebsite.objects.filter(client=client).select_related('static_repo')
+                .prefetch_related('receipts').order_by('name'))
     return render(request, 'portal/website_list.html', {
         'title': 'My Websites',
         'client': client,
@@ -401,7 +405,7 @@ def portal_website_detail(request, pk):
 @client_required
 def portal_billing(request):
     client = request.client_profile
-    websites = ManagedWebsite.objects.filter(client=client)
+    websites = ManagedWebsite.objects.filter(client=client).prefetch_related('payments')
     payments = HostingPayment.objects.filter(
         website__client=client).order_by('-payment_date').select_related('website')
  
@@ -585,7 +589,7 @@ def portal_submit_payment(request):
 def portal_notifications(request):
     client = request.client_profile
     notifications = ClientNotification.objects.filter(
-        client=client).order_by('-sent_at')
+        client=client).select_related('website').order_by('-sent_at')
     return render(request, 'portal/notifications.html', {
         'title': 'Messages & Notifications',
         'client': client,

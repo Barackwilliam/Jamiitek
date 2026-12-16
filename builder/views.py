@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import JsonResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.cache import never_cache
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -105,6 +106,7 @@ def _template_for_next(nxt):
     return WebsiteTemplate.objects.filter(pk=m.group(1), is_active=True).first()
 
 
+@never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
 def builder_login(request):
     """
     Kuingia kwenye web builder. Zamani LOGIN_URL ilikuwa /accounts/login/ —

@@ -247,7 +247,7 @@ a.way:hover .way__go{transform:translateX(4px);color:var(--ink)}
         {% if TURNSTILE_ENABLED %}<div class="cf-turnstile" data-sitekey="{{ TURNSTILE_SITEKEY }}" data-theme="light"></div>{% endif %}
         <div class="send">
           <small>We usually reply the same day.</small>
-          <button class="btn btn--gold" type="submit" id="ctSend">Send message <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+          <button class="btn btn--gold" type="submit" id="ctSend" data-jt-wait="Sending…"><span>Send message</span> <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
         </div>
       </form>
     </div>

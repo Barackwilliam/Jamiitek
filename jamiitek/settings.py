@@ -38,6 +38,10 @@ CSRF_TRUSTED_ORIGINS = [
     'https://jamiitek.onrender.com',
 ]
 
+# Kosa la CSRF: fomu ya login iliyorudiwa na mtu aliyeshaingia inaelekezwa
+# kwenye dashboard; kwingine ukurasa wa "Jaribu tena" — apps/csrf_failure.py
+CSRF_FAILURE_VIEW = 'apps.csrf_failure.csrf_failure'
+
 # ── Usalama nyuma ya Cloudflare / Render proxy ─────────────────
 # Cloudflare (na Render) zinaishia TLS na kupitisha ombi kwa Django
 # zikiwa na header `X-Forwarded-Proto`. Bila mstari huu, Django

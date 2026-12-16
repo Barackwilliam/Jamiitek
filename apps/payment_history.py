@@ -43,7 +43,8 @@ def website_phases(website):
     tarehe ya kuanza hosting. Tunalinganisha tarehe aliyolipa na
     tarehe kipindi hicho kilipoanza.
     """
-    payments = list(website.payments.order_by('payment_date', 'pk'))
+    # .all() inatumia prefetch_related('payments') kama ipo (swali moja kwa tovuti zote)
+    payments = sorted(website.payments.all(), key=lambda p: (p.payment_date, p.pk))
     if not payments or not website.hosting_start_date:
         return []
 
