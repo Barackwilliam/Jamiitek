@@ -120,7 +120,8 @@ class Command(BaseCommand):
             worst = (bot.conversations
                      .filter(is_human_handoff=True, handoff_at__isnull=False)
                      .order_by('handoff_at').first())
-            L.append(f"🙋 *Wateja {waiting} bado wanasubiri binadamu*")
+            L.append("🙋 *Mteja 1 bado anasubiri muhudumu*" if waiting == 1
+                     else f"🙋 *Wateja {waiting} bado wanasubiri muhudumu*")
             if worst:
                 m = worst.handoff_waiting_minutes
                 dur = (f"dakika {m}" if m < 60

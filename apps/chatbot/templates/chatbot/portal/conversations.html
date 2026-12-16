@@ -100,7 +100,7 @@
 <div class="wait-panel f0">
   <div class="wait-h">
     <i class="fas fa-hand"></i>
-    <span class="wait-t">Wateja {{ waiting_count }} wanasubiri binadamu</span>
+    <span class="wait-t">{% if waiting_count == 1 %}Mteja 1 anasubiri muhudumu{% else %}Wateja {{ waiting_count }} wanasubiri muhudumu{% endif %}</span>
   </div>
   <div class="wait-sub">
     Bot imesimama kwa mazungumzo haya. Fungua mazungumzo umjibu mteja hapa

@@ -1737,7 +1737,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         # Hii ilikuwa inaweka bendera pekee — mmiliki hakuarifiwa, na bot
         # iliendelea kujibu. Sasa inapita njia ile ile ya handoff.trigger.
         handoff.trigger(bot, wa, conv, from_phone, by='ai',
-                        reason='Bot iliomba binadamu')
+                        reason='Bot iliomba muhudumu')
 
     elif handoff.promised_handoff(reply):
         # AI imeahidi kumuunganisha mteja kwa maneno yake, bila neno
@@ -1747,7 +1747,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         # Ujumbe wa ahadi tayari umetumwa, kwa hiyo hatutumi mwingine;
         # tunasimamisha bot na kumjulisha mmiliki.
         if conv.start_handoff(by='ai', reason='Bot iliahidi kuunganisha'):
-            handoff.notify_owner(bot, wa, conv, 'Bot iliahidi kuunganisha na binadamu')
+            handoff.notify_owner(bot, wa, conv, 'Bot iliahidi kuunganisha na muhudumu')
             logger.info('[%s] handoff kutoka ahadi ya bot: %s',
                         bot.session_name, from_phone)
 
