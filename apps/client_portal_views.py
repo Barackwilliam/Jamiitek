@@ -275,10 +275,11 @@ def portal_dashboard(request):
         expiry_data.append({'name': w.name[:18], 'days': max(raw, 0), 'raw': raw, 'status': st})
 
     health = {
-        'active':    websites.filter(status='active').count(),
-        'suspended': websites.filter(status='suspended').count(),
+        # Hesabu kutoka orodha zilizokwisha letwa juu — bila maswali 3 ya ziada kwa database
+        'active':    sum(1 for w in websites if w.status == 'active'),
+        'suspended': sum(1 for w in websites if w.status == 'suspended'),
         'expiring':  sum(1 for w in websites if 0 < (w.hosting_end_date - today).days <= 7),
-        'domains_ok': domains.filter(status='active').count(),
+        'domains_ok': sum(1 for d in domains if d.status == 'active'),
     }
 
     # Check if client has a JamiiBot account (same Django user)

@@ -44,6 +44,18 @@ class ActivityRule(models.Model):
     def __str__(self):
         return f'{self.label or self.action}: {self.get_mode_display()}'
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from apps.activity import forget_rule
+        forget_rule(self.action)
+
+    def delete(self, *args, **kwargs):
+        action = self.action
+        result = super().delete(*args, **kwargs)
+        from apps.activity import forget_rule
+        forget_rule(action)
+        return result
+
 
 class ActivityDigest(models.Model):
     date = models.DateField(unique=True)

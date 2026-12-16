@@ -89,3 +89,60 @@ class LoginSentTwiceTest(TestCase):
             page = self.client.get(url)
             self.assertContains(page, 'js/form-once', msg_prefix=url)
             self.assertContains(page, 'data-jt-wait="Signing in', msg_prefix=url)   # kitufe kinaonyesha kinafanya kazi
+
+
+class PortalDashboardSpeedTest(TestCase):
+    """Dashboard ya portal inahesabu "health" kutoka orodha zilizoletwa, si kwa COUNT tatu za ziada."""
+
+    def setUp(self):
+        import datetime
+        import secrets
+        from decimal import Decimal
+        from django.core.cache import cache
+        from .accounts_link import ensure_client_profile
+        from .models import ManagedWebsite
+        cache.clear()
+        self.user = User.objects.create_user('mteja_kasi', 'mk@example.com', secrets.token_urlsafe(16))
+        profile = ensure_client_profile(self.user)
+        d = datetime.date.today()
+        for name, status in (('Duka A', 'active'), ('Duka B', 'active'), ('Duka C', 'suspended')):
+            ManagedWebsite.objects.create(client=profile, name=name, url=f'https://{name[-1].lower()}.co.tz',
+                                          status=status, hosting_start_date=d - datetime.timedelta(days=30),
+                                          hosting_end_date=d + datetime.timedelta(days=20),
+                                          monthly_cost=Decimal('15000'))
+
+    def test_health_counts_and_no_count_queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.client.force_login(self.user)
+        self.client.get('/portal/')                       # joto la kwanza (cache za mipangilio)
+        with CaptureQueriesContext(connection) as q:
+            r = self.client.get('/portal/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['health']['active'], 2)
+        self.assertEqual(r.context['health']['suspended'], 1)
+        self.assertEqual(r.context['health']['domains_ok'], 0)
+        counts = [x['sql'] for x in q.captured_queries if 'COUNT(' in x['sql'].upper()]
+        self.assertEqual(counts, [], counts)
+
+
+class ActivityRuleCacheTest(TestCase):
+    """Hali ya tukio inakaa kwenye cache, lakini mabadiliko ya Admin yanaonekana mara moja."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_cached_and_cleared_on_save(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from .activity import rule_mode
+        from .models import ActivityRule
+        rule = ActivityRule.objects.create(action='customer_login', mode='off')
+        self.assertEqual(rule_mode('customer_login'), 'off')
+        with CaptureQueriesContext(connection) as q:
+            self.assertEqual(rule_mode('customer_login'), 'off')
+        self.assertEqual(len(q.captured_queries), 0)
+        rule.mode = 'instant'
+        rule.save()
+        self.assertEqual(rule_mode('customer_login'), 'instant')

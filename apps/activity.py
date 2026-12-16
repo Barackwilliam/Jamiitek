@@ -88,15 +88,42 @@ def _actor(actor):
     return kind, name, user.email or ''
 
 
+_RULE_CACHE_KEY = 'activity:rule:%s'
+
+
 def rule_mode(action):
+    """Hali ya tukio (instant/digest/off). Inakaa kwenye cache dakika 10 ili kila login
+    isisubiri swali la database (~0.2s Render->Supabase); inafutwa rule ikihifadhiwa."""
+    from django.core.cache import cache
+    key = _RULE_CACHE_KEY % action
+    try:
+        mode = cache.get(key)
+        if mode:
+            return mode
+    except Exception:
+        pass
     from apps.models import ActivityRule
+    mode = None
     try:
         rule = ActivityRule.objects.filter(action=action).only('mode').first()
         if rule:
-            return rule.mode
+            mode = rule.mode
+    except Exception:
+        return DEFAULT_RULES.get(action, ('digest', ''))[0]
+    mode = mode or DEFAULT_RULES.get(action, ('digest', ''))[0]
+    try:
+        cache.set(key, mode, 600)
     except Exception:
         pass
-    return DEFAULT_RULES.get(action, ('digest', ''))[0]
+    return mode
+
+
+def forget_rule(action):
+    from django.core.cache import cache
+    try:
+        cache.delete(_RULE_CACHE_KEY % action)
+    except Exception:
+        pass
 
 
 def ensure_rules():
