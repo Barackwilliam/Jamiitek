@@ -125,6 +125,26 @@ class PortalDashboardSpeedTest(TestCase):
         counts = [x['sql'] for x in q.captured_queries if 'COUNT(' in x['sql'].upper()]
         self.assertEqual(counts, [], counts)
 
+    def _queries(self, path):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.client.get(path)
+        with CaptureQueriesContext(connection) as q:
+            self.assertEqual(self.client.get(path).status_code, 200)
+        return len(q.captured_queries)
+
+    def test_more_messages_do_not_add_queries(self):
+        """Kila ujumbe ulikuwa unauliza database jina la tovuti yake (Des 16: /portal/notifications/ q=14)."""
+        from .models import ClientNotification, ManagedWebsite
+        self.client.force_login(self.user)
+        sites = list(ManagedWebsite.objects.all())
+        ClientNotification.objects.create(client=sites[0].client, website=sites[0], subject='s', message='m')
+        before = {p: self._queries(p) for p in ('/portal/', '/portal/notifications/', '/portal/billing/')}
+        for i in range(6):
+            ClientNotification.objects.create(client=sites[0].client, website=sites[i % 3], subject=f's{i}', message='m')
+        for p, n in before.items():
+            self.assertEqual(self._queries(p), n, p)
+
 
 class ActivityRuleCacheTest(TestCase):
     """Hali ya tukio inakaa kwenye cache, lakini mabadiliko ya Admin yanaonekana mara moja."""

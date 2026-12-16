@@ -219,7 +219,7 @@ def portal_logout(request):
 def portal_dashboard(request):
     import json as _json
     client      = request.client_profile
-    websites    = ManagedWebsite.objects.filter(client=client).select_related('client')
+    websites    = ManagedWebsite.objects.filter(client=client).select_related('client').prefetch_related('payments')
     domains     = DomainRecord.objects.filter(website__client=client)
     email_plans = EmailHostingPlan.objects.filter(client=client)
     today       = date.today()
@@ -228,7 +228,7 @@ def portal_dashboard(request):
     from . import payment_history as ph_service
     history = ph_service.build_history(client, websites)
     notifications = ClientNotification.objects.filter(
-        client=client).order_by('-sent_at')[:5]
+        client=client).select_related('website').order_by('-sent_at')[:5]
 
     # Alerts - no duplicate for suspended+overdue
     alerts = []
@@ -363,7 +363,8 @@ def _bento_context(websites, history, today, ph_service):
 @client_required
 def portal_website_list(request):
     client = request.client_profile
-    websites = ManagedWebsite.objects.filter(client=client).select_related('static_repo').order_by('name')
+    websites = (ManagedWebsite.objects.filter(client=client).select_related('static_repo')
+                .prefetch_related('receipts').order_by('name'))
     return render(request, 'portal/website_list.html', {
         'title': 'My Websites',
         'client': client,
@@ -404,7 +405,7 @@ def portal_website_detail(request, pk):
 @client_required
 def portal_billing(request):
     client = request.client_profile
-    websites = ManagedWebsite.objects.filter(client=client)
+    websites = ManagedWebsite.objects.filter(client=client).prefetch_related('payments')
     payments = HostingPayment.objects.filter(
         website__client=client).order_by('-payment_date').select_related('website')
  
@@ -588,7 +589,7 @@ def portal_submit_payment(request):
 def portal_notifications(request):
     client = request.client_profile
     notifications = ClientNotification.objects.filter(
-        client=client).order_by('-sent_at')
+        client=client).select_related('website').order_by('-sent_at')
     return render(request, 'portal/notifications.html', {
         'title': 'Messages & Notifications',
         'client': client,
