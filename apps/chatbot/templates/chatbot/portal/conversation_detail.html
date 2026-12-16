@@ -140,6 +140,7 @@
         </div>
       </div>
     </div>
+    <a href="{% url 'chatbot_deals' %}?conv={{ conv.id }}" class="jt-btn btn-ghost" style="justify-content:center"><i class="fas fa-handshake"></i> Add a deal</a>
     {% if conv.is_human_handoff %}
     <form method="post" action="{% url 'chatbot_resume' conv.id %}">
       {% csrf_token %}

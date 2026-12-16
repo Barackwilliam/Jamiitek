@@ -1,0 +1,118 @@
+{% extends 'chatbot/portal/base.html' %}
+{% load humanize %}
+{% block title %}Reports — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }} / Reports{% endblock %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.rp-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.rp-range{font-family:var(--mono);font-size:12px;color:var(--text3);margin-right:auto}
+.rp-tab{padding:6px 14px;border-radius:100px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);
+  font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono);text-decoration:none}
+.rp-tab.active{background:rgba(0,220,130,.14);border-color:rgba(0,220,130,.35);color:var(--green)}
+.rp-sec{font-family:var(--mono);font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin:22px 0 10px}
+.rp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rp-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.rp-val{font-size:24px;font-weight:800;color:var(--text);line-height:1.1}
+.rp-val small{font-size:13px;font-weight:600;color:var(--text2)}
+.rp-lbl{font-size:12px;color:var(--text2);margin-top:5px;line-height:1.4}
+.rp-hint{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-top:6px;line-height:1.5}
+.rp-good{color:var(--green)}.rp-warn{color:var(--yellow)}.rp-bad{color:var(--red)}
+.rp-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+.rp-card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.rp-card-t{font-size:13px;font-weight:700;color:var(--text)}
+.rp-legend{display:flex;gap:12px;font-size:11.5px;color:var(--text2)}
+.rp-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.rp-two{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+.rp-chart{position:relative;height:200px}
+@media(max-width:900px){.rp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-two{grid-template-columns:1fr}}
+</style>
+
+<div class="rp-top">
+  <span class="rp-range">{{ r.start|date:"j M" }} to {{ r.end|date:"j M Y" }}</span>
+  {% for d in periods %}<a class="rp-tab {% if r.days == d %}active{% endif %}" href="?days={{ d }}">Last {{ d }} days</a>{% endfor %}
+</div>
+
+<div class="rp-sec" style="margin-top:0">Chats</div>
+<div class="rp-grid">
+  <div class="rp-tile"><div class="rp-val">{{ r.convs.total }}</div><div class="rp-lbl">New chats</div>
+    <div class="rp-hint">{{ r.convs.web }} website · {{ r.convs.wa }} WhatsApp</div></div>
+  <div class="rp-tile"><div class="rp-val">{{ r.msgs.inbound|intcomma }}</div><div class="rp-lbl">Messages from customers</div>
+    <div class="rp-hint">{% if r.peak_hour is not None %}Busiest hour: {{ r.peak_hour|stringformat:"02d" }}:00{% else %}No messages yet{% endif %}</div></div>
+  <div class="rp-tile"><div class="rp-val">{% if r.bot_share is not None %}{{ r.bot_share }}<small>%</small>{% else %}—{% endif %}</div><div class="rp-lbl">Replies sent by the bot</div>
+    <div class="rp-hint">{{ r.msgs.bot|intcomma }} by the bot · {{ r.msgs.team|intcomma }} by your team</div></div>
+  <div class="rp-tile"><div class="rp-val {% if r.satisfaction is not None %}{% if r.satisfaction >= 80 %}rp-good{% elif r.satisfaction >= 50 %}rp-warn{% else %}rp-bad{% endif %}{% endif %}">{% if r.satisfaction is not None %}{{ r.satisfaction }}<small>%</small>{% else %}—{% endif %}</div>
+    <div class="rp-lbl">Happy customers</div>
+    <div class="rp-hint">{% if r.ratings.up or r.ratings.down %}<i class="fas fa-thumbs-up"></i> {{ r.ratings.up }} · <i class="fas fa-thumbs-down"></i> {{ r.ratings.down }}{% else %}No website chat ratings yet{% endif %}</div></div>
+</div>
+
+<div class="rp-two" style="margin-top:12px">
+  <div class="rp-card">
+    <div class="rp-card-h"><span class="rp-card-t">New chats per day</span>
+      <span class="rp-legend"><span><span class="rp-dot" id="dotWeb"></span>Website</span><span><span class="rp-dot" id="dotWa"></span>WhatsApp</span></span></div>
+    <div class="rp-chart"><canvas id="dayChart"></canvas></div>
+  </div>
+  <div class="rp-card">
+    <div class="rp-card-h"><span class="rp-card-t">When customers write</span><span class="rp-legend">Messages by hour</span></div>
+    <div class="rp-chart"><canvas id="hourChart"></canvas></div>
+  </div>
+</div>
+
+<div class="rp-sec">Your team</div>
+<div class="rp-grid">
+  <div class="rp-tile"><div class="rp-val">{{ r.handoffs }}</div><div class="rp-lbl">Customers who needed a person</div>
+    <div class="rp-hint">{{ r.answered }} answered by your team</div></div>
+  <div class="rp-tile"><div class="rp-val {% if r.median_reply is not None %}{% if r.median_reply <= 5 %}rp-good{% elif r.median_reply <= 30 %}rp-warn{% else %}rp-bad{% endif %}{% endif %}">{% if r.median_reply is not None %}{{ r.median_reply }}<small> min</small>{% else %}—{% endif %}</div>
+    <div class="rp-lbl">Typical time to first reply</div>
+    <div class="rp-hint">{% if r.within5 is not None %}{{ r.within5 }}% answered within 5 minutes{% else %}No team replies yet{% endif %}</div></div>
+  <div class="rp-tile"><div class="rp-val {% if r.missed %}rp-warn{% endif %}">{{ r.missed }}</div><div class="rp-lbl">Left without a reply from your team</div>
+    <div class="rp-hint">{{ r.msgs.rescues }} time{{ r.msgs.rescues|pluralize }} the bot stepped in after a wait</div></div>
+  <div class="rp-tile"><div class="rp-val">{{ r.tickets.opened }}</div><div class="rp-lbl">Tickets opened</div>
+    <div class="rp-hint">{{ r.tickets.closed }} closed · <a href="{% url 'chatbot_tickets' %}" style="color:inherit">{{ r.tickets.open_now }} open now</a></div></div>
+</div>
+
+<div class="rp-sec">Sales</div>
+<div class="rp-grid">
+  <div class="rp-tile"><div class="rp-val">{{ r.visitors.seen }}</div><div class="rp-lbl">Website visitors</div>
+    <div class="rp-hint">{{ r.visitors.new }} new this period</div></div>
+  <div class="rp-tile"><div class="rp-val">{{ r.orders.placed }}</div><div class="rp-lbl">Orders placed</div>
+    <div class="rp-hint">{{ r.orders.paid }} paid · TZS {{ r.orders.revenue|intcomma }}</div></div>
+  <div class="rp-tile"><div class="rp-val rp-good"><small>TZS</small> {{ r.deals.won_value|intcomma }}</div><div class="rp-lbl">Deals won</div>
+    <div class="rp-hint">{{ r.deals.won }} won · {{ r.deals.lost }} lost</div></div>
+  <div class="rp-tile"><div class="rp-val"><small>TZS</small> {{ r.deals.open_value|intcomma }}</div><div class="rp-lbl">Deals still open</div>
+    <div class="rp-hint"><a href="{% url 'chatbot_deals' %}" style="color:inherit">{{ r.deals.open }} on your board</a></div></div>
+</div>
+
+<script>
+{
+  const css = getComputedStyle(document.documentElement);
+  const v = (name, fb) => (css.getPropertyValue(name) || '').trim() || fb;
+  const webC = v('--purple', '#F5A623'), waC = '#25D366', lineC = 'rgba(128,128,128,.12)';
+  document.getElementById('dotWeb').style.background = webC;
+  document.getElementById('dotWa').style.background = waC;
+  if (window.Chart) {
+    Chart.defaults.color = v('--text3', 'rgba(255,255,255,.35)');
+    Chart.defaults.font.family = "'JetBrains Mono',monospace";
+    Chart.defaults.font.size = 10;
+    const daily = {{ daily_json|safe }}, hours = {{ hours_json|safe }};
+    const scales = {x: {stacked: true, grid: {display: false}}, y: {stacked: true, min: 0, grid: {color: lineC}, ticks: {precision: 0}}};
+    new Chart(document.getElementById('dayChart'), {
+      type: 'bar',
+      data: {labels: daily.map(d => d.date), datasets: [
+        {label: 'Website', data: daily.map(d => d.web), backgroundColor: webC, borderRadius: 3},
+        {label: 'WhatsApp', data: daily.map(d => d.wa), backgroundColor: waC, borderRadius: 3}]},
+      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales}
+    });
+    new Chart(document.getElementById('hourChart'), {
+      type: 'bar',
+      data: {labels: hours.map((_, h) => String(h).padStart(2, '0')),
+             datasets: [{label: 'Messages', data: hours, backgroundColor: v('--green', '#1FA97A'), borderRadius: 2}]},
+      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}},
+                scales: {x: {grid: {display: false}, ticks: {maxRotation: 0, autoSkip: true, maxTicksLimit: 8}},
+                         y: {min: 0, grid: {color: lineC}, ticks: {precision: 0}}}}
+    });
+  }
+}
+</script>
+{% endblock %}

@@ -54,6 +54,10 @@ urlpatterns = [
     path('tickets/<int:number>/',                  views.chatbot_ticket_action,         name='chatbot_ticket_action'),
     path('visitors/',                              views.chatbot_visitors,              name='chatbot_visitors'),
     path('visitors/<str:key>/invite/',             views.chatbot_visitor_invite,        name='chatbot_visitor_invite'),
+    path('contacts/',                              views.chatbot_contacts,              name='chatbot_contacts'),
+    path('deals/',                                 views.chatbot_deals,                 name='chatbot_deals'),
+    path('deals/<int:deal_id>/',                   views.chatbot_deal_action,           name='chatbot_deal_action'),
+    path('reports/',                               views.chatbot_reports,               name='chatbot_reports'),
     path('conversations/quick-replies/',           views.chatbot_quick_replies,         name='chatbot_quick_replies'),
     path('billing/',                            views.chatbot_billing,             name='chatbot_billing'),
 

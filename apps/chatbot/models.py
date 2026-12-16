@@ -1106,6 +1106,37 @@ class WebVisitor(models.Model):
         return f"{self.key} @ {self.page_url}"
 
 
+class Deal(models.Model):
+    """
+    Biashara inayoweza kutokea na mteja (CRM, hatua 6 ya tawk.to): mfano
+    "Oda ya viatu 20 vya jumla, TZS 600,000". Mmiliki anaisogeza kutoka
+    Mpya → Inazungumzwa → Imefanikiwa / Imekosekana, na ripoti inaonyesha
+    thamani iliyopatikana.
+    """
+    STAGES = [
+        ('new',   'New'),
+        ('talks', 'In talks'),
+        ('won',   'Won'),
+        ('lost',  'Lost'),
+    ]
+    bot          = models.ForeignKey(BotConfig, on_delete=models.CASCADE, related_name='deals')
+    conversation = models.ForeignKey('Conversation', on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='deals')
+    title        = models.CharField(max_length=120)
+    amount       = models.PositiveIntegerField(default=0, help_text="TZS")
+    stage        = models.CharField(max_length=5, choices=STAGES, default='new', db_index=True)
+    note         = models.TextField(blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+    updated_at   = models.DateTimeField(auto_now=True)
+    closed_at    = models.DateTimeField(null=True, blank=True, help_text="Ilipofanikiwa au kukosekana")
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.get_stage_display()})"
+
+
 # ─────────────────────────────────────────────
 # MESSAGES
 # ─────────────────────────────────────────────
