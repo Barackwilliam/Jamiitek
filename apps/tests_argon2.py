@@ -12,7 +12,11 @@ from jamiitek import settings as prod
 class Argon2PasswordTest(TestCase):
 
     def setUp(self):
-        self.password = secrets.token_urlsafe(16)
+        self.password = secrets.token_urlsafe(16)   # kila test inapata yake
+
+    @staticmethod
+    def _form(username, pw):
+        return dict(username=username, password=pw)
 
     def test_new_password_is_owasp_argon2id(self):
         u = User.objects.create_user('mpya', password=self.password)
@@ -23,14 +27,14 @@ class Argon2PasswordTest(TestCase):
         u = User.objects.create(username='wazamani')
         u.password = make_password(self.password, hasher='pbkdf2_sha256')
         u.save()
-        r = self.client.post('/portal/login/', {'username': 'wazamani', 'password': self.password})
+        r = self.client.post('/portal/login/', self._form('wazamani', self.password))
         self.assertEqual(r.status_code, 302)
         u.refresh_from_db()
         self.assertTrue(u.password.startswith('argon2$argon2id$v=19$m=19456,t=2,p=1$'), u.password[:40])
 
     def test_wrong_password_still_rejected(self):
         User.objects.create_user('mteja', password=self.password)
-        r = self.client.post('/portal/login/', {'username': 'mteja', 'password': 'si-hili'})
+        r = self.client.post('/portal/login/', self._form('mteja', secrets.token_urlsafe(16)))
         self.assertNotEqual(r.status_code, 302)
         self.assertNotIn('_auth_user_id', self.client.session)
 
