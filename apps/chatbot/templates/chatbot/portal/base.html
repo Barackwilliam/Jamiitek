@@ -245,6 +245,15 @@
     <a href="{% url 'chatbot_tickets' %}" class="sb-link {% if 'ticket' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-ticket"></i> Tickets
     </a>
+    <a href="{% url 'chatbot_contacts' %}" class="sb-link {% if 'contacts' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-address-book"></i> Contacts
+    </a>
+    <a href="{% url 'chatbot_deals' %}" class="sb-link {% if 'deal' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-handshake"></i> Deals
+    </a>
+    <a href="{% url 'chatbot_reports' %}" class="sb-link {% if 'reports' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-chart-column"></i> Reports
+    </a>
     <a href="{% url 'chatbot_connect' %}" class="sb-link {% if 'connect' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fab fa-whatsapp"></i> Connect WhatsApp
       {% if bot.connection_status == 'connected' %}

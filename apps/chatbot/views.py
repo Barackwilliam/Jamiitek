@@ -877,6 +877,131 @@ def chatbot_visitor_invite(request, key):
 
 
 @login_required(login_url='chatbot_login')
+def chatbot_contacts(request):
+    """
+    Daftari la wateja (hatua 6 ya tawk.to): kila mteja na namba, email, tag,
+    ticket, oda na deals zake. `?export=csv` inapakua orodha kwa Excel.
+    """
+    client, bot = _client_and_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    from . import crm
+    q = request.GET.get('q', '').strip()
+    tag = request.GET.get('tag', '').strip().lower()
+    channel = request.GET.get('channel', '')
+    if channel not in ('web', 'whatsapp', 'banned'):
+        channel = ''
+    if request.GET.get('export') == 'csv':
+        rows = crm.contacts(bot, q=q, tag=tag, channel=channel, limit=crm.EXPORT_LIMIT)
+        import csv
+        from django.http import HttpResponse
+        resp = HttpResponse(content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="contacts-{timezone.localdate():%Y-%m-%d}.csv"'
+        resp.write('\ufeff')      # Excel isome herufi sawasawa
+        w = csv.writer(resp)
+        w.writerow(crm.CSV_HEADER)
+        w.writerows(crm.csv_rows(rows))
+        return resp
+
+    rows = crm.contacts(bot, q=q, tag=tag, channel=channel)
+    from django.db.models import Count, Q
+    totals = bot.conversations.aggregate(
+        total=Count('id'), web=Count('id', filter=Q(customer_phone__startswith='w')),
+        banned=Count('id', filter=Q(is_banned=True)))
+    totals['whatsapp'] = totals['total'] - totals['web']
+    return render(request, 'chatbot/portal/contacts.html', {
+        'client': client, 'bot': bot, 'contacts': rows, 'q': q, 'tag': tag,
+        'channel': channel, 'tags': crm.tag_options(bot), 'totals': totals,
+        'list_limit': crm.LIST_LIMIT, 'is_truncated': len(rows) >= crm.LIST_LIMIT,
+        'filtered': bool(q or tag or channel),
+    })
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_deals(request):
+    """
+    Deals (hatua 6): ubao wa safu nne. POST inaunda au kuhariri deal
+    (`deal_id` ikiwepo); kosa linarudi kama ujumbe juu ya ukurasa.
+    `?conv=<uuid>` inafungua fomu ya deal mpya ikiwa na mteja huyo.
+    """
+    client, bot = _client_and_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    from . import crm
+    from .models import Deal
+    if request.method == 'POST':
+        deal = None
+        raw_id = request.POST.get('deal_id', '')
+        if raw_id:
+            if not raw_id.isdigit():
+                return redirect('chatbot_deals')
+            deal = get_object_or_404(Deal, id=int(raw_id), bot=bot)
+        saved, err = crm.save_deal(bot, request.POST, deal)
+        if err:
+            messages.error(request, err)
+        else:
+            messages.success(request, f"Deal saved: {saved.title}.")
+        return redirect('chatbot_deals')
+
+    pre = None
+    conv_id = request.GET.get('conv', '')
+    if conv_id:
+        try:
+            pre = bot.conversations.filter(id=conv_id).first()
+        except Exception:
+            pre = None
+    if pre:
+        pre.display = pre.customer_name or pre.wa_contact_name or (
+            'Website visitor' if pre.customer_phone.startswith('w') else pre.customer_phone)
+    cols = crm.board(bot)
+    return render(request, 'chatbot/portal/deals.html', {
+        'client': client, 'bot': bot, 'columns': cols, 'stages': Deal.STAGES,
+        'prefill': pre,
+        'open_value': sum(c['total'] for c in cols if c['key'] in crm.OPEN_STAGES),
+    })
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_deal_action(request, deal_id):
+    """POST action=move (stage=…) | delete. JSON."""
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    from . import crm
+    from .models import Deal
+    deal = get_object_or_404(Deal, id=deal_id, bot=bot)
+    action = request.POST.get('action')
+    if action == 'move':
+        if not crm.move(deal, request.POST.get('stage', '')):
+            return JsonResponse({'ok': False, 'error': 'Unknown stage'}, status=400)
+        return JsonResponse({'ok': True, 'stage': deal.stage})
+    if action == 'delete':
+        deal.delete()
+        return JsonResponse({'ok': True})
+    return JsonResponse({'ok': False, 'error': 'Unknown action'}, status=400)
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_reports(request):
+    """Ripoti za siku 7 au 30 (hatua 6): mazungumzo, timu, ticket, mauzo na deals."""
+    client, bot = _client_and_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    from . import crm
+    try:
+        days = int(request.GET.get('days', 7))
+    except ValueError:
+        days = 7
+    rep = crm.report(bot, days)
+    return render(request, 'chatbot/portal/reports.html', {
+        'client': client, 'bot': bot, 'r': rep, 'periods': crm.PERIODS,
+        'daily_json': json.dumps(rep['daily']), 'hours_json': json.dumps(rep['hours']),
+    })
+
+
+@login_required(login_url='chatbot_login')
 def chatbot_conversation_detail(request, conv_id):
     client, bot = _client_and_bot(request)
     if not bot:
