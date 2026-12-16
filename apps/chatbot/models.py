@@ -181,6 +181,11 @@ class BotConfig(models.Model):
     payment_methods    = models.JSONField(default=list, blank=True,
                                           help_text="Lipa Namba, mobile money numbers and bank accounts")
 
+    # Majibu ya haraka ya mmiliki kwenye inbox: [{"key": "bei", "text": "..."}]
+    # Anaandika "/" kwenye kisanduku cha jibu na kuchagua.
+    quick_replies      = models.JSONField(default=list, blank=True,
+                                          help_text="Saved replies the owner can insert in the inbox")
+
     # ── Meta (zimebaki kwa bot za zamani; hazitumiki tena) ────
     whatsapp_phone_id  = models.CharField(max_length=50, blank=True, help_text="Meta Phone Number ID (legacy)")
     whatsapp_token     = models.CharField(max_length=500, blank=True, help_text="WhatsApp Cloud API token (legacy)")
@@ -944,6 +949,16 @@ class Conversation(models.Model):
     memory_updated_at = models.DateTimeField(null=True, blank=True)
     memory_at_count   = models.PositiveIntegerField(
         default=0, help_text="Ilikuwa jumbe ngapi kumbukumbu ilipoandikwa mwisho")
+
+    # ── Inbox: taarifa za mmiliki kuhusu mteja ────────────
+    # Sehemu za kawaida, si `metadata`: `_process_message` inaandika
+    # `metadata` yote kutoka nakala yake ya kumbukumbu, kwa hiyo tag
+    # iliyoongezwa wakati bot inajibu ingefutika.
+    tags            = models.JSONField(default=list, blank=True)
+    notes           = models.TextField(blank=True)
+    is_banned       = models.BooleanField(default=False,
+                                          help_text="Bot haijibu, mmiliki haarifiwi")
+    banned_at       = models.DateTimeField(null=True, blank=True)
 
     metadata        = models.JSONField(default=dict, blank=True)
 

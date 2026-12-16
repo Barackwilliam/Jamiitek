@@ -49,6 +49,8 @@ urlpatterns = [
     path('conversations/<uuid:conv_id>/resume/', views.chatbot_resume,          name='chatbot_resume'),
     path('conversations/<uuid:conv_id>/reply/',  views.chatbot_conversation_reply,    name='chatbot_conversation_reply'),
     path('conversations/<uuid:conv_id>/messages/', views.chatbot_conversation_messages, name='chatbot_conversation_messages'),
+    path('conversations/<uuid:conv_id>/contact/',  views.chatbot_conversation_contact,  name='chatbot_conversation_contact'),
+    path('conversations/quick-replies/',           views.chatbot_quick_replies,         name='chatbot_quick_replies'),
     path('billing/',                            views.chatbot_billing,             name='chatbot_billing'),
 
     # ── Chat ya website (embeddable widget) ──
