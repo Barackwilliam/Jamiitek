@@ -7,6 +7,9 @@
 {% block meta_desc %}{{ post.meta_description|default:post.excerpt }}{% endblock %}
 {% block meta_keywords %}{{ post.focus_keyword }}{% if post.focus_keyword %}, {% endif %}Tanzania news, JamiiTek, web developer Tanzania{% endblock %}
 {% block canonical %}{{ canonical }}{% endblock %}
+{% block html_lang %}{{ post_lang|default:'en' }}{% endblock %}
+{% block og_locale %}{% if post_lang == 'sw' %}sw_TZ{% else %}en_TZ{% endif %}{% endblock %}
+{% block og_locale_alt %}{% if post_lang == 'sw' %}en_TZ{% else %}sw_TZ{% endif %}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ post.title }}{% endblock %}
 {% block og_desc %}{{ post.meta_description|default:post.excerpt }}{% endblock %}
@@ -382,7 +385,7 @@ figure.cover figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
   "publishingPrinciples": "{{ site_root }}{% url 'blog_editorial' %}",
   "publisher": {"@type": "Organization", "@id": "https://www.jamiitek.com/#org", "name": "JamiiTek", "url": "https://www.jamiitek.com/",
     "logo": {"@type": "ImageObject", "url": "https://www.jamiitek.com/static/images/apple-touch-icon.png", "width": 180, "height": 180}},
-  "inLanguage": "en",
+  "inLanguage": "{{ post_lang|default:'en' }}",
   "isAccessibleForFree": true,
   "wordCount": {{ word_count }},
   {% if post.focus_keyword %}"keywords": "{{ post.focus_keyword|escapejs }}",{% endif %}
@@ -405,7 +408,18 @@ figure.cover figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
   ]
 }
 </script>
-<script>
+{% if faq %}<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "{{ post_lang|default:'en' }}",
+  "mainEntity": [{% for q, a in faq %}
+    {"@type": "Question", "name": "{{ q|escapejs }}",
+     "acceptedAnswer": {"@type": "Answer", "text": "{{ a|escapejs }}"}}{% if not forloop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+{% endif %}<script>
 function copyLink(btn){
   var url = "{{ canonical|escapejs }}";
   var done = function(){ btn.classList.add('done'); btn.innerHTML='<i class="fa-solid fa-check"></i>';

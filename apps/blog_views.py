@@ -16,6 +16,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from .blog_seo import faq_pairs, post_language
 from .models import BlogPost, BlogCategory, BlogComment, BlogAuthor
 
 logger = logging.getLogger(__name__)
@@ -227,6 +228,9 @@ def blog_detail(request, slug):
         'canonical': f'{CANONICAL_BASE}/blog/{post.slug}/',
         'site_root': CANONICAL_BASE,
         'word_count': len(re.sub(r'<[^>]+>', ' ', post.body).split()),
+        # SEO: lugha halisi ya makala na FAQPage schema (apps/blog_seo.py)
+        'post_lang': post_language(post.body),
+        'faq': faq_pairs(post.body),
     }
     ctx.update(_nav_context())
     return render(request, 'blog/blog_detail.html', ctx)
