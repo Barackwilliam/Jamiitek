@@ -177,6 +177,9 @@ def maybe_rescue(conv, now=None):
     msg = Message.objects.create(conversation=conv, role='assistant',
                                  content=text, ai_model=RESCUE, is_delivered=True)
     meta['rescued_for'] = stamp
+    # `tickets.capture_from_web`: namba/email itakayofuata inakuwa ticket
+    meta['rescued_offline'] = offline
+    meta['rescued_at'] = now.isoformat()
     conv.metadata = meta
     conv.save(update_fields=['metadata'])
     conv.resume_bot()

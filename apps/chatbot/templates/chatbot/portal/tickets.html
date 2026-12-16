@@ -1,0 +1,109 @@
+{% extends 'chatbot/portal/base.html' %}
+{% block title %}Tickets — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}Tickets{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }} / Tickets{% endblock %}
+{% block content %}
+<style>
+.tk-intro{font-size:13px;color:var(--text2);line-height:1.65;margin:0 0 16px;max-width:760px}
+.tk-intro a{color:var(--green)}
+.tk-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.tk-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--border)}
+.tk-tab{padding:6px 14px;border-radius:100px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);
+  font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono);text-decoration:none}
+.tk-tab.active{background:rgba(0,220,130,.14);border-color:rgba(0,220,130,.35);color:var(--green)}
+.tk-row{display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.05);align-items:flex-start}
+.tk-row:last-child{border-bottom:none}
+.tk-row.closed{opacity:.6}
+.tk-num{font-family:var(--mono);font-size:12px;font-weight:800;color:var(--green);background:rgba(0,220,130,.1);
+  border:1px solid rgba(0,220,130,.22);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.tk-main{flex:1;min-width:0}
+.tk-who{font-size:14px;font-weight:700;color:var(--text)}
+.tk-meta{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-top:3px}
+.tk-req{font-size:13px;color:var(--text2);line-height:1.55;margin-top:8px;white-space:pre-line;
+  background:rgba(255,255,255,.03);border-left:2px solid rgba(255,255,255,.12);padding:7px 11px;border-radius:0 8px 8px 0}
+.tk-links{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.tk-link{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-decoration:none;
+  border:1px solid var(--border);border-radius:8px;padding:6px 11px;color:var(--text);background:rgba(255,255,255,.03)}
+.tk-link:hover{border-color:rgba(255,255,255,.2)}
+.tk-link .fa-whatsapp{color:#25D366}
+.tk-act{border:1px solid rgba(0,220,130,.3);background:rgba(0,220,130,.12);color:var(--green);border-radius:9px;
+  padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+.tk-act.ghost{border-color:var(--border);background:transparent;color:var(--text2)}
+.tk-act:disabled{opacity:.5;cursor:default}
+.tk-src{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;
+  color:var(--text3);border:1px solid var(--border);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tk-empty{padding:42px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:1.7}
+.tk-empty i{font-size:26px;color:var(--green);display:block;margin-bottom:10px}
+@media(max-width:640px){.tk-row{flex-wrap:wrap}.tk-side{width:100%}.tk-act{width:100%}}
+</style>
+
+<p class="tk-intro">
+  When a website visitor misses your team and leaves a phone number or email, or a WhatsApp customer asks for a person
+  outside office hours, it becomes a ticket here. Contact them, then close the ticket.
+  On WhatsApp, send <code>tiketi</code> to list open tickets and <code>funga 12</code> to close one.
+  {% if not hours_on %}Set your office hours on <a href="{% url 'chatbot_website' %}">Add to Website</a> so customers are told when you'll be back.{% endif %}
+</p>
+
+<div class="tk-card">
+  <div class="tk-tabs">
+    <a class="tk-tab {% if show == 'open' %}active{% endif %}" href="?show=open">Open ({{ counts.open }})</a>
+    <a class="tk-tab {% if show == 'closed' %}active{% endif %}" href="?show=closed">Closed ({{ counts.closed }})</a>
+    <a class="tk-tab {% if show == 'all' %}active{% endif %}" href="?show=all">All</a>
+  </div>
+  {% csrf_token %}
+  {% for t in tickets %}
+  <div class="tk-row {% if t.status == 'closed' %}closed{% endif %}" data-url="{% url 'chatbot_ticket_action' t.number %}">
+    <span class="tk-num">#{{ t.number }}</span>
+    <div class="tk-main">
+      <div class="tk-who">{{ t.name|default:"Customer" }}<span class="tk-src">{% if t.source == 'whatsapp' %}WhatsApp{% elif t.source == 'rescue' %}Website · no answer{% else %}Website · after hours{% endif %}</span></div>
+      <div class="tk-meta">{{ t.created_at|date:"D j M, H:i" }} · {{ t.created_at|timesince }} ago{% if t.closed_at %} · closed {{ t.closed_at|date:"j M, H:i" }}{% endif %}</div>
+      {% if t.request %}<div class="tk-req">{{ t.request }}</div>{% endif %}
+      <div class="tk-links">
+        {% if t.tel %}<a class="tk-link" href="tel:{{ t.tel }}"><i class="fas fa-phone"></i> {{ t.phone }}</a>
+        <a class="tk-link" href="{{ t.wa_link }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>{% endif %}
+        {% if t.mail_link %}<a class="tk-link" href="{{ t.mail_link }}"><i class="fas fa-envelope"></i> {{ t.email }}</a>{% endif %}
+        {% if t.conversation_id %}<a class="tk-link" href="/chatbot/conversations/{{ t.conversation_id }}/" data-jt-modal><i class="fas fa-comments"></i> Open chat</a>{% endif %}
+      </div>
+    </div>
+    <div class="tk-side">
+      {% if t.status == 'open' %}
+      <button type="button" class="tk-act" data-action="close"><i class="fas fa-check"></i> Close</button>
+      {% else %}
+      <button type="button" class="tk-act ghost" data-action="reopen">Reopen</button>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="tk-empty">
+    <i class="fas fa-ticket"></i>
+    {% if show == 'open' %}No open tickets. Everyone who asked has been looked after.{% else %}No tickets here yet.{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+{
+  const csrf = document.querySelector('.tk-card [name=csrfmiddlewaretoken]');
+  document.querySelectorAll('.tk-row .tk-act').forEach(btn => btn.addEventListener('click', () => {
+    const row = btn.closest('.tk-row');
+    const fd = new FormData();
+    fd.append('action', btn.dataset.action);
+    fd.append('csrfmiddlewaretoken', csrf ? csrf.value : '');
+    btn.disabled = true;
+    fetch(row.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin',
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(r => r.json())
+      .then(d => {
+        if (!d.ok) throw new Error(d.error || 'failed');
+        const closed = d.status === 'closed';
+        row.classList.toggle('closed', closed);
+        btn.dataset.action = closed ? 'reopen' : 'close';
+        btn.className = closed ? 'tk-act ghost' : 'tk-act';
+        btn.innerHTML = closed ? 'Reopen' : '<i class="fas fa-check"></i> Close';
+      })
+      .catch(() => { btn.textContent = 'Try again'; })
+      .finally(() => { btn.disabled = false; });
+  }));
+}
+</script>
+{% endblock %}

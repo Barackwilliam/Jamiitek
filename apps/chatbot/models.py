@@ -1033,6 +1033,45 @@ class Conversation(models.Model):
 
 
 # ─────────────────────────────────────────────
+# TICKETS (kama tawk.to)
+# ─────────────────────────────────────────────
+class Ticket(models.Model):
+    """
+    Ombi la mteja ambalo timu inapaswa kulifuatilia baadaye: mgeni wa
+    tovuti aliyeacha namba/email baada ya kukosa muhudumu, au mteja wa
+    WhatsApp aliyeomba muhudumu nje ya saa za kazi. Mmiliki analifunga
+    akishamhudumia.
+    """
+    STATUS = [('open', 'Open'), ('closed', 'Closed')]
+    SOURCE = [
+        ('offline',  'Outside office hours'),
+        ('rescue',   'Nobody answered in time'),
+        ('whatsapp', 'WhatsApp, outside office hours'),
+    ]
+
+    bot          = models.ForeignKey(BotConfig, on_delete=models.CASCADE, related_name='tickets')
+    conversation = models.ForeignKey('Conversation', on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='tickets')
+    number       = models.PositiveIntegerField()
+    status       = models.CharField(max_length=6, choices=STATUS, default='open', db_index=True)
+    source       = models.CharField(max_length=8, choices=SOURCE, default='offline')
+    name         = models.CharField(max_length=150, blank=True)
+    phone        = models.CharField(max_length=20, blank=True)
+    email        = models.EmailField(blank=True)
+    request      = models.TextField(blank=True, help_text="Alichoomba mteja, kwa maneno yake")
+    created_at   = models.DateTimeField(auto_now_add=True)
+    updated_at   = models.DateTimeField(auto_now=True)
+    closed_at    = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = [('bot', 'number')]
+
+    def __str__(self):
+        return f"#{self.number} {self.name or self.phone or self.email}"
+
+
+# ─────────────────────────────────────────────
 # MESSAGES
 # ─────────────────────────────────────────────
 class Message(models.Model):

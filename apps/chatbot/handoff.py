@@ -200,6 +200,8 @@ HELP_TEXT = (
     "`endelea 255712345678` — bot irudi kwa mteja huyo\n"
     "`simamisha 255712345678` — simamisha bot kwa mteja huyo\n"
     "`wateja` — wateja wenye nia ya kununua (siku 7)\n"
+    "`tiketi` — ticket zilizo wazi (walioacha namba nje ya saa za kazi)\n"
+    "`funga 12` — funga ticket #12 ukishamhudumia mteja\n"
     "`msaada` — ujumbe huu"
 )
 
@@ -217,6 +219,10 @@ def handle_owner_command(bot, wa, from_phone, text):
     from .models import Conversation
 
     if handle_reply_command(bot, wa, from_phone, text):
+        return True
+
+    from . import tickets
+    if tickets.handle_owner_command(bot, wa, from_phone, text):
         return True
 
     cmd, phone = parse_command(text)
@@ -349,8 +355,16 @@ def trigger(bot, wa, conv, from_phone, by='customer', reason=''):
     if not started:
         return False   # tayari ilikuwa imesimama
 
-    # 1. Mteja — ahadi tunayoitimiza kwa kunyamaza baada ya hapa
-    msg = bot.human_handoff_msg or (
+    # 1. Mteja — ahadi tunayoitimiza kwa kunyamaza baada ya hapa.
+    #    WhatsApp nje ya saa za kazi: "atakujibu hivi punde" si kweli, kwa
+    #    hiyo ombi linakuwa ticket na mteja anaambiwa lini atajibiwa.
+    msg = ''
+    try:
+        from . import tickets
+        msg = tickets.whatsapp_offline(conv)
+    except Exception:
+        logger.exception('[%s] ticket ya WhatsApp imeshindwa', bot.session_name)
+    msg = msg or bot.human_handoff_msg or (
         "Nimekuunganisha na mtoa huduma wetu. "
         "Atakujibu hapa hivi punde — usifunge mazungumzo haya."
     )
@@ -405,6 +419,11 @@ def notify_owner(bot, wa, conv, reason=''):
         f"*{who}* — {contact}",
         f"Sababu: {reason or 'Ameomba'}",
     ]
+    from . import tickets
+    open_t = tickets.open_ticket(conv)
+    if open_t:
+        lines.append(f"🎫 Ticket #{open_t.number} (nje ya saa za kazi). "
+                     f"Ukishamhudumia: `funga {open_t.number}`")
     # Mteja mwenye nia ya kununua: mmiliki aone anachotaka kabla ya kusoma chat
     from . import leads
     lead_lines = leads.summary_lines(leads.get(conv))

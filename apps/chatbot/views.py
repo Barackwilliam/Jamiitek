@@ -794,6 +794,51 @@ def chatbot_conversations(request):
 
 
 @login_required(login_url='chatbot_login')
+def chatbot_tickets(request):
+    """Ticket za wateja walioacha namba/email (hatua 4 ya tawk.to)."""
+    client, bot = _client_and_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    from django.db.models import Count, Q
+    from . import tickets, widget_settings as ws
+    from .models import Ticket
+    show = request.GET.get('show', 'open')
+    if show not in ('open', 'closed', 'all'):
+        show = 'open'
+    qs = Ticket.objects.filter(bot=bot).select_related('conversation')
+    counts = qs.aggregate(open=Count('id', filter=Q(status='open')),
+                          closed=Count('id', filter=Q(status='closed')))
+    if show != 'all':
+        qs = qs.filter(status=show)
+    rows = tickets.decorate(list(qs.order_by('-created_at')[:tickets.LIST_LIMIT]))
+    return render(request, 'chatbot/portal/tickets.html', {
+        'client': client, 'bot': bot, 'tickets': rows, 'show': show,
+        'counts': counts, 'hours_on': ws.hours(bot)['on'],
+    })
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_ticket_action(request, number):
+    """POST action=close|reopen. Majibu ni JSON."""
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    from . import tickets
+    from .models import Ticket
+    t = get_object_or_404(Ticket, bot=bot, number=number)
+    action = request.POST.get('action')
+    if action == 'close':
+        tickets.close(t)
+    elif action == 'reopen':
+        tickets.reopen(t)
+    else:
+        return JsonResponse({'ok': False, 'error': 'Unknown action'}, status=400)
+    return JsonResponse({'ok': True, 'status': t.status})
+
+
+@login_required(login_url='chatbot_login')
 def chatbot_conversation_detail(request, conv_id):
     client, bot = _client_and_bot(request)
     if not bot:
@@ -1436,6 +1481,21 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
             _notify_owner_paused(bot, wa, reason)
             if hasattr(wa, 'paused'):
                 wa.paused = True
+            return
+
+    # ── TICKET: mgeni aliyeokolewa ameacha namba/email ─────────────
+    # Baada ya "acha namba yako" (uokoaji), ujumbe wenye namba au email
+    # unakuwa ticket na mgeni anathibitishiwa kwa namba yake, badala ya
+    # AI kujaribu kujibu namba ya simu.
+    if msg_data.get('channel') == 'web' and not conv.is_human_handoff:
+        try:
+            from . import tickets
+            confirm = tickets.capture_from_web(conv, text)
+        except Exception:
+            logger.exception('[%s] ticket ya tovuti imeshindwa', bot.session_name)
+            confirm = ''
+        if confirm:
+            handoff._send(wa, conv, from_phone, confirm)
             return
 
     # ── HANDOFF ILIYOSAHAULIKA ─────────────────────────────────────

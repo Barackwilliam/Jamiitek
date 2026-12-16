@@ -239,6 +239,9 @@
     <a href="{% url 'chatbot_conversations' %}" class="sb-link {% if 'conversations' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-comments"></i> Conversations
     </a>
+    <a href="{% url 'chatbot_tickets' %}" class="sb-link {% if 'ticket' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-ticket"></i> Tickets
+    </a>
     <a href="{% url 'chatbot_connect' %}" class="sb-link {% if 'connect' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fab fa-whatsapp"></i> Connect WhatsApp
       {% if bot.connection_status == 'connected' %}

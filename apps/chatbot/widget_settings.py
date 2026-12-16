@@ -70,6 +70,14 @@ TEXT = {
             'offline': ('Timu yetu iko nje ya saa za kazi kwa sasa ({hours}). '
                         'Tafadhali acha namba yako ya simu au email hapa, tutakutafuta tukirudi. '
                         'Unaweza pia kuendelea kuuliza, nitajitahidi kukusaidia.'),
+            'ticket_saved': ('Asante! Nimepokea {contact}. Ombi lako ni namba #{number}, '
+                             'na timu yetu itakutafuta mapema. Unaweza kuendelea kuuliza hapa.'),
+            'ticket_saved_offline': ('Asante! Nimepokea {contact}. Ombi lako ni namba #{number}, '
+                                     'na timu yetu itakutafuta tukirudi kazini ({hours}). '
+                                     'Unaweza kuendelea kuuliza hapa.'),
+            'ticket_whatsapp': ('Timu yetu iko nje ya saa za kazi kwa sasa ({hours}). '
+                                'Nimehifadhi ombi lako kama namba #{number}, na mtoa huduma '
+                                'atakujibu hapa tukirudi kazini.'),
         },
     },
     'en': {
@@ -97,6 +105,14 @@ TEXT = {
             'offline': ("Our team is outside office hours right now ({hours}). "
                         'Please leave your phone number or email here and we will get back to you. '
                         'You can also keep asking, I will do my best to help.'),
+            'ticket_saved': ('Thank you! I have your {contact}. Your request is number #{number}, '
+                             'and our team will get back to you soon. You can keep asking here.'),
+            'ticket_saved_offline': ('Thank you! I have your {contact}. Your request is number #{number}, '
+                                     'and our team will get back to you when we are back ({hours}). '
+                                     'You can keep asking here.'),
+            'ticket_whatsapp': ("Our team is outside office hours right now ({hours}). "
+                                'I have saved your request as number #{number}, and someone '
+                                'will reply here when we are back.'),
         },
     },
 }
@@ -110,8 +126,8 @@ def ui_text(bot):
     return dict(TEXT[lang(bot)]['ui'])
 
 
-def server_text(bot, key, **kw):
-    text = TEXT[lang(bot)]['server'][key]
+def server_text(bot, key, lng=None, **kw):
+    text = TEXT[lng if lng in LANGS else lang(bot)]['server'][key]
     return text.format(**kw) if kw else text
 
 
