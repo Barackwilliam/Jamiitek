@@ -59,12 +59,26 @@ def bump(*_args, **_kwargs):
         c.set(_VERSION_KEY, 2, None)
 
 
+def _pricing_changed(sender, created=False, **kwargs):
+    # BuilderPricing.get() inaunda safu yenyewe mara ya kwanza ikisomwa — hiyo si badiliko
+    if not created:
+        bump()
+
+
 def connect_signals():
     """Inaitwa kutoka AppConfig.ready()."""
-    from .models import BlogPost, CompanyProfile, Question, Service, Team, WebsiteTemplate
+    from .models import (BlogAuthor, BlogCategory, BlogComment, BlogPost, CompanyProfile, Question,
+                         Service, Team, WebsiteTemplate, WebsiteType)
     from .site_content import HeroSlide, PortfolioItem, Testimonial
 
+    # Pia apps/page_cache.py: HTML kamili ya kurasa za umma inatumia toleo hili
     for model in (Service, Team, Question, BlogPost, CompanyProfile,
-                  HeroSlide, PortfolioItem, Testimonial, WebsiteTemplate):
+                  HeroSlide, PortfolioItem, Testimonial, WebsiteTemplate,
+                  BlogCategory, BlogAuthor, BlogComment, WebsiteType):
         post_save.connect(bump, sender=model, dispatch_uid=f'public_cache_save_{model.__name__}')
         post_delete.connect(bump, sender=model, dispatch_uid=f'public_cache_del_{model.__name__}')
+    try:                                   # bei za templates/hosting (Admin > Builder pricing)
+        from builder.models import BuilderPricing
+        post_save.connect(_pricing_changed, sender=BuilderPricing, dispatch_uid='public_cache_save_BuilderPricing')
+    except ImportError:
+        pass

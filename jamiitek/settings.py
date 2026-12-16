@@ -115,6 +115,8 @@ INSTALLED_APPS = [
 # akaunti kwenye /manage/infra/ pekee — si kupakia.
 
 MIDDLEWARE = [
+    # Inapima kila ombi (Server-Timing kwa staff, "[slow]" kwenye logs) — apps/speed.py
+    'apps.speed.RequestTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',      # <- hapa
     # onrender.com / jamiitek.com (bila www) → www.jamiitek.com (301) kwa kurasa za wageni tu
@@ -123,6 +125,9 @@ MIDDLEWARE = [
     # Iko CHINI ya WhiteNoise: static files (zilizobanwa tayari) hazipiti hapa.
     # Django 4.2+ inaongeza kinga ya BREACH yenyewe.
     'django.middleware.gzip.GZipMiddleware',
+    # Kurasa za umma kwa wageni bila login: HTML kamili kutoka RAM, bila database
+    # (apps/page_cache.py). Iko KABLA ya Session — mgeni hana session ya kusoma.
+    'apps.page_cache.AnonPageCacheMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -449,6 +454,39 @@ CACHES['local'] = {
     'TIMEOUT': 60,
     'OPTIONS': {'MAX_ENTRIES': 500},
 }
+
+# ── Kasi (apps/page_cache.py, apps/speed.py) ──────────────────────
+# Seva iko Oregon, database Stockholm: kila swali ~0.2s. Hizi zinakaa RAM.
+#
+# Session, mtumiaji wa login na data ya panel ziko RAM ya process. Ni sahihi
+# tu kukiwa na process MOJA ya gunicorn (Render free: WEB_CONCURRENCY haipo = 1).
+# Workers wakiongezwa, session inarudi database na cache ya mtumiaji inazimwa —
+# vinginevyo logout kwenye worker moja isingeonekana kwenye mwingine.
+WEB_WORKERS = int(os.getenv('WEB_CONCURRENCY', '1'))
+SINGLE_PROCESS = WEB_WORKERS == 1
+
+CACHES['pages'] = {           # HTML kamili za kurasa za umma
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'jamiitek-pages',
+    'TIMEOUT': 24 * 3600,
+    'OPTIONS': {'MAX_ENTRIES': 250},  # ~100KB kila moja → ~25MB (RAM ya Render ~250 kati ya 512MB)
+}
+CACHES['fast'] = {            # session, mtumiaji wa login, data ya panel
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'jamiitek-fast',
+    'TIMEOUT': 300,
+    'OPTIONS': {'MAX_ENTRIES': 2000},
+}
+PAGE_CACHE_ENABLED = os.getenv('PAGE_CACHE', 'on') != 'off'
+PAGE_CACHE_HOSTS = {'www.jamiitek.com', 'jamiitek.com', 'jamiitek.onrender.com'}
+PAGE_CACHE_FRESH_SECONDS = 120     # baada ya hapo: mgeni anapewa wa zamani, ukurasa unajengwa upya nyuma
+PANEL_CACHE_SECONDS = 120          # inafutika papo hapo kitu kikihifadhiwa au ukibonyeza kitufe
+DEFERRED_COUNTS = True             # views za blog/templates zinaandikwa kila dakika (apps/deferred_counts.py)
+if SINGLE_PROCESS:
+    # cached_db: inaandika database (inadumu baada ya restart) lakini inasoma RAM
+    SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
+    SESSION_CACHE_ALIAS = 'fast'
+AUTH_USER_CACHE = SINGLE_PROCESS
 
 
 # ── Mitandao ya kijamii ───────────────────────────────

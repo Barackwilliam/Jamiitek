@@ -23,3 +23,6 @@ class AppsConfig(AppConfig):
         # Kumbukumbu ya matukio (Admin -> Activity) na email kwa mmiliki
         from .activity import connect as connect_activity
         connect_activity()
+        # Kasi: kupima maombi, health check ya DB, cache ya panel na ya mtumiaji (apps/speed.py)
+        from .speed import connect as connect_speed
+        connect_speed()

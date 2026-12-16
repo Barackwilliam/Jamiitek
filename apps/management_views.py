@@ -44,7 +44,15 @@ from .models import (
 
 @staff_required
 def management_dashboard(request):
-    websites = ManagedWebsite.objects.select_related('client').all()
+    # Data yote ya dashibodi inakaa RAM hadi dakika 2 (apps/speed.py panel_cache) na
+    # inafutika ukihifadhi kitu au ukibonyeza kitufe chochote cha panel.
+    from .speed import panel_cache
+    return render(request, 'management/dashboard.html',
+                  dict(panel_cache('manage:dashboard', _dashboard_data), title='Dashboard'))
+
+
+def _dashboard_data():
+    websites = list(ManagedWebsite.objects.select_related('client').order_by('-created_at'))
     today = date.today()
 
     # Hesabu zote kwa swali MOJA kwa kila jedwali (conditional aggregation).
@@ -70,12 +78,12 @@ def management_dashboard(request):
                      if w.days_until_expiry is not None
                      and 0 <= w.days_until_expiry <= 14 and not w.is_overdue]
 
-    pending_actions = ScheduledAction.objects.filter(
-        status='pending').select_related('website').order_by('scheduled_at')[:10]
-    recent_notifications = ClientNotification.objects.select_related(
-        'client', 'website').order_by('-sent_at')[:8]
-    recent_payments = HostingPayment.objects.select_related(
-        'website__client').order_by('-payment_date')[:6]
+    pending_actions = list(ScheduledAction.objects.filter(
+        status='pending').select_related('website').order_by('scheduled_at')[:10])
+    recent_notifications = list(ClientNotification.objects.select_related(
+        'client', 'website').order_by('-sent_at')[:8])
+    recent_payments = list(HostingPayment.objects.select_related(
+        'website__client').order_by('-payment_date')[:6])
 
     # ── Bot stats ──────────────────────────────────────────────────
     try:
@@ -103,14 +111,13 @@ def management_dashboard(request):
             cache.set('manage:msg_totals', msg, 60)
         bot_stats = dict(b, revenue=pay['revenue'] or 0,
                          pending_payments=pay['pending_payments'], **msg)
-        bots_pending_setup = BotConfig.objects.filter(status='pending').select_related('client')[:5]
+        bots_pending_setup = list(BotConfig.objects.filter(status='pending').select_related('client')[:5])
     except Exception:
         bot_stats = {}
         bots_pending_setup = []
 
-    return render(request, 'management/dashboard.html', {
-        'title': 'Dashboard',
-        'websites': websites.order_by('-created_at')[:10],
+    return {
+        'websites': websites[:10],
         'stats': stats,
         'overdue': overdue,
         'expiring_soon': expiring_soon,
@@ -119,7 +126,7 @@ def management_dashboard(request):
         'recent_payments': recent_payments,
         'bot_stats': bot_stats,
         'bots_pending_setup': bots_pending_setup,
-    })
+    }
 
 
 # ── WEBSITE LIST ───────────────────────────────────────────────────

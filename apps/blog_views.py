@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-from django.db.models import Count, F, Q, Prefetch
+from django.db.models import Count, Q, Prefetch
 from django.db.models.functions import Length
 from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
@@ -189,8 +189,10 @@ def blog_detail(request, slug):
     post = get_object_or_404(
         BlogPost.objects.select_related('category', 'author'), slug=slug, status='published')
 
-    # View counter (F() ili kuepuka race condition)
-    BlogPost.objects.filter(pk=post.pk).update(views=F('views') + 1)
+    # View counter: inaongezwa kwenye RAM na kuandikwa kila dakika (apps/deferred_counts.py),
+    # pia ukurasa ukitoka kwenye cache ya HTML (apps/page_cache.py)
+    from apps import deferred_counts
+    deferred_counts.blog_view(request, post.pk)
 
     rkey = f'blog:rel:{cache_version()}:{post.pk}'
     related = cache.get(rkey)

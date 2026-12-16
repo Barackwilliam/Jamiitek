@@ -128,6 +128,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - AI newsroom (`apps/news_blog.py`) inaandika kutoka habari KAMILI (RSS `content` au ukurasa wenyewe, bila menyu na maoni ya wasomaji), habari fupi kuliko `MIN_SOURCE_CHARS` (700) inarukwa, temperature 0.2, urefu 250-700 kulingana na ukweli, link ya chanzo inawekwa na code, na `check_facts` inaorodhesha sentensi zisizo kwenye chanzo kwenye sehemu ya mhariri ("Check before publishing"); uchaguzi unaruka maoni, tuzo, utalii na siasa zisizo na athari ya kibiashara. Kwa sababu Des 14 2026 rasimu zilibuni "Geneva" na mikataba: AI ilipewa kichwa na sentensi 1-2 tu ikatakiwa maneno 450-800.
 - Portfolio: tumia `p.display_name` (si `p.title` — kazi nyingi zina title ya ".") na `p.secure_url` (https) kwenye templates.
 - Dashibodi ya JamiiBot ni ya haraka: `static/js/jt-fast.js` (bila maktaba) inabadilisha `.jt-main`, topbar, sidebar na CSS/JS ya ukurasa (kati ya alama `jtCssA/B`, `jtJsA/B` kwenye `portal/base.html`) badala ya kupakia ukurasa mzima, inapakua mapema link kipanya kikikaa juu yake, na fomu zinatumwa kwa fetch. Link zenye `data-jt-modal` (mazungumzo) zinafunguka kwenye popup. Script za ukurasa zinaendeshwa ndani ya `{ }` ili `const` isirudiwe. Login/logout/setup/connect/export hupakiwa kawaida; link au fomu yenye `data-jt-full` pia. Sidebar inasoma bot mara moja (`chatbot/context_processors.portal`); hesabu za kurasa ni aggregate moja. Gunicorn ni `gthread` threads 4 (`GUNICORN_WORKER_CLASS`, `GUNICORN_THREADS`) ili ombi refu la Gemini/link lisizuie wengine.
+- Kasi (Des 16 2026, lengo la mmiliki: kila ukurasa < sekunde 0.8): seva Render Oregon, DB Supabase Stockholm, kwa hiyo kila swali ~0.2s na mtandao Tanzania → Oregon ~0.4s. Kurasa za umma zinatoka RAM kama HTML kamili (`apps/page_cache.py`, CSRF token mpya kwa kila mgeni, upya kwa toleo la `public_cache` + kujengwa nyuma baada ya 120s); session, mtumiaji wa login na data ya dashibodi za panel ziko RAM (`apps/speed.py`, `cached_db`), views za blog/templates zinaandikwa kila dakika (`apps/deferred_counts.py`). Zote zinadhani process MOJA ya gunicorn (`WEB_CONCURRENCY` haipo); ukiongeza workers, settings zinarudisha session DB. `PAGE_CACHE=off` kwenye env inazima cache ya kurasa. `[slow]` kwenye logs = ombi > 0.8s; staff wanaona `Server-Timing` kwenye DevTools.
 
 ## 📐 Conventions
 - Naming: snake_case (Python), majina ya views/urls yanayoeleweka; CSS ya ukurasa iko ndani ya template yake.
@@ -154,6 +155,7 @@ Imekamilika:
 - Makala 3 za Kiswahili za blog: bei ya website Tanzania, chatbot ya WhatsApp ni nini, kuanza biashara ya WiFi hotspot (migration 0074)
 - Makala ya zamani ya MikroTik WiFi (EN) sasa inasema JamiiLite 5G iko hewani na jaribio la bure, si "coming soon" (migration 0075)
 - JamiiLite 5G: majaribio bure siku 30, kisha TZS 10,000/mwezi (kama wifi.jamiitek.co.tz, ambayo inasoma siku kutoka kwenye mipangilio yake). Kurasa za huduma, homepage, makala na demo ya JamiiBot zinasema hivyo (migration 0076). Siku zikibadilishwa JamiiLite, badilisha hapa pia.
+- Kasi: kurasa za umma ~0.4s kutoka Tanzania (zilikuwa hadi 2.5s); panel inafunguka kutoka RAM ikitembelewa tena ndani ya dakika 2 bila badiliko
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)
@@ -178,4 +180,4 @@ Inaendelea:
 4. Meta ads: video (4:5 feed, 9:16 reels) dhidi ya picha (thumbnail); kisha tangazo la sekunde 15 au la sekta moja kulingana na matokeo. Mafaili ya matangazo hayako kwenye repo.
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 
-Ilisasishwa mwisho: 2026-12-15
+Ilisasishwa mwisho: 2026-12-16
