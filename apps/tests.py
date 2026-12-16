@@ -672,6 +672,20 @@ class OneAccountTest(NoPingMixin, TestCase):
             self.assertIn('Switch app', html, url)
             for href in ('href="/portal/"', 'href="/chatbot/dashboard/"', 'href="/builder/"'):
                 self.assertIn(href, html, url)
+            # Ni mstari mmoja unaofunguka (details), si orodha ndefu iliyo wazi
+            self.assertIn('<details class="apsw" data-apsw', html, url)
+            self.assertNotIn('<details class="apsw" data-apsw open', html, url)
+
+    def test_switcher_is_flat_inside_phone_popup(self):
+        """Ndani ya popup ya "⇄ Apps" ya simu, orodha inaonekana moja kwa moja (bila kubonyeza mara mbili)."""
+        from django.template.loader import render_to_string
+        html = render_to_string('includes/app_switcher.html', {'current': 'builder', 'flat': 1})
+        self.assertIn('apsw--flat', html)
+        self.assertNotIn('<details', html)
+        self.assertIn('aria-current="page"', html)
+        compact = render_to_string('includes/app_switcher.html', {'current': 'bot'})
+        self.assertIn('Current: JamiiBot', compact)
+        self.assertEqual(compact.count('<a class="apsw__i'), 3)
 
 
 class SecurityHardeningTest(TestCase):
