@@ -27,7 +27,7 @@
   {% if TURNSTILE_ENABLED %}
   <div class="ts"><div class="cf-turnstile" data-sitekey="{{ TURNSTILE_SITEKEY }}" data-theme="dark" data-size="flexible"></div></div>
   {% endif %}
-  <button type="submit" class="submit">Sign in →</button>
+  <button type="submit" class="submit" data-jt-wait="Signing in…">Sign in →</button>
 </form>
 
 <p class="alt">Don't have an account? <a href="{% url 'portal_register' %}">Create one</a></p>

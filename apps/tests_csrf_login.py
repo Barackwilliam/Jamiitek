@@ -86,4 +86,6 @@ class LoginSentTwiceTest(TestCase):
             self.assertEqual(r.status_code, 200, url)
             self.assertIn('no-store', r.get('Cache-Control', ''), url)
         for url in ('/portal/login/', '/manage/login/', '/builder/login/'):
-            self.assertContains(self.client.get(url), 'js/form-once', msg_prefix=url)
+            page = self.client.get(url)
+            self.assertContains(page, 'js/form-once', msg_prefix=url)
+            self.assertContains(page, 'data-jt-wait="Signing in', msg_prefix=url)   # kitufe kinaonyesha kinafanya kazi
