@@ -37,6 +37,9 @@ def wa_link(phone, text=''):
     return f'https://wa.me/{d}' + (f'?text={quote(text)}' if text else '')
 
 
+REPLY_TO = 'info@jamiitek.com'
+
+
 def _email(kazi):
     # Template ileile ya email zote za wateja (salamu, link zinazobonyezeka, footer ya JamiiTek).
     # Maandishi ni yale uliyoidhinisha, bila kubadilishwa.
@@ -44,18 +47,17 @@ def _email(kazi):
     _, html = render_customer_email(kazi.subject or kazi.title, kazi.draft)
     from email.utils import parseaddr
 
-    from .team import department, department_email
+    from .team import department
     # Jina la idara kwenye "From" (mf. "JamiiTek Sales Team"), anwani ileile
-    # iliyothibitishwa Brevo — kwa hiyo hakuna kinachoweza kukataliwa. Majibu ya
-    # mteja yanaenda kwa anwani ya idara (mauzo@...) ikiwa imewekwa kwenye env.
+    # iliyothibitishwa Brevo — kwa hiyo hakuna kinachoweza kukataliwa. Majibu
+    # yote ya wateja yanarudi info@jamiitek.com (uamuzi wa mmiliki, 16/12/2026).
     sender = parseaddr(getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '')[1] or 'info@jamiitek.com'
     msg = EmailMultiAlternatives(
         subject=kazi.subject or kazi.title,
         body=kazi.draft,
         from_email=f"JamiiTek {department(kazi.worker, 'en')} <{sender}>",
         to=[kazi.recipient_email],
-        reply_to=[department_email(kazi.worker) or getattr(settings, 'WORKERS_REPLY_TO', '')
-                  or 'info@jamiitek.com'],
+        reply_to=[REPLY_TO],
     )
     msg.attach_alternative(html, 'text/html')
     msg.send(fail_silently=False)

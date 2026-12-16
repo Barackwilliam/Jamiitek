@@ -294,3 +294,19 @@ class PanelTimuTests(TimuBase):
         self.assertContains(r, 'Kiasi hakijulikani')
         for path in ('/admin/wafanyakazi/ukweli/', '/admin/wafanyakazi/mradi/', '/admin/wafanyakazi/somo/'):
             self.assertEqual(self.client.get(path).status_code, 200, path)
+
+
+class EmailReplyToTests(TimuBase):
+    def test_client_replies_go_to_info(self):
+        from django.core import mail
+
+        from . import actions
+        k = Kazi.objects.create(worker='selvester', key='e', title='t', channel='email',
+                                recipient_email='asha@example.com', subject='Hello', draft='Hello Asha',
+                                status=Kazi.AWAITING)
+        with mock.patch.dict('os.environ', {'WORKERS_EMAIL_MAUZO': 'mauzo@jamiitek.com'}):
+            ok, _ = actions.approve(k.pk)
+        self.assertTrue(ok)
+        msg = mail.outbox[-1]
+        self.assertEqual(msg.reply_to, ['info@jamiitek.com'])
+        self.assertIn('Sales Team', msg.from_email)
