@@ -149,6 +149,7 @@ Imekamilika:
 
 - JamiiBot yenye akili zaidi (branch `claude/jamiibot-smarter`): maarifa yanayohusika, bidhaa/oda, muda, ukaguzi wa bei na namba, Gemini ya bure + Groq akiba, kujifunza kwa link/faili (Knowledge → Teach from your website or files)
 - JamiiBot inaona picha za wateja (bidhaa, ujumbe wa malipo) — inahitaji deploy ya bridge
+- JamiiBot kama muuzaji (branch `claude/jamiibot-mauzo`, bado haijaunganishwa): sheria I.28–34 za huduma na mauzo kwa kila bot (pendekezo moja na bei, swali moja la kufuzu, hatua moja wazi, bila kushinikiza); `chatbot/leads.py` inaandika lead kwenye `Conversation.metadata['lead']` (anachotaka, bajeti, lini, hatua) bila jedwali jipya, na mteja "moto" anamfikia mmiliki kwa WhatsApp mara moja kwa siku 7 (swichi ile ile ya handoff); amri ya mmiliki `wateja`; taarifa ya handoff inaonyesha lead; Ibrahimu anatumia maneno ya nia ya `leads.BUYING`. Ufuatiliaji kwa wateja unabaki kwa Ibrahimu → Selvester (unasubiri idhini)
 - Dashibodi ya JamiiBot haipakii ukurasa mzima kila kubonyeza; mazungumzo yanafunguka kwenye popup; maombi ya database kwa ukurasa 6–10 (yalikuwa 12–19)
 - Fomu ya maoni ya wateja `/feedback/` (EN/SW) yenye link ya review ya Google
 - Makala 3 za Kiswahili za blog: bei ya website Tanzania, chatbot ya WhatsApp ni nini, kuanza biashara ya WiFi hotspot (migration 0074)

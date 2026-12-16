@@ -144,6 +144,7 @@ CMD_RESUME = ['endelea', 'rudi', 'resume', 'continue', 'maliza', 'done']
 CMD_PAUSE  = ['simamisha', 'simama', 'pause', 'stop', 'shika']
 CMD_LIST   = ['orodha', 'list', 'wanaosubiri', 'pending', 'nani']
 CMD_HELP   = ['msaada', 'help', 'amri', 'commands']
+CMD_LEADS  = ['wateja', 'leads']
 
 
 def parse_command(text):
@@ -172,6 +173,8 @@ def parse_command(text):
         return 'list', None
     if first in CMD_HELP:
         return 'help', None
+    if first in CMD_LEADS:
+        return 'leads', None
     return None, None
 
 
@@ -181,6 +184,7 @@ HELP_TEXT = (
     "`endelea` — bot irudi kwa aliyesubiri muda mrefu zaidi\n"
     "`endelea 255712345678` — bot irudi kwa mteja huyo\n"
     "`simamisha 255712345678` — simamisha bot kwa mteja huyo\n"
+    "`wateja` — wateja wenye nia ya kununua (siku 7)\n"
     "`msaada` — ujumbe huu"
 )
 
@@ -210,6 +214,11 @@ def handle_owner_command(bot, wa, from_phone, text):
         except Exception:
             pass
         wa.send_text(from_phone, text)
+        return True
+
+    if cmd == 'leads':
+        from . import leads
+        wa.send_text(from_phone, leads.owner_list_text(bot))
         return True
 
     waiting = (Conversation.objects
@@ -338,9 +347,13 @@ def notify_owner(bot, wa, conv, reason=''):
         "",
         f"*{who}* — {contact}",
         f"Sababu: {reason or 'Ameomba'}",
-        "",
-        "*Mazungumzo ya mwisho:*",
     ]
+    # Mteja mwenye nia ya kununua: mmiliki aone anachotaka kabla ya kusoma chat
+    from . import leads
+    lead_lines = leads.summary_lines(leads.get(conv))
+    if lead_lines:
+        lines += ["", "💰 *Anataka kununua*", *lead_lines]
+    lines += ["", "*Mazungumzo ya mwisho:*"]
     for m in recent:
         tag = "Mteja" if m.role == 'user' else "Bot"
         body = (m.content or '')[:140]

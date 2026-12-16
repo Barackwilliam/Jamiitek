@@ -9,8 +9,9 @@ jina lake (bot_name "JamiiBot"), au zilizotajwa kwa WORKERS_BOT_IDS:
   • Wateja wanaouliza bei / wanaotaka kununua → anamkabidhi Selvester
 """
 import os
-import re
 from datetime import timedelta
+
+from apps.chatbot.leads import BUYING  # maneno ya nia ya kununua, sehemu moja
 
 from .board import found, settle, site
 from .team import signature
@@ -20,9 +21,6 @@ BOT_NAME = 'JamiiBot'
 HANDOFF_WAIT = timedelta(minutes=30)
 GAPS_PER_RUN = 6
 
-BUYING = re.compile(
-    r'\b(bei|gharama|kiasi gani|shilingi ngapi|ngapi|nataka|nahitaji|kununua|nunua|kulipia|lipia|'
-    r'kifurushi|package|price|cost|how much|order|quotation|quote)\b', re.I)
 
 
 def bots():
@@ -128,9 +126,12 @@ def _buyers(now, bot_qs):
                 "na tungependa kukusaidia moja kwa moja. Una muda wa kuzungumza leo?")
             return f"{body}\n\n— {signature('selvester').splitlines()[0]}, JamiiTek"
 
+        from apps.chatbot import leads
+        notes = ' · '.join(leads.summary_lines(leads.get(conv)))
         _, created = found('selvester', key, f'Mteja wa JamiiBot ana nia ya kununua: {name}',
                            draft=draft, ref=f'conv:{conv.pk}', priority=1,
-                           detail=f'Kutoka kwa Ibrahimu. Aliandika: {quote}',
+                           detail=f'Kutoka kwa Ibrahimu. Aliandika: {quote}'
+                                  + (f'\nLead: {notes}' if notes else ''),
                            link=site(f'/manage/chatbot/bots/{conv.bot_id}/'),
                            channel='whatsapp', recipient_name=name,
                            recipient_phone=conv.customer_phone)
