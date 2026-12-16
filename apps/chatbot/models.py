@@ -205,6 +205,10 @@ class BotConfig(models.Model):
                                                help_text="Hide 'Powered by JamiiBot' (paid plans only)")
     rescue_minutes     = models.PositiveSmallIntegerField(
         default=3, help_text="Minutes a website visitor waits for your team before the bot takes over")
+    # Salamu za kiotomatiki (angalia `chatbot/triggers.py`):
+    # [{"on": bool, "text": str, "delay": sekunde, "url": "sehemu ya anwani", "who": "all|new|returning"}]
+    widget_triggers    = models.JSONField(default=list, blank=True,
+                                          help_text="Automatic welcome messages on the website chat")
 
     # ── Meta (zimebaki kwa bot za zamani; hazitumiki tena) ────
     whatsapp_phone_id  = models.CharField(max_length=50, blank=True, help_text="Meta Phone Number ID (legacy)")
@@ -1069,6 +1073,37 @@ class Ticket(models.Model):
 
     def __str__(self):
         return f"#{self.number} {self.name or self.phone or self.email}"
+
+
+class WebVisitor(models.Model):
+    """
+    Mgeni wa tovuti ya mmiliki, hata kama hajaandika chochote (kama
+    "Visitors" ya tawk.to). Kidirisha kinatuma ishara anapofungua ukurasa
+    na kila dakika ukurasa ukiwa wazi; `last_seen` ya karibuni = yuko
+    mtandaoni. `key` ni sawa na `Conversation.customer_phone` ya mgeni
+    huyo ('w' + kitambulisho), ili ukurasa uonyeshe chat yake.
+
+    Anwani inahifadhiwa bila query (?…) wala #…, kwa sababu huko ndiko
+    tovuti huweka tokeni na taarifa binafsi.
+    """
+    bot          = models.ForeignKey(BotConfig, on_delete=models.CASCADE, related_name='web_visitors')
+    key          = models.CharField(max_length=20)
+    page_url     = models.CharField(max_length=500, blank=True)
+    page_title   = models.CharField(max_length=200, blank=True)
+    referrer     = models.CharField(max_length=200, blank=True, help_text="Host tu, mfano google.com")
+    device       = models.CharField(max_length=7, blank=True, help_text="mobile | desktop")
+    visits       = models.PositiveIntegerField(default=1, help_text="Mara alizokuja (vipindi)")
+    pages        = models.PositiveIntegerField(default=1, help_text="Kurasa za kipindi hiki")
+    session_start = models.DateTimeField()
+    first_seen   = models.DateTimeField(auto_now_add=True)
+    last_seen    = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ['-last_seen']
+        unique_together = [('bot', 'key')]
+
+    def __str__(self):
+        return f"{self.key} @ {self.page_url}"
 
 
 # ─────────────────────────────────────────────

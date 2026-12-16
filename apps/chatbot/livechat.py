@@ -29,6 +29,8 @@ akija baadaye na kujibu, bot inanyamaza tena.
 import logging
 from datetime import timezone as dt_timezone
 
+from datetime import timedelta
+
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -232,7 +234,13 @@ def initial_cursor(conv):
     """
     last = (conv.messages.filter(role='user').order_by('-created_at')
             .values_list('created_at', flat=True).first())
-    return last or timezone.now()
+    if last:
+        return last
+    # Hajawahi kuandika: salamu ya mmiliki (`visitors.invite`) ilikuja kabla
+    # hajafungua kidirisha, kwa hiyo tunaanzia mazungumzo yalipoanza, si sasa.
+    # Si zaidi ya siku moja nyuma, ili salamu ya zamani isijitokeze wiki ijayo.
+    now = timezone.now()
+    return max(conv.started_at - timedelta(seconds=1), now - timedelta(days=1))
 
 
 def pending(conv, cursor):

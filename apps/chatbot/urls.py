@@ -52,6 +52,8 @@ urlpatterns = [
     path('conversations/<uuid:conv_id>/contact/',  views.chatbot_conversation_contact,  name='chatbot_conversation_contact'),
     path('tickets/',                               views.chatbot_tickets,               name='chatbot_tickets'),
     path('tickets/<int:number>/',                  views.chatbot_ticket_action,         name='chatbot_ticket_action'),
+    path('visitors/',                              views.chatbot_visitors,              name='chatbot_visitors'),
+    path('visitors/<str:key>/invite/',             views.chatbot_visitor_invite,        name='chatbot_visitor_invite'),
     path('conversations/quick-replies/',           views.chatbot_quick_replies,         name='chatbot_quick_replies'),
     path('billing/',                            views.chatbot_billing,             name='chatbot_billing'),
 
@@ -61,8 +63,10 @@ urlpatterns = [
     path('web/<uuid:bot_id>/',      webchat.web_chat,      name='web_chat'),
     path('web/<uuid:bot_id>/poll/', webchat.web_poll,      name='web_poll'),
     path('web/<uuid:bot_id>/rate/', webchat.web_rate,      name='web_rate'),
+    path('web/<uuid:bot_id>/seen/', webchat.web_seen,      name='web_seen'),
     path('c/<uuid:bot_id>/',        webchat.web_direct,    name='web_direct'),
     path('website/settings/', views.chatbot_widget_settings, name='chatbot_widget_settings'),
+    path('website/triggers/', views.chatbot_widget_triggers, name='chatbot_widget_triggers'),
 
     # ── Baileys bridge ──
     path('webhook/baileys/', views.baileys_webhook, name='baileys_webhook'),
