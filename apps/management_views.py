@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
 from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.cache import never_cache
 from apps.security import same_site_logout
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Sum, Count, Q
@@ -611,6 +612,7 @@ def get_js_snippet(request, api_key):
 
 # ── AUTH ───────────────────────────────────────────────────────────
 
+@never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
 def management_login(request):
     if request.user.is_authenticated and request.user.is_staff:
         return redirect('management_dashboard')

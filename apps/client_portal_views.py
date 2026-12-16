@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Sum
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from django.utils import timezone
 from django.conf import settings
 
@@ -159,6 +160,7 @@ def portal_register(request):
 # ── LOGIN ──────────────────────────────────────────────────────────
 from apps.turnstile import verify_token, get_client_ip
 
+@never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
 def portal_login(request):
     if request.user.is_authenticated and not request.user.is_staff:
         return redirect('portal_dashboard')

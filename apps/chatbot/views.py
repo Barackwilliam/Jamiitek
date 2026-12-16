@@ -13,6 +13,7 @@ import threading
 
 import requests
 from datetime import date, timedelta
+from django.views.decorators.cache import never_cache
 from django.contrib.auth.decorators import login_required
 
 
@@ -334,6 +335,7 @@ def chatbot_register(request):
     return render(request, 'chatbot/portal/register.html')
 
 
+@never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
 def chatbot_login(request):
     # Ameshaingia (JamiiBot, Client Portal au Web Builder) → dashboard moja kwa moja.
     # Akaunti ni moja kwa sehemu zote tatu (apps/accounts_link.py).
