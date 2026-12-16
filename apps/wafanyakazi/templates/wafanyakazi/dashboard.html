@@ -216,9 +216,9 @@
       <a class="of-b" href="{% url 'wafanyakazi_exam' %}">🧪 Mtihani</a>
       <form method="post" action="{% url 'wafanyakazi_maamuzi' %}">{% csrf_token %}
         <button class="of-b" title="Tuma orodha ya maamuzi kwenye WhatsApp sasa">✅ Maamuzi</button></form>
-      <a class="of-b" href="/admin/wafanyakazi/ukweli/" title="Bei, simu na saa ambazo timu nzima na JamiiBot hutumia">📘 Kitabu cha ukweli</a>
-      <a class="of-b" href="/admin/wafanyakazi/mradi/" title="Miradi ya wateja na ripoti za Ijumaa">📂 Miradi</a>
-      <a class="of-b" href="/admin/wafanyakazi/somo/" title="Timu imejifunza nini kutoka kwa marekebisho yako">🧠 Masomo</a>
+      <a class="of-b" href="{% url 'wafanyakazi_kitabu' %}" title="Bei, simu na saa ambazo timu nzima na JamiiBot hutumia">📘 Kitabu cha ukweli</a>
+      <a class="of-b" href="{% url 'wafanyakazi_miradi' %}" title="Miradi ya wateja na ripoti za Ijumaa">📂 Miradi</a>
+      <a class="of-b" href="{% url 'wafanyakazi_masomo' %}" title="Timu imejifunza nini kutoka kwa marekebisho yako">🧠 Masomo</a>
     </div>
   </header>
 

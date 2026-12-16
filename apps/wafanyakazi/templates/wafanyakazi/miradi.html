@@ -1,0 +1,42 @@
+{% extends 'management/base.html' %}
+{% block title %}Miradi{% endblock %}
+{% block content %}
+{% include 'wafanyakazi/_panel_css.html' %}
+<div class="pn">
+  <div class="pn-top">
+    <div>
+      <h1>📂 Miradi ya wateja</h1>
+      <p>Kila Ijumaa Ibrahimu anaandaa ripoti ya maendeleo kwa kila mteja kutoka hapa. Ukiweka hali
+        <b>Imekabidhiwa</b>, timu inaandaa orodha ya makabidhiano, ombi la review na kesi ya mafanikio.
+        Proposal ikikubaliwa, mradi unaongezwa wenyewe.</p>
+    </div>
+    <div class="pn-acts">
+      <a class="pn-b" href="{% url 'wafanyakazi_dashboard' %}"><i class="fas fa-arrow-left"></i> Timu</a>
+      <a class="pn-b pri" href="{% url 'wafanyakazi_mradi_mpya' %}"><i class="fas fa-plus"></i> Ongeza mradi</a>
+    </div>
+  </div>
+
+  <div class="pn-tabs">
+    <a href="?hali=hai" class="{% if hali == 'hai' %}on{% endif %}">Inaendelea</a>
+    <a href="?hali=zilizokabidhiwa" class="{% if hali == 'zilizokabidhiwa' %}on{% endif %}">Imekabidhiwa</a>
+    <a href="?hali=zote" class="{% if hali == 'zote' %}on{% endif %}">Zote</a>
+  </div>
+
+  {% for m in miradi %}
+  <div class="pn-card">
+    <a class="pn-m" href="{% url 'wafanyakazi_mradi' m.pk %}">
+      <div class="t"><b>{{ m.jina }}</b>
+        <span class="pn-acts">
+          {% if m.stale %}<span class="pn-pill warn">Haijasasishwa siku 7+</span>{% endif %}
+          <span class="pn-pill {% if m.status == 'imekabidhiwa' %}ok{% elif m.status == 'imesimama' %}warn{% endif %}">{{ m.get_status_display }}</span>
+        </span></div>
+      <div class="s">{{ m.mteja }}{% if m.aina %} · {{ m.aina }}{% endif %}{% if m.deadline %} · Kukabidhi {{ m.deadline|date:"j M Y" }}{% endif %} · {{ m.asilimia }}%</div>
+      <div class="pn-bar"><i style="width:{{ m.asilimia }}%"></i></div>
+      {% if m.kinachofuata %}<div class="s">Kinachofuata: {{ m.kinachofuata|truncatechars:140 }}</div>{% endif %}
+    </a>
+  </div>
+  {% empty %}
+  <div class="pn-card pn-empty">Hakuna mradi hapa bado. Bonyeza <b>Ongeza mradi</b>.</div>
+  {% endfor %}
+</div>
+{% endblock %}

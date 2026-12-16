@@ -13,29 +13,36 @@ Kadi inaingia kwenye muhtasari wa wiki wa William na kwenye panel ya timu.
 from datetime import timedelta
 from statistics import median
 
-from django.db.models import Avg
+from django.db.models import Avg, Count
 
 from .models import Kazi, Somo
 from .team import ORDER, member
 
 
 def scores(now, days=7):
+    """Maswali 3 tu kwa timu nzima (panel inafunguka haraka hata DB ikiwa mbali)."""
     start = now - timedelta(days=days)
+    made = {r['worker']: r for r in (Kazi.objects.filter(created_at__gte=start).exclude(draft='')
+                                     .values('worker').annotate(n=Count('pk'), avg=Avg('ubora')))}
+    edited = dict(Somo.objects.filter(created_at__gte=start)
+                  .values_list('worker').annotate(n=Count('pk')))
+    decided = {}
+    for worker, status, created, closed in (Kazi.objects.filter(closed_at__gte=start).exclude(draft='')
+                                            .values_list('worker', 'status', 'created_at', 'closed_at')):
+        decided.setdefault(worker, []).append((status, created, closed))
     rows = []
     for slug in ORDER:
-        drafts = Kazi.objects.filter(worker=slug, created_at__gte=start).exclude(draft='')
-        decided = Kazi.objects.filter(worker=slug, closed_at__gte=start).exclude(draft='')
-        edited = Somo.objects.filter(worker=slug, created_at__gte=start).count()
-        sent = decided.filter(status__in=[Kazi.SENT, Kazi.DONE]).count()
-        dismissed = decided.filter(status=Kazi.DISMISSED).count()
-        hours = [(k.closed_at - k.created_at).total_seconds() / 3600
-                 for k in decided.only('created_at', 'closed_at') if k.closed_at and k.created_at]
-        avg = drafts.filter(ubora__isnull=False).aggregate(a=Avg('ubora'))['a']
+        mine = decided.get(slug, [])
+        sent = sum(1 for st, _, _ in mine if st in (Kazi.SENT, Kazi.DONE))
+        dismissed = sum(1 for st, _, _ in mine if st == Kazi.DISMISSED)
+        hours = [(c2 - c1).total_seconds() / 3600 for _, c1, c2 in mine if c1 and c2]
+        avg = made.get(slug, {}).get('avg')
+        n_edited = edited.get(slug, 0)
         rows.append({
             'slug': slug, 'name': member(slug)['name'],
-            'rasimu': drafts.count(),
-            'zimekubaliwa': max(sent - edited, 0),
-            'zimerekebishwa': min(edited, sent) if sent else edited,
+            'rasimu': made.get(slug, {}).get('n', 0),
+            'zimekubaliwa': max(sent - n_edited, 0),
+            'zimerekebishwa': min(n_edited, sent) if sent else n_edited,
             'zimekataliwa': dismissed,
             'ubora': round(avg, 1) if avg is not None else None,
             'muda': round(median(hours), 1) if hours else None,

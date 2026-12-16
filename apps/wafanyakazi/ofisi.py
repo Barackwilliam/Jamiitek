@@ -45,13 +45,21 @@ def team(snapshot_rows, now=None):
     done = dict(Kazi.objects.filter(closed_at__gte=start, status__in=[Kazi.SENT, Kazi.DONE])
                 .values_list('worker').annotate(n=Count('pk')))
     new = dict(Kazi.objects.filter(created_at__gte=start).values_list('worker').annotate(n=Count('pk')))
+    slugs = [w['slug'] for w in snapshot_rows]
+    marks = dict(Alama.objects.filter(key__in=[f'{p}:{s}' for s in slugs for p in ('run', 'error')])
+                 .values_list('key', 'value'))
+    tops = {}   # kazi iliyo juu ya kila mfanyakazi — swali moja badala ya moja kwa kila mtu
+    for k in (Kazi.objects.filter(status__in=Kazi.LIVE).order_by('status', 'priority', '-created_at')
+              .only('worker', 'title', 'status', 'priority', 'created_at')[:400]):
+        tops.setdefault(k.worker, k)
+        if len(tops) == len(slugs):
+            break
     for w in snapshot_rows:
         slug = w['slug']
-        w['last_run'] = _when(Alama.get(f'run:{slug}'))
-        w['error'] = Alama.get(f'error:{slug}')
+        w['last_run'] = _when(marks.get(f'run:{slug}', ''))
+        w['error'] = marks.get(f'error:{slug}', '')
         w['online'] = bool(w['last_run'] and now - w['last_run'] < ONLINE)
-        top = (Kazi.objects.filter(worker=slug, status__in=Kazi.LIVE)
-               .order_by('status', 'priority', '-created_at').first())
+        top = tops.get(slug)
         w['doing'] = _doing(w, top)
         w['done_today'] = done.get(slug, 0)
         w['new_today'] = new.get(slug, 0)

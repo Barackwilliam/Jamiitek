@@ -96,7 +96,7 @@ def weekly(now):
     week = f'{y}w{w}'
     count = 0
     for m in Mradi.objects.filter(status=Mradi.ACTIVE):
-        admin = site(f'/admin/wafanyakazi/mradi/{m.pk}/change/')
+        admin = site(f'/manage/wafanyakazi/miradi/{m.pk}/')
         if now - m.updated_at > STALE:
             _, made = found('william', f'wm:mradi:{m.pk}:{week}',
                             f'Sasisha maendeleo ya {m.jina} ili mteja apate ripoti ya Ijumaa',
@@ -173,7 +173,7 @@ def handover(now):
         if not m.handed_at:
             m.handed_at = now
             m.save(update_fields=['handed_at', 'updated_at'])
-        admin = site(f'/admin/wafanyakazi/mradi/{m.pk}/change/')
+        admin = site(f'/manage/wafanyakazi/miradi/{m.pk}/')
         found('william', f'wm:makabidhiano:{m.pk}', f'Kabidhi {m.jina} kwa {m.mteja}',
               priority=1, link=admin, detail=HANDOVER)
         channel = 'whatsapp' if m.simu else 'email' if m.email else 'none'

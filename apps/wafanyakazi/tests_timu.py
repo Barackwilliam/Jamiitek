@@ -292,8 +292,63 @@ class PanelTimuTests(TimuBase):
         self.assertContains(r, 'Kitabu cha ukweli')
         self.assertContains(r, 'Mhakiki: 4/10')
         self.assertContains(r, 'Kiasi hakijulikani')
-        for path in ('/admin/wafanyakazi/ukweli/', '/admin/wafanyakazi/mradi/', '/admin/wafanyakazi/somo/'):
+        self.assertNotContains(r, '/admin/wafanyakazi/')   # kila kitu kinabaki ndani ya panel
+        for path in ('/manage/wafanyakazi/kitabu/', '/manage/wafanyakazi/miradi/',
+                     '/manage/wafanyakazi/miradi/mpya/', '/manage/wafanyakazi/masomo/',
+                     '/admin/wafanyakazi/ukweli/', '/admin/wafanyakazi/mradi/', '/admin/wafanyakazi/somo/'):
             self.assertEqual(self.client.get(path).status_code, 200, path)
+
+    def _login(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_user('boss2', 'c@example.com', 'p', is_staff=True))
+
+    def test_dashboard_is_light_on_queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self._login()
+        for i in range(40):
+            Kazi.objects.create(worker=['diana', 'grace', 'selvester', 'ibrahimu', 'william'][i % 5],
+                                key=f'q{i}', title=f't{i}', draft='d', status=Kazi.AWAITING)
+        with CaptureQueriesContext(connection) as c:
+            self.assertEqual(self.client.get('/manage/wafanyakazi/').status_code, 200)
+        self.assertLessEqual(len(c.captured_queries), 25)
+
+    def test_kitabu_edit_add_delete(self):
+        from .models import Ukweli
+        self._login()
+        u = Ukweli.objects.first()
+        r = self.client.post('/manage/wafanyakazi/kitabu/', {f'u{u.pk}': 'Thamani mpya', 'jina': 'Bei ya X',
+                                                             'thamani': 'TZS 1,000', 'kundi': 'Bei'})
+        self.assertRedirects(r, '/manage/wafanyakazi/kitabu/')
+        u.refresh_from_db()
+        self.assertEqual(u.thamani, 'Thamani mpya')
+        new = Ukweli.objects.get(jina='Bei ya X')
+        self.assertEqual((new.key, new.kundi), ('bei-ya-x', 'Bei'))
+        self.client.post('/manage/wafanyakazi/kitabu/', {'futa': new.pk})
+        self.assertFalse(Ukweli.objects.filter(pk=new.pk).exists())
+
+    def test_mradi_add_edit_list(self):
+        from .models import Mradi
+        self._login()
+        r = self.client.post('/manage/wafanyakazi/miradi/mpya/', {
+            'jina': 'Website ya Juma', 'mteja': 'Juma', 'status': 'inaendelea', 'asilimia': 150})
+        self.assertRedirects(r, '/manage/wafanyakazi/miradi/')
+        m = Mradi.objects.get(jina='Website ya Juma')
+        self.assertEqual(m.asilimia, 100)
+        self.client.post(f'/manage/wafanyakazi/miradi/{m.pk}/', {
+            'jina': 'Website ya Juma', 'mteja': 'Juma', 'status': 'imekabidhiwa', 'asilimia': 100})
+        m.refresh_from_db()
+        self.assertEqual(m.status, Mradi.HANDED)
+        self.assertContains(self.client.get('/manage/wafanyakazi/miradi/?hali=zilizokabidhiwa'), 'Website ya Juma')
+        self.assertNotContains(self.client.get('/manage/wafanyakazi/miradi/'), 'Website ya Juma')
+
+    def test_masomo_list_and_delete(self):
+        from .models import Somo
+        self._login()
+        s = Somo.objects.create(worker='grace', maelekezo='Usiweke link', kabla='a', baada='b')
+        self.assertContains(self.client.get('/manage/wafanyakazi/masomo/?w=grace'), 'Usiweke link')
+        self.client.post('/manage/wafanyakazi/masomo/', {'futa': s.pk})
+        self.assertFalse(Somo.objects.filter(pk=s.pk).exists())
 
 
 class EmailReplyToTests(TimuBase):
