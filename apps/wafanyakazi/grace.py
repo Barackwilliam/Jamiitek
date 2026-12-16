@@ -276,8 +276,11 @@ def _post(now):
 
 # ── Vionjo vya makala ──────────────────────────────────────────────────────────
 # Makala zilizochapishwa kuanzia tarehe hii zinapata kionjo chake. Makala mbili za
-# kwanza (WhatsApp na iPhone, 16 Des 2026) vionjo vyake viliandaliwa kwa mkono.
-VIONJO_FROM = date(2026, 12, 17)
+# kwanza (WhatsApp na iPhone, 16 Des 2026) vionjo vyake vilichapishwa Facebook kwa
+# mkono siku hiyo, kwa hiyo hazipati kionjo kingine wala post ya kila siku.
+VIONJO_FROM = date(2026, 12, 16)
+SHARED_BY_HAND = {'whatsapp-imedukuliwa-jinsi-ya-kuirudisha',
+                  'jinsi-ilivyokuwa-baada-ya-kupoteza-iphone-yangu'}
 VIONJO_LOOKBACK_DAYS = 4
 VIONJO_PER_RUN = 2
 BODY_FOR_AI = 3500
@@ -296,7 +299,7 @@ def _plain(html, limit=BODY_FOR_AI):
     text = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', html or '', flags=re.S | re.I)
     text = re.sub(r'<br\s*/?>|</p>|</h[1-6]>|</li>', '\n', text, flags=re.I)
     text = re.sub(r'<[^>]+>', ' ', text)
-    text = html_lib.unescape(text)
+    text = html_lib.unescape(text).replace('\xa0', ' ')
     text = re.sub(r'[ \t]+', ' ', text)
     text = re.sub(r'\n\s*\n+', '\n', text).strip()
     return text[:limit]
@@ -348,7 +351,7 @@ def _vionjo(now):
     for post in recent:
         if made >= VIONJO_PER_RUN:
             break
-        if not _gets_teaser(post):
+        if not _gets_teaser(post) or post.slug in SHARED_BY_HAND:
             continue
         key = f'grace:kionjo:{post.pk}'
         if Kazi.objects.filter(key=key).exists():

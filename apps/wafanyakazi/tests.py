@@ -201,6 +201,13 @@ class IbrahimuTests(Base):
 
 
 class GraceTests(Base):
+    def setUp(self):
+        super().setUp()
+        # Makala za migrations zina tarehe ya leo kwenye DB ya test — vionjo visiingilie
+        patcher = mock.patch.object(grace, 'VIONJO_FROM', date(9999, 1, 1))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_one_post_per_day_after_seven(self):
         self.assertEqual(grace.run(_at(6))['post'], 'bado mapema')
         grace.run(_at(8))

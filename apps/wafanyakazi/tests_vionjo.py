@@ -16,6 +16,10 @@ BODY = ('<p>Ijumaa jioni, daladala ya Posta kwenda Mbezi. Neema anafika Kimara, 
 
 
 class VionjoTests(Base):
+    def setUp(self):
+        super().setUp()
+        BlogPost.objects.all().delete()   # makala za migrations zisiingilie
+
     def post(self, days_ago=0, **kw):
         fields = dict(title='Jinsi Ilivyokuwa Baada ya Kupoteza iPhone Yangu', slug='iphone-yangu',
                       excerpt='Kisa cha Neema na hatua za kuchukua.', body=BODY, status='published',
@@ -74,6 +78,12 @@ class VionjoTests(Base):
             self.assertIsNone(grace._blog(_at(9)))
         with mock.patch.object(grace, 'VIONJO_FROM', timezone.localdate() + timedelta(days=1)):
             self.assertEqual(grace._blog(_at(9))[0], f'blog:{post.pk}')
+
+    def test_articles_shared_by_hand_get_nothing_more(self):
+        self.post(slug='whatsapp-imedukuliwa-jinsi-ya-kuirudisha')
+        with mock.patch('apps.wafanyakazi.ai.write', return_value='x'):
+            self.assertEqual(self.run_on(timezone.localdate()), 0)
+            self.assertIsNone(grace._blog(_at(9)))
 
     def test_plain_text_drops_html(self):
         text = grace._plain(BODY)
