@@ -218,6 +218,18 @@ else:
         }
     }
 
+# Nenosiri: Argon2id kwanza (apps/hashers.py, ~10x haraka kwenye CPU ndogo ya Render).
+# PBKDF2 inabaki ili nenosiri za zamani ziendelee kufanya kazi; Django inazibadilisha
+# kuwa Argon2 mtu akiingia. USIONDOE PBKDF2 hadi kila akaunti iwe imeingia upya.
+PASSWORD_HASHERS = [
+    'apps.hashers.JamiiArgon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',

@@ -1,5 +1,6 @@
 # ── Core ──────────────────────────────────────────────
 Django==5.1.6
+argon2-cffi==25.1.0      # Argon2id kwa nenosiri (apps/hashers.py)
 gunicorn==23.0.0
 whitenoise==6.9.0
 Brotli==1.1.0             # WhiteNoise inatengeneza .br za static files (ndogo ~10% kuliko gzip)
