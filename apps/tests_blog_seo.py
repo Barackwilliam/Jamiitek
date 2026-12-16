@@ -29,3 +29,13 @@ class BlogSeoTests(SimpleTestCase):
 
     def test_no_faq(self):
         self.assertEqual(faq_pairs(EN), [])
+
+
+class WhatsappPostTests(SimpleTestCase):
+    def test_whatsapp_post_is_sw_with_faq(self):
+        import importlib
+        m = importlib.import_module('apps.migrations.0078_blog_whatsapp_imedukuliwa')
+        self.assertEqual(post_language(m.BODY), 'sw')
+        self.assertEqual(len(faq_pairs(m.BODY)), 10)
+        self.assertLessEqual(len(m.POST['meta_title']), 70)
+        self.assertLessEqual(len(m.POST['meta_description']), 170)
