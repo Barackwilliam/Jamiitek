@@ -171,6 +171,7 @@ Imekamilika:
 - Wizard mpya ya JamiiBot: muonekano wa kitaalamu (hatua zenye namba, mifano, makosa kwa kila sehemu, hakikisho la WhatsApp kwenye kompyuta), haigusi database, hatua zinabadilika papo hapo
 - JamiiBot hatua 2 ya tawk.to (branch `claude/jamiibot-inbox`): inbox moja (`chatbot/inbox.py`): kila safu inaonyesha kituo sahihi (tovuti · ref au WhatsApp) na ujumbe wa mwisho, vichujio Waiting/Website/WhatsApp/Banned + tag + utafutaji, safu 300 za karibuni; mmiliki anaweka tag, maelezo na ban kwa mteja (`Conversation.tags/notes/is_banned`, migration 0023) na majibu ya haraka (`BotConfig.quick_replies`, "/" kwenye kisanduku cha jibu)
 - Kasi: kurasa za umma ~0.4s kutoka Tanzania (zilikuwa hadi 2.5s); panel inafunguka kutoka RAM ikitembelewa tena ndani ya dakika 2 bila badiliko
+- "Switch app" (`includes/app_switcher.html`, portal · JamiiBot · builder) ni mstari mmoja mdogo unaofunguka (`<details>`, Esc/kubonyeza nje kunafunga) badala ya kadi 3 zilizo wazi, kwa sababu ilichukua nafasi kubwa kwenye sidebar (mmiliki, Des 16 2026); ndani ya popup za simu tumia `flat=1`
 
 Inaendelea:
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod)

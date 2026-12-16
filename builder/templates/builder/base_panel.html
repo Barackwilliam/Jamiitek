@@ -386,7 +386,7 @@ body.scifi .card:hover::after{opacity:1}
     <a class="b-name" href="{% url 'builder:my_sites' %}">Jamii<span>Tek</span><small>Website Builder</small></a>
     {% if user.is_authenticated %}
     <details class="mob-apps"><summary class="home" aria-label="Switch app">⇄ Apps</summary>
-      <div class="mob-apps__p">{% include 'includes/app_switcher.html' with current='builder' %}<a class="mob-apps__site" href="/">jamiitek.com ↗</a></div>
+      <div class="mob-apps__p">{% include 'includes/app_switcher.html' with current='builder' flat=1 %}<a class="mob-apps__site" href="/">jamiitek.com ↗</a></div>
     </details>
     {% else %}<a class="home" href="/">jamiitek.com ↗</a>{% endif %}
   </div>
