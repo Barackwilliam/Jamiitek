@@ -185,8 +185,16 @@ def _blog_list(request):
     return render(request, 'blog/blog_list.html', ctx)
 
 
+# Slug zilizobadilishwa: link ya zamani inapata 301 kwenda mpya (Google inahamisha cheo)
+OLD_SLUGS = {
+    'find-my-iphone-on-au-off-jinsi-ya-kuangalia': 'jinsi-ilivyokuwa-baada-ya-kupoteza-iphone-yangu',
+}
+
+
 def blog_detail(request, slug):
     """Makala moja + maoni + share + related."""
+    if slug in OLD_SLUGS:
+        return redirect('blog_detail', slug=OLD_SLUGS[slug], permanent=True)
     post = get_object_or_404(
         BlogPost.objects.select_related('category', 'author'), slug=slug, status='published')
 
