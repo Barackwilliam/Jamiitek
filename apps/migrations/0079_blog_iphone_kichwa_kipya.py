@@ -40,7 +40,7 @@ def backwards(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('apps', '0077_blog_find_my_iphone'),
+        ('apps', '0078_blog_whatsapp_imedukuliwa'),
     ]
 
     operations = [
