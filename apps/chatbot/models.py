@@ -186,6 +186,26 @@ class BotConfig(models.Model):
     quick_replies      = models.JSONField(default=list, blank=True,
                                           help_text="Saved replies the owner can insert in the inbox")
 
+    # ── Kidirisha cha tovuti (widget) — mipangilio ya mmiliki ─
+    # Angalia `apps/chatbot/widget_settings.py`. Saa ni za Africa/Dar_es_Salaam.
+    widget_color       = models.CharField(max_length=7, default='#00A884',
+                                          help_text="Accent colour of the website chat (#RRGGBB)")
+    widget_position    = models.CharField(max_length=5, default='right',
+                                          help_text="right | left")
+    widget_lang        = models.CharField(max_length=2, default='sw',
+                                          help_text="Language of the chat window's own text: sw | en")
+    # {"on": bool, "days": [0..6] (0 = Jumatatu), "start": "08:00", "end": "17:00"}
+    widget_hours       = models.JSONField(default=dict, blank=True,
+                                          help_text="Office hours for the website chat")
+    widget_hide_offline = models.BooleanField(default=False,
+                                              help_text="Hide the chat button outside office hours")
+    widget_rating      = models.BooleanField(default=True,
+                                             help_text="Ask website visitors to rate the chat")
+    widget_hide_branding = models.BooleanField(default=False,
+                                               help_text="Hide 'Powered by JamiiBot' (paid plans only)")
+    rescue_minutes     = models.PositiveSmallIntegerField(
+        default=3, help_text="Minutes a website visitor waits for your team before the bot takes over")
+
     # ── Meta (zimebaki kwa bot za zamani; hazitumiki tena) ────
     whatsapp_phone_id  = models.CharField(max_length=50, blank=True, help_text="Meta Phone Number ID (legacy)")
     whatsapp_token     = models.CharField(max_length=500, blank=True, help_text="WhatsApp Cloud API token (legacy)")
@@ -956,6 +976,9 @@ class Conversation(models.Model):
     # iliyoongezwa wakati bot inajibu ingefutika.
     tags            = models.JSONField(default=list, blank=True)
     notes           = models.TextField(blank=True)
+    # Mgeni wa tovuti alivyokadiria chat: 'up' | 'down' | ''
+    rating          = models.CharField(max_length=4, blank=True)
+    rated_at        = models.DateTimeField(null=True, blank=True)
     is_banned       = models.BooleanField(default=False,
                                           help_text="Bot haijibu, mmiliki haarifiwi")
     banned_at       = models.DateTimeField(null=True, blank=True)

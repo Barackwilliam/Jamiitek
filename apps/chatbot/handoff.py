@@ -423,7 +423,7 @@ def notify_owner(bot, wa, conv, reason=''):
             "Bot imesimama kwa mgeni huyu wa tovuti.",
             f"Mjibu hapa hapa: `jibu {ref} ujumbe wako`",
             "au kwenye dashboard yako (Conversations).",
-            f"Asipojibiwa ndani ya dakika {livechat.RESCUE_AFTER_MINUTES}, bot itarudi kumhudumia.",
+            _rescue_line(conv),
             f"Ukimaliza, andika: `endelea {ref}`",
         ]
     else:
@@ -507,3 +507,11 @@ def remind_owner_if_stale(bot, wa, conv, latest_text=''):
     if res.get('success'):
         conv.handoff_notified_at = timezone.now()
         conv.save(update_fields=['handoff_notified_at'])
+
+
+def _rescue_line(conv):
+    """Mstari wa taarifa ya mmiliki: bot itarudi lini kwa mgeni wa tovuti."""
+    from . import widget_settings as ws
+    if not ws.is_open(conv.bot):
+        return "Uko nje ya saa za kazi, kwa hiyo bot imemwomba aache namba au email."
+    return f"Asipojibiwa ndani ya dakika {ws.rescue_minutes(conv.bot)}, bot itarudi kumhudumia."

@@ -58,6 +58,9 @@ urlpatterns = [
     path('widget/<uuid:bot_id>.js', webchat.web_widget_js, name='web_widget_js'),
     path('web/<uuid:bot_id>/',      webchat.web_chat,      name='web_chat'),
     path('web/<uuid:bot_id>/poll/', webchat.web_poll,      name='web_poll'),
+    path('web/<uuid:bot_id>/rate/', webchat.web_rate,      name='web_rate'),
+    path('c/<uuid:bot_id>/',        webchat.web_direct,    name='web_direct'),
+    path('website/settings/', views.chatbot_widget_settings, name='chatbot_widget_settings'),
 
     # ── Baileys bridge ──
     path('webhook/baileys/', views.baileys_webhook, name='baileys_webhook'),

@@ -2183,6 +2183,7 @@ def chatbot_website(request):
     widget_src = f"{origin}/chatbot/widget/{bot.id}.js"
     snippet = f'<script src="{widget_src}" defer></script>'
 
+    from . import widget_settings as ws
     return render(request, 'chatbot/portal/website.html', {
         'bot':        bot,
         'sub':        sub,
@@ -2191,7 +2192,27 @@ def chatbot_website(request):
         'widget_src': widget_src,
         'snippet':    snippet,
         'bot_page':   f"{origin}/bot/",
+        'direct_url': f"{origin}/chatbot/c/{bot.id}/",
+        'wset':       ws.as_dict(bot),
+        'swatches':   ws.COLORS,
+        'rescue_choices': ws.RESCUE_CHOICES,
+        'day_names':  list(enumerate(ws.DAY_SHORT['en'])),
     })
+
+
+@login_required(login_url='/chatbot/login/')
+def chatbot_widget_settings(request):
+    """POST: mipangilio ya kidirisha cha tovuti (rangi, lugha, saa za kazi...)."""
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    from . import widget_settings as ws
+    data, err = ws.save(bot, request.POST)
+    if err:
+        return JsonResponse({'ok': False, 'error': err}, status=400)
+    return JsonResponse({'ok': True, 'settings': data})
 
 
 @login_required(login_url='/chatbot/login/')

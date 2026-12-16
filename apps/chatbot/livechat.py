@@ -39,7 +39,8 @@ HUMAN = 'mtu'        # mmiliki/timu ameandika mwenyewe
 RESCUE = 'rescue'    # ujumbe wa uokoaji (timu imechelewa)
 OUT_OF_BAND = (HUMAN, RESCUE)
 
-# Dakika za kusubiri jibu la binadamu kabla bot haijarudi kumhudumia mgeni
+# Dakika za kusubiri jibu la binadamu kabla bot haijarudi kumhudumia mgeni.
+# Hii ni chaguo-msingi; mmiliki anaweza kubadilisha (`BotConfig.rescue_minutes`).
 RESCUE_AFTER_MINUTES = 3
 
 MAX_REPLY = 2000
@@ -155,8 +156,13 @@ def maybe_rescue(conv, now=None):
         return None
     if conv.handoff_by == 'owner' or human_is_live(conv):
         return None
+    from . import widget_settings as ws
+    bot = conv.bot
     now = now or timezone.now()
-    if (now - conv.handoff_at).total_seconds() < RESCUE_AFTER_MINUTES * 60:
+    # Nje ya saa za kazi hakuna wa kusubiri: mgeni anaambiwa papo hapo.
+    offline = not ws.is_open(bot, now)
+    wait = 0 if offline else ws.rescue_minutes(bot) * 60
+    if (now - conv.handoff_at).total_seconds() < wait:
         return None
 
     meta = conv.metadata or {}
@@ -164,26 +170,36 @@ def maybe_rescue(conv, now=None):
     if meta.get('rescued_for') == stamp:
         return None
 
+    if offline:
+        text = ws.server_text(bot, 'offline', hours=ws.hours_label(bot))
+    else:
+        text = ws.server_text(bot, 'rescue')
     msg = Message.objects.create(conversation=conv, role='assistant',
-                                 content=RESCUE_TEXT, ai_model=RESCUE, is_delivered=True)
+                                 content=text, ai_model=RESCUE, is_delivered=True)
     meta['rescued_for'] = stamp
     conv.metadata = meta
     conv.save(update_fields=['metadata'])
     conv.resume_bot()
-    _tell_owner_rescued(conv)
+    _tell_owner_rescued(conv, offline=offline)
     logger.info('[%s] uokoaji wa chat: %s', conv.bot.session_name, conv.customer_phone)
     return msg
 
 
-def _tell_owner_rescued(conv):
+def _tell_owner_rescued(conv, offline=False):
     """Ujumbe mfupi kwa mmiliki: bot imerudi kwa mgeni, bado anaweza kujibu."""
+    from . import widget_settings as ws
     bot = conv.bot
     if not (bot.notify_handoff and bot.owner_whatsapp):
         return
     who = conv.customer_name or conv.wa_contact_name or 'Mgeni wa tovuti'
+    if offline:
+        why = ("aliomba muhudumu nje ya saa za kazi, kwa hiyo bot imemwomba aache "
+               "namba au email na inaendelea kumhudumia.")
+    else:
+        why = (f"alisubiri dakika {ws.rescue_minutes(bot)} bila jibu, "
+               "kwa hiyo bot imerudi kumhudumia.")
     text = (
-        f"⏳ *{who}* (tovuti) alisubiri dakika {RESCUE_AFTER_MINUTES} bila jibu, "
-        "kwa hiyo bot imerudi kumhudumia.\n\n"
+        f"⏳ *{who}* (tovuti) {why}\n\n"
         f"Bado unaweza kumjibu: `jibu {short_ref(conv)} ujumbe wako`"
     )
     try:
