@@ -772,17 +772,83 @@ def chatbot_conversation_detail(request, conv_id):
     elif 7 <= len(_provided) <= 14:
         wa_phone = _provided
 
+    from . import livechat
+    is_web = livechat.is_web(conv)
+    if is_web:
+        is_lid = False
+
     contact_display = (conv.customer_name
                        or (_provided if 7 <= len(_provided) <= 14 else '')
+                       or ('Website visitor' if is_web else '')
                        or ('WhatsApp customer' if is_lid else conv.customer_phone))
 
+    msgs = list(conv.messages.order_by('created_at'))
     return render(request, 'chatbot/portal/conversation_detail.html', {
         'client': client, 'bot': bot, 'conv': conv,
-        'messages': conv.messages.order_by('created_at'),
+        'messages': msgs,
         'wa_phone': wa_phone,
         'is_lid': is_lid,
+        'is_web': is_web,
+        'web_ref': livechat.short_ref(conv) if is_web else '',
         'contact_display': contact_display,
+        'cursor': (msgs[-1].created_at if msgs else timezone.now()).isoformat(),
+        'human_marker': livechat.HUMAN,
     })
+
+
+def _msg_json(m):
+    from . import livechat
+    return {'id': str(m.id), 'role': m.role, 'text': m.content,
+            'human': m.ai_model == livechat.HUMAN,
+            'time': timezone.localtime(m.created_at).strftime('%H:%M')}
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_conversation_reply(request, conv_id):
+    """
+    Mmiliki anamjibu mteja kutoka dashboard. Tovuti: jibu linafika kwenye
+    kidirisha cha mgeni; WhatsApp: linatumwa kupitia WhatsApp ya biashara.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    conv = get_object_or_404(Conversation, id=conv_id, bot=bot)
+
+    from .ratelimit import _hit
+    ok, _ = _hit(f'chat:reply:{request.user.pk}', 30, 60)
+    if not ok:
+        return JsonResponse({'ok': False, 'error': 'Too many messages. Wait a moment.'}, status=429)
+
+    from . import livechat
+    msg, err = livechat.human_reply(conv, request.POST.get('text', ''), via='dashboard')
+    if err:
+        # Ujumbe wa kosa kwa mmiliki (dashboard ni ya Kiingereza)
+        en = {'Ujumbe ni mtupu.': 'Write a message first.'}.get(
+            err, "WhatsApp couldn't send this message. Check that your bot is connected, then try again.")
+        return JsonResponse({'ok': False, 'error': en}, status=400)
+    return JsonResponse({'ok': True, 'message': _msg_json(msg), 'handoff': True})
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_conversation_messages(request, conv_id):
+    """Jumbe mpya za mazungumzo tangu `after` — ukurasa wa chat unajisasisha wenyewe."""
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'messages': []}, status=404)
+    conv = get_object_or_404(Conversation, id=conv_id, bot=bot)
+    from . import livechat
+    after = livechat.parse_cursor(request.GET.get('after', ''))
+    qs = conv.messages.exclude(role='system')
+    if after:
+        qs = qs.filter(created_at__gt=after)
+    msgs = list(qs.order_by('created_at')[:50])
+    cursor = msgs[-1].created_at.isoformat() if msgs else request.GET.get('after', '')
+    resp = JsonResponse({'messages': [_msg_json(m) for m in msgs], 'cursor': cursor,
+                         'handoff': conv.is_human_handoff})
+    resp['Cache-Control'] = 'no-store'
+    return resp
 
 
 @login_required(login_url='chatbot_login')

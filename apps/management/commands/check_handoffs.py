@@ -106,6 +106,13 @@ class Command(BaseCommand):
                     self.stdout.write(self.style.HTTP_INFO(
                         f"\n── kwa mteja ({conv.customer_phone}) ──"))
                     self.stdout.write(text)
+                elif conv.customer_phone.startswith('w'):
+                    # Mgeni wa tovuti hana WhatsApp: ujumbe unahifadhiwa na
+                    # kidirisha cha tovuti kinauchukua (`webchat.web_poll`).
+                    from apps.chatbot.models import Message
+                    from apps.chatbot.livechat import RESCUE
+                    Message.objects.create(conversation=conv, role='assistant',
+                                           content=text, ai_model=RESCUE)
                 else:
                     wa = bridge.BaileysHandler(bot, jid=conv.metadata.get('jid'))
                     res = wa.send_text(conv.customer_phone, text,

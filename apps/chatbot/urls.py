@@ -47,12 +47,15 @@ urlpatterns = [
     # kwanza — yaani kwa kila mteja halisi.
     path('conversations/<uuid:conv_id>/',       views.chatbot_conversation_detail, name='chatbot_conversation_detail'),
     path('conversations/<uuid:conv_id>/resume/', views.chatbot_resume,          name='chatbot_resume'),
+    path('conversations/<uuid:conv_id>/reply/',  views.chatbot_conversation_reply,    name='chatbot_conversation_reply'),
+    path('conversations/<uuid:conv_id>/messages/', views.chatbot_conversation_messages, name='chatbot_conversation_messages'),
     path('billing/',                            views.chatbot_billing,             name='chatbot_billing'),
 
     # ── Chat ya website (embeddable widget) ──
     # <script src="/chatbot/widget/<BOT_ID>.js"> -> kitufe kinachoelea
     path('widget/<uuid:bot_id>.js', webchat.web_widget_js, name='web_widget_js'),
     path('web/<uuid:bot_id>/',      webchat.web_chat,      name='web_chat'),
+    path('web/<uuid:bot_id>/poll/', webchat.web_poll,      name='web_poll'),
 
     # ── Baileys bridge ──
     path('webhook/baileys/', views.baileys_webhook, name='baileys_webhook'),

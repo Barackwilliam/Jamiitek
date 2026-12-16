@@ -23,6 +23,8 @@ Mtembeleaji akihitaji binadamu:
   1. Taarifa inaenda kwa mmiliki — WhatsApp ya biashara NA email yake.
   2. Mtembeleaji anapewa namba ya mmiliki aipigie moja kwa moja
      (tovuti haina namba ya mtembeleaji, kwa hiyo yeye ndiye anayepiga).
+  3. Mmiliki anaweza kumjibu hapa hapa — dashboard au `jibu` kwa WhatsApp.
+     Kidirisha kinachukua jibu kwa `web_poll` (angalia `livechat.py`).
 """
 import json
 import logging
@@ -195,10 +197,17 @@ _LINES_EN = (
     ('Mteja:', 'Customer:'),
     ('Bot imesimama kwa mteja huyu na haitajibu tena.', 'The bot has stopped replying to this customer.'),
     ('Ukimaliza, andika:', 'When you are done, send:'),
+    ('mgeni wa tovuti', 'website visitor'),
+    ('Bot imesimama kwa mgeni huyu wa tovuti.', 'The bot has paused for this website visitor.'),
+    ('Mjibu hapa hapa:', 'Reply from WhatsApp:'),
+    ('ujumbe wako', 'your message'),
+    ('au kwenye dashboard yako (Conversations).', 'or from your dashboard (Conversations).'),
 )
 
 
 def _english(text):
+    text = re.sub(r'Asipojibiwa ndani ya dakika (\d+), bot itarudi kumhudumia\.',
+                  r'If nobody replies within \1 minutes, the bot will take over again.', text or '')
     for sw, en in _LINES_EN:
         text = text.replace(sw, en)
     return text
@@ -265,7 +274,7 @@ def _owner_call_number(bot):
 def _cors(response, request):
     origin = request.headers.get('Origin', '*')
     response['Access-Control-Allow-Origin'] = origin or '*'
-    response['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+    response['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
     response['Access-Control-Allow-Headers'] = 'Content-Type'
     response['Access-Control-Max-Age'] = '86400'
     response['Vary'] = 'Origin'
@@ -364,12 +373,16 @@ def web_chat(request, bot_id):
                 conv.metadata = meta
                 conv.save(update_fields=['metadata'])
 
+        from . import livechat
         return _cors(JsonResponse({
             'replies': replies,
             'visitor': raw,
             'bot_name': bot.bot_name,
             'business_name': bot.business_name,
-            'handoff': False,
+            'handoff': conv.is_human_handoff,
+            'live': livechat.human_is_live(conv),
+            # Kidirisha kinaanza kuuliza majibu ya binadamu kuanzia hapa
+            'cursor': livechat.initial_cursor(conv).isoformat(),
         }), request)
 
     handler = WebHandler(bot, customer_key)
@@ -413,14 +426,19 @@ def web_chat(request, bot_id):
         else:
             replies.append("Asante kwa ujumbe wako! Tafadhali jaribu tena baadaye kidogo.")
 
-    if in_handoff:
+    from . import livechat
+    live = bool(conv and livechat.human_is_live(conv))
+
+    if in_handoff and not live:
         call_number = _owner_call_number(bot)
         # Kwenye tovuti, ukimya (kama WhatsApp) unaonekana kama bot
         # imeharibika. Kwa hiyo tunampa mtembeleaji jibu la wazi kila
-        # wakati akiwa kwenye hali ya handoff.
+        # wakati akiwa kwenye hali ya handoff — mpaka binadamu ajibu.
+        # Akishajibu, wanazungumza moja kwa moja: hakuna "foleni" wala
+        # namba ya kupiga kila ujumbe.
         if not replies:
             replies.append(
-                "Uko kwenye foleni ya kuhudumiwa na mtu wa timu yetu. "
+                "Uko kwenye foleni ya kuhudumiwa na mtoa huduma wetu. "
                 "Tafadhali subiri kidogo."
             )
         if call_number:
@@ -430,10 +448,72 @@ def web_chat(request, bot_id):
         'replies':  replies,
         'visitor':  raw,
         'handoff':  in_handoff,
+        'live':     live,
         'call_number': call_number,
         'bot_name': bot.bot_name,
         'business_name': bot.business_name,
     }), request)
+
+
+# ══════════════════════════════════════════════════════════════
+#  VIEW: GET majibu ya binadamu (kidirisha kinauliza kila sekunde chache)
+# ══════════════════════════════════════════════════════════════
+
+@csrf_exempt
+def web_poll(request, bot_id):
+    """
+    Kidirisha cha tovuti kinauliza: "kuna jumbe mpya kwangu tangu `after`?"
+
+    Inarudisha jumbe za nje ya mzunguko tu (jibu la mmiliki, uokoaji) —
+    majibu ya kawaida ya bot yalishafika kwenye response ya `web_chat`.
+    Ombi hili ni jepesi (swali moja la database) na kidirisha kinauliza
+    haraka pale tu mgeni yuko kwenye handoff.
+    """
+    if request.method == 'OPTIONS':
+        return _cors(HttpResponse(status=204), request)
+    if request.method != 'GET':
+        return _cors(JsonResponse({'error': 'GET pekee'}, status=405), request)
+
+    try:
+        bot = BotConfig.objects.get(id=bot_id)
+    except (BotConfig.DoesNotExist, ValueError, Exception):
+        return _cors(JsonResponse({'error': 'Bot haipo'}, status=404), request)
+
+    from apps.turnstile import get_client_ip
+    from .ratelimit import _hit
+    ip = get_client_ip(request) or 'unknown'
+    ok, _ = _hit(f'chat:web:poll:{bot.id}:{ip}', 60, 60)
+    if not ok:
+        return _cors(JsonResponse({'messages': [], 'retry': 30}, status=429), request)
+
+    raw = re.sub(r'[^a-zA-Z0-9]', '', request.GET.get('visitor') or '')
+    after_raw = request.GET.get('after') or ''
+    empty = {'messages': [], 'handoff': False, 'live': False, 'cursor': after_raw}
+    if len(raw) < 6:
+        return _cors(JsonResponse(empty), request)
+
+    conv = Conversation.objects.filter(bot=bot, customer_phone=_customer_key(raw)).first()
+    if not conv:
+        return _cors(JsonResponse(empty), request)
+
+    from . import livechat
+    if bot.is_active and bot.status == 'active':
+        livechat.maybe_rescue(conv)
+
+    cursor = livechat.parse_cursor(after_raw) or livechat.initial_cursor(conv)
+    msgs = livechat.pending(conv, cursor)
+    if msgs:
+        cursor = msgs[-1].created_at
+
+    resp = _cors(JsonResponse({
+        'messages': [{'id': str(m.id), 'text': m.content,
+                      'human': m.ai_model == livechat.HUMAN} for m in msgs],
+        'handoff':  conv.is_human_handoff,
+        'live':     livechat.human_is_live(conv),
+        'cursor':   cursor.isoformat(),
+    }), request)
+    resp['Cache-Control'] = 'no-store'
+    return resp
 
 
 # ══════════════════════════════════════════════════════════════
@@ -458,6 +538,7 @@ def web_widget_js(request, bot_id):
         'botId':        str(bot.id),
         'origin':       origin,
         'endpoint':     f'{origin}/chatbot/web/{bot.id}/',
+        'pollUrl':      f'{origin}/chatbot/web/{bot.id}/poll/',
         'botName':      bot.bot_name or 'JamiiBot',
         'businessName': bot.business_name or '',
         'greeting':     _clean_greeting(bot.greeting_msg or 'Karibu! Nitakusaidiaje leo?'),
@@ -489,6 +570,15 @@ _WIDGET_JS = r"""
   function setVisitor(v) {
     try { if (v) localStorage.setItem(LS_KEY, v); } catch (e) {}
   }
+  // Alama: mgeni alikuwa anasubiri binadamu. Akirudi kwenye ukurasa,
+  // tunauliza mara moja kama amejibiwa — hata kabla hajafungua dirisha.
+  var LS_WAIT = 'jt_wc_wait_' + CFG.botId;
+  function setWaiting(on) {
+    try { if (on) localStorage.setItem(LS_WAIT, '1'); else localStorage.removeItem(LS_WAIT); } catch (e) {}
+  }
+  function wasWaiting() {
+    try { return localStorage.getItem(LS_WAIT) === '1'; } catch (e) { return false; }
+  }
 
   // ── Shadow host ────────────────────────────────────────────
   var host = document.createElement('div');
@@ -515,8 +605,11 @@ _WIDGET_JS = r"""
   var input    = root.querySelector('.jt-input');
   var sendBtn  = root.querySelector('.jt-send');
   var badge    = root.querySelector('.jt-badge');
+  var statusTx = root.querySelector('.jt-status-tx');
 
   var opened = false, inited = false, busy = false, unread = 0;
+  // Chat ya moja kwa moja: jibu la binadamu linafika kwa kuuliza server
+  var cursor = '', handoff = false, live = false, seen = {}, pollTimer = null, polling = false;
   var vv = window.visualViewport;
 
   launcher.addEventListener('click', function () { toggle(true); });
@@ -572,6 +665,7 @@ _WIDGET_JS = r"""
       if (!inited) { inited = true; initChat(); }
       setTimeout(function () { input.focus(); }, 300);
     }
+    schedulePoll();
   }
 
   // ── Kufungua: salamu inatoka server MARA MOJA ──────────────
@@ -586,7 +680,9 @@ _WIDGET_JS = r"""
     .then(function (d) {
       typing.remove();
       if (d.visitor) setVisitor(d.visitor);
-      renderSequential(d.replies || [CFG.greeting], 0);
+      if (d.cursor && !cursor) cursor = d.cursor;
+      setState(d);
+      renderSequential(d.replies || [CFG.greeting], 0, function () { schedulePoll(0); });
     })
     .catch(function () {
       typing.remove();
@@ -608,8 +704,9 @@ _WIDGET_JS = r"""
       typing.remove();
       if (d.visitor) setVisitor(d.visitor);
       var reps = d.replies || [];
+      setState(d);
       renderSequential(reps, 0, function () {
-        if (d.handoff && d.call_number) addCall(d.call_number);
+        if (d.handoff && !d.live && d.call_number) addCall(d.call_number);
       });
     })
     .catch(function () {
@@ -621,6 +718,61 @@ _WIDGET_JS = r"""
       if (opened) input.focus();
     });
   }
+
+  // ── Chat ya moja kwa moja ──────────────────────────────────
+  // Majibu ya mmiliki hayaji kwenye response ya ujumbe wa mgeni —
+  // yanaandikwa baadaye, kwenye dashboard au WhatsApp yake. Kwa hiyo
+  // kidirisha kinauliza: haraka mgeni akisubiri binadamu na dirisha
+  // liko wazi, polepole vinginevyo, na hakiulizi kabisa kama hakuna
+  // anayesubiri na dirisha limefungwa.
+  function setState(d) {
+    if (typeof d.handoff === 'boolean') handoff = d.handoff;
+    if (typeof d.live === 'boolean') live = d.live;
+    setWaiting(handoff);
+    statusTx.textContent = live ? 'Mtoa huduma yuko hapa'
+                         : handoff ? 'Unasubiri mtoa huduma…'
+                         : (CFG.businessName || 'Mtandaoni');
+  }
+
+  function pollDelay() {
+    var ms = opened ? (handoff ? 4000 : 15000) : (handoff ? 20000 : 0);
+    if (ms && document.hidden) ms = Math.max(ms, 30000);
+    return ms;
+  }
+
+  function schedulePoll(ms) {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    if (!getVisitor()) return;
+    var wait = typeof ms === 'number' ? ms : pollDelay();
+    if (!wait && ms !== 0) return;
+    pollTimer = setTimeout(poll, wait);
+  }
+
+  function poll() {
+    pollTimer = null;
+    if (polling || !getVisitor()) return;
+    polling = true;
+    var url = CFG.pollUrl + '?visitor=' + encodeURIComponent(getVisitor())
+            + (cursor ? '&after=' + encodeURIComponent(cursor) : '');
+    fetch(url, { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.cursor) cursor = d.cursor;
+      setState(d);
+      (d.messages || []).forEach(function (m) {
+        if (seen[m.id]) return;
+        seen[m.id] = 1;
+        addBubble(m.text, 'in', m.human);
+      });
+    })
+    .catch(function () {})
+    .finally(function () { polling = false; schedulePoll(); });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && (opened || handoff)) schedulePoll(0);
+  });
+  if (getVisitor() && wasWaiting()) { handoff = true; schedulePoll(1500); }
 
   // Tuma majibu moja baada ya jingine, kila moja na "typing" fupi —
   // inaonekana kama binadamu anaandika, kama WhatsApp.
@@ -636,13 +788,14 @@ _WIDGET_JS = r"""
   }
 
   // ── UI helpers ─────────────────────────────────────────────
-  function addBubble(text, dir) {
+  function addBubble(text, dir, human) {
     var b = document.createElement('div');
-    b.className = 'jt-msg ' + dir;
+    b.className = 'jt-msg ' + dir + (human ? ' human' : '');
     // Picha ya bidhaa: "[[img:https://...]]\nmaelezo" (WebHandler.send_image)
     var img = '', m = /^\[\[img:(https:\/\/[^\]\s"'<>]+)\]\]\n?/.exec(text);
     if (m) { img = '<img class="jt-pic" src="' + esc(m[1]) + '" alt="" loading="lazy">'; text = text.slice(m[0].length); }
-    b.innerHTML = '<div class="jt-bubble">' + img + fmt(text) + '<span class="jt-time">' + now() + '</span></div>';
+    var who = human ? '<span class="jt-who">' + esc(CFG.businessName || 'Timu yetu') + '</span>' : '';
+    b.innerHTML = '<div class="jt-bubble">' + who + img + fmt(text) + '<span class="jt-time">' + now() + '</span></div>';
     body.appendChild(b);
     scroll();
     if (dir === 'in' && !opened) {
@@ -705,7 +858,7 @@ _WIDGET_JS = r"""
       +     '<div class="jt-avatar"><img class="jt-logo" src="' + esc(CFG.logo) + '" alt=""></div>'
       +     '<div class="jt-head-txt">'
       +       '<div class="jt-title">' + esc(CFG.botName) + '</div>'
-      +       '<div class="jt-status"><span class="jt-dot"></span>' + esc(sub) + '</div>'
+      +       '<div class="jt-status"><span class="jt-dot"></span><span class="jt-status-tx">' + esc(sub) + '</span></div>'
       +     '</div>'
       +     '<button class="jt-close" aria-label="Funga">&#10005;</button>'
       +   '</div>'
@@ -765,6 +918,7 @@ _WIDGET_JS = r"""
     + '.jt-msg.in .jt-bubble{background:#202C33;border-top-left-radius:2px}'
     + '.jt-msg.out .jt-bubble{background:#005C4B;border-top-right-radius:2px}'
     + '.jt-bubble a{color:#53BDEB}'
+    + '.jt-who{display:block;font-size:12px;font-weight:700;color:#53BDEB;margin-bottom:2px}'
     + '.jt-time{position:absolute;right:8px;bottom:4px;font-size:10.5px;color:#8696A0}'
     // typing
     + '.jt-typing{padding:12px 14px;display:flex;gap:4px;align-items:center}'

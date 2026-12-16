@@ -45,6 +45,18 @@
 /* FOOTER */
 .chat-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.01)}
 
+/* KUJIBU MOJA KWA MOJA */
+.bubble.human{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.25);color:var(--text)}
+.human-av{background:linear-gradient(135deg,#25d366,#128c7e)}
+.reply-box{border-top:1px solid var(--border);padding:12px 14px;background:rgba(255,255,255,.015)}
+.reply-form{display:flex;gap:10px;align-items:flex-end}
+.reply-input{flex:1;resize:none;min-height:42px;max-height:140px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);font-size:13px;line-height:1.5;font-family:inherit}
+.reply-input:focus{outline:none;border-color:var(--purple)}
+.reply-note{font-size:11px;color:var(--text3);margin-top:7px;display:flex;gap:6px;align-items:flex-start;line-height:1.5}
+.reply-err{font-size:12px;color:var(--red,#ef4444);margin-top:6px;display:none}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#25d366;margin-right:5px;animation:livePulse 1.6s infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+
 /* ── MOBILE ─────────────────────────────────────────────
    Sidebar ya 260px ilikuwa inabana chat karibu kutoweka kwenye
    simu. Sasa vinajipanga wima: chat juu, taarifa za mteja chini. */
@@ -72,8 +84,9 @@
         <div class="cust-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
         <div class="cust-name">{{ contact_display }}</div>
         <div class="cust-phone">
-          <i class="fab fa-whatsapp"></i>
-          {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}Number unavailable{% else %}{{ conv.customer_phone }}{% endif %}
+          {% if is_web %}<i class="fas fa-globe"></i> Website chat · ref {{ web_ref }}
+          {% else %}<i class="fab fa-whatsapp"></i>
+          {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}Number unavailable{% else %}{{ conv.customer_phone }}{% endif %}{% endif %}
         </div>
         {% if conv.is_human_handoff %}<div style="margin-top:8px"><span class="jt-badge b-trial">HANDOFF</span></div>{% endif %}
       </div>
@@ -89,7 +102,19 @@
         <div class="info-item"><span class="info-key">Status</span><span class="jt-badge b-{{ conv.bot.status }}">{{ conv.bot.status|capfirst }}</span></div>
       </div>
     </div>
-    {% if wa_phone %}
+    {% if conv.is_human_handoff %}
+    <form method="post" action="{% url 'chatbot_resume' conv.id %}">
+      {% csrf_token %}
+      <button type="submit" class="jt-btn btn-ghost" style="width:100%;justify-content:center"><i class="fas fa-robot"></i> Hand back to bot</button>
+    </form>
+    {% endif %}
+    {% if is_web %}
+    <div class="jt-alert jt-alert-info" style="display:block">
+      <div style="font-weight:600;margin-bottom:4px"><i class="fas fa-circle-info"></i> Website visitor</div>
+      Your replies appear in the chat window on your website within a few seconds.
+      You can also reply from WhatsApp: <code>jibu {{ web_ref }} your message</code>
+    </div>
+    {% elif wa_phone %}
     <a href="https://wa.me/{{ wa_phone }}" target="_blank" class="jt-btn btn-green" style="justify-content:center"><i class="fab fa-whatsapp"></i> Open in WhatsApp</a>
     {% else %}
     <div class="jt-alert jt-alert-info" style="display:block">
@@ -106,9 +131,9 @@
       <div class="chat-av-sm">{{ conv.customer_name|first|upper|default:"?" }}</div>
       <div>
         <div class="chat-cname">{{ contact_display }}</div>
-        <div class="chat-cmeta"><i class="fab fa-whatsapp" style="color:#25d366"></i> {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}WhatsApp (LID){% else %}{{ conv.customer_phone }}{% endif %} · {{ messages|length }} messages</div>
+        <div class="chat-cmeta">{% if is_web %}<i class="fas fa-globe" style="color:var(--cyan)"></i> Website chat{% else %}<i class="fab fa-whatsapp" style="color:#25d366"></i> {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}WhatsApp (LID){% else %}{{ conv.customer_phone }}{% endif %}{% endif %} · <span id="msgCount">{{ messages|length }}</span> messages</div>
       </div>
-      {% if conv.is_human_handoff %}<span class="jt-badge b-trial" style="margin-left:auto">HANDOFF</span>{% endif %}
+      <span id="handoffBadge" class="jt-badge b-trial" style="margin-left:auto;{% if not conv.is_human_handoff %}display:none{% endif %}"><span class="live-dot"></span>BOT PAUSED</span>
     </div>
     <div class="chat-body" id="chatBody">
       {% for msg in messages %}
@@ -116,23 +141,113 @@
         <div class="date-sep"><span class="bubble system">{{ msg.content|truncatechars:100 }}</span></div>
         {% else %}
         <div class="msg-row {% if msg.role == 'user' %}user{% else %}bot{% endif %}">
-          {% if msg.role == 'assistant' %}<div class="bot-av">🤖</div>{% endif %}
+          {% if msg.role == 'assistant' %}{% if msg.ai_model == human_marker %}<div class="bot-av human-av" title="You">👤</div>{% else %}<div class="bot-av">🤖</div>{% endif %}{% endif %}
           <div>
-            <div class="bubble {% if msg.role == 'user' %}user{% else %}bot{% endif %}">{{ msg.content }}</div>
+            <div class="bubble {% if msg.role == 'user' %}user{% elif msg.ai_model == human_marker %}bot human{% else %}bot{% endif %}">{{ msg.content }}</div>
             <div class="msg-time" style="{% if msg.role == 'user' %}text-align:right{% endif %}">{{ msg.created_at|date:"H:i" }}</div>
           </div>
         </div>
         {% endif %}
       {% empty %}
-      <div style="text-align:center;opacity:.2;padding:60px 20px"><div style="font-size:40px;margin-bottom:14px">💬</div><div style="font-family:var(--mono);font-size:12px;color:var(--text3)">No messages in this conversation yet.</div></div>
+      <div id="chatEmpty" style="text-align:center;opacity:.2;padding:60px 20px"><div style="font-size:40px;margin-bottom:14px">💬</div><div style="font-family:var(--mono);font-size:12px;color:var(--text3)">No messages in this conversation yet.</div></div>
       {% endfor %}
     </div>
-    <div class="chat-foot">
-      <i class="fas fa-lock" style="color:var(--text3);font-size:12px"></i>
-      <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">Read-only view — messages are sent via WhatsApp only</span>
+    <div class="reply-box">
+      <form class="reply-form" id="replyForm" data-jt-skip
+            data-url="{% url 'chatbot_conversation_reply' conv.id %}"
+            data-poll="{% url 'chatbot_conversation_messages' conv.id %}"
+            data-cursor="{{ cursor }}">
+        {% csrf_token %}
+        <textarea class="reply-input" id="replyInput" name="text" rows="1" maxlength="2000"
+                  placeholder="{% if is_web %}Reply to this visitor…{% else %}Reply on WhatsApp…{% endif %}"></textarea>
+        <button type="submit" class="jt-btn btn-primary" id="replyBtn"><i class="fas fa-paper-plane"></i> Send</button>
+      </form>
+      <div class="reply-err" id="replyErr"></div>
+      <div class="reply-note"><i class="fas fa-circle-info" style="margin-top:2px"></i>
+        <span>When you reply, the bot pauses for this {% if is_web %}visitor{% else %}customer{% endif %} so it doesn't interrupt you. Press <b>Hand back to bot</b> when you're done.</span>
+      </div>
     </div>
   </div>
 
 </div>
-<script>const cb=document.getElementById('chatBody');if(cb)cb.scrollTop=cb.scrollHeight;</script>
+<script>
+{
+  const cb = document.getElementById('chatBody');
+  if (cb) cb.scrollTop = cb.scrollHeight;
+
+  const form = document.getElementById('replyForm');
+  const input = document.getElementById('replyInput');
+  const btn = document.getElementById('replyBtn');
+  const errBox = document.getElementById('replyErr');
+  const badge = document.getElementById('handoffBadge');
+  const count = document.getElementById('msgCount');
+  let cursor = form.dataset.cursor;
+  const seen = new Set();
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function addMsg(m) {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    const empty = document.getElementById('chatEmpty');
+    if (empty) empty.remove();
+    const row = document.createElement('div');
+    const mine = m.role === 'user';
+    row.className = 'msg-row ' + (mine ? 'user' : 'bot');
+    const av = mine ? '' : (m.human ? '<div class="bot-av human-av" title="You">👤</div>' : '<div class="bot-av">🤖</div>');
+    const cls = mine ? 'user' : (m.human ? 'bot human' : 'bot');
+    row.innerHTML = av + '<div><div class="bubble ' + cls + '">' + esc(m.text) + '</div>'
+      + '<div class="msg-time"' + (mine ? ' style="text-align:right"' : '') + '>' + esc(m.time) + '</div></div>';
+    cb.appendChild(row);
+    cb.scrollTop = cb.scrollHeight;
+    if (count) count.textContent = String(Number(count.textContent || 0) + 1);
+  }
+
+  function setHandoff(on) { if (badge) badge.style.display = on ? '' : 'none'; }
+
+  // Jumbe mpya zinajileta zenyewe. setTimeout (si setInterval) na kusimama
+  // ukurasa ukiondoka: dirisha la popup halisafishi timer zake.
+  function poll() {
+    if (!document.body.contains(form)) return;
+    if (document.hidden) { setTimeout(poll, 15000); return; }
+    fetch(form.dataset.poll + '?after=' + encodeURIComponent(cursor || ''), {credentials: 'same-origin', cache: 'no-store'})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d) return;
+        (d.messages || []).forEach(addMsg);
+        if (d.cursor) cursor = d.cursor;
+        setHandoff(d.handoff);
+      })
+      .catch(() => {})
+      .finally(() => setTimeout(poll, 4000));
+  }
+  setTimeout(poll, 4000);
+
+  function grow() { input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; }
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', {cancelable: true})); }
+  });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const text = input.value.trim();
+    if (!text || btn.disabled) return;
+    btn.disabled = true;
+    errBox.style.display = 'none';
+    fetch(form.dataset.url, {method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                             headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(r => r.json().catch(() => ({ok: false, error: 'Something went wrong. Try again.'})))
+      .then(d => {
+        if (!d.ok) { errBox.textContent = d.error || 'Not sent. Try again.'; errBox.style.display = 'block'; return; }
+        input.value = ''; grow();
+        addMsg(d.message);
+        setHandoff(true);
+      })
+      .catch(() => { errBox.textContent = 'No connection. Try again.'; errBox.style.display = 'block'; })
+      .finally(() => { btn.disabled = false; input.focus(); });
+  });
+}
+</script>
 {% endblock %}
