@@ -19,6 +19,7 @@ Bot inatuma taarifa kwenye namba ya mmiliki kutoka WhatsApp ya
 biashara. Mmiliki anajibu pale pale kwa amri:
 
     orodha              — mazungumzo yanayosubiri
+    jibu a1b2c3 ujumbe  — mjibu mgeni wa tovuti (kumbukumbu iko kwenye taarifa)
     endelea 255712...   — bot irudi kwa mteja huyo
     endelea             — bot irudi kwa aliyesubiri muda mrefu zaidi
     simamisha 255712... — simamisha bot kwa mteja huyo
@@ -145,6 +146,15 @@ CMD_PAUSE  = ['simamisha', 'simama', 'pause', 'stop', 'shika']
 CMD_LIST   = ['orodha', 'list', 'wanaosubiri', 'pending', 'nani']
 CMD_HELP   = ['msaada', 'help', 'amri', 'commands']
 CMD_LEADS  = ['wateja', 'leads']
+CMD_REPLY  = ['jibu', 'reply']
+
+# Kumbukumbu ya mgeni wa tovuti: herufi za mwisho za funguo yake ('a1b2c3'),
+# au funguo nzima ('w3f9…'). Namba ya simu ina tarakimu 9 au zaidi.
+_WEB_REF = re.compile(r'^w?[a-z0-9]{4,19}$')
+
+
+def _is_web_ref(token):
+    return bool(_WEB_REF.match(token or '')) and not (token.isdigit() and len(token) >= 9)
 
 
 def parse_command(text):
@@ -158,12 +168,16 @@ def parse_command(text):
     if not low:
         return None, None
 
-    first = low.split()[0]
+    parts = low.split()
+    first = parts[0]
     phone = None
 
     m = re.search(r'(\+?\d[\d\s\-]{7,17})', low)
-    if m:
+    if m and not (len(parts) > 1 and re.search(r'[a-z]', parts[1])):
         phone = re.sub(r'\D', '', m.group(1))
+    elif len(parts) > 1 and _is_web_ref(parts[1]):
+        # Mgeni wa tovuti: `endelea a1b2c3` — kumbukumbu, si namba
+        phone = parts[1]
 
     if first in CMD_RESUME:
         return 'resume', phone
@@ -181,6 +195,7 @@ def parse_command(text):
 HELP_TEXT = (
     "*Amri za bot*\n\n"
     "`orodha` — ona mazungumzo yanayosubiri\n"
+    "`jibu a1b2c3 ujumbe` — mjibu mgeni wa tovuti moja kwa moja\n"
     "`endelea` — bot irudi kwa aliyesubiri muda mrefu zaidi\n"
     "`endelea 255712345678` — bot irudi kwa mteja huyo\n"
     "`simamisha 255712345678` — simamisha bot kwa mteja huyo\n"
@@ -200,6 +215,9 @@ def handle_owner_command(bot, wa, from_phone, text):
     ujumbe usio amri unaachwa upite kama kawaida badala ya kuzuiwa.
     """
     from .models import Conversation
+
+    if handle_reply_command(bot, wa, from_phone, text):
+        return True
 
     cmd, phone = parse_command(text)
     if not cmd:
@@ -276,8 +294,45 @@ def _find(qs, phone):
     """Namba zinakuja kwa maumbo tofauti (0712..., 255712..., +255712...)."""
     if not phone:
         return None
+    if _is_web_ref(phone):
+        # Mgeni wa tovuti: herufi za mwisho za funguo yake
+        return qs.filter(customer_phone__startswith='w', customer_phone__iendswith=phone).first()
     tail = phone[-9:]
     return qs.filter(customer_phone__endswith=tail).first()
+
+
+def handle_reply_command(bot, wa, from_phone, text):
+    """
+    `jibu a1b2c3 Habari, ndiyo tunayo` — mmiliki anamjibu mgeni wa tovuti
+    kutoka WhatsApp yake. Jibu linafika kwenye kidirisha cha tovuti.
+
+    Kwa mteja wa WhatsApp hili halihitajiki: mmiliki anamjibu moja kwa
+    moja kwenye WhatsApp ya biashara.
+    """
+    raw = (text or '').strip()
+    parts = raw.split(None, 2)
+    if not parts or parts[0].lower() not in CMD_REPLY:
+        return False
+    if len(parts) < 3:
+        wa.send_text(from_phone, "Andika hivi: `jibu a1b2c3 ujumbe wako`\n"
+                                 "Kumbukumbu (a1b2c3) iko kwenye taarifa ya mgeni.")
+        return True
+
+    from . import livechat
+    conv = livechat.find_web_conv(bot, parts[1])
+    if not conv:
+        wa.send_text(from_phone, f"Sijampata mgeni wa tovuti mwenye kumbukumbu {parts[1]}.")
+        return True
+
+    msg, err = livechat.human_reply(conv, parts[2], via='whatsapp')
+    who = conv.customer_name or 'mgeni wa tovuti'
+    if err:
+        wa.send_text(from_phone, err)
+    else:
+        wa.send_text(from_phone,
+                     f"✓ Imefika kwa *{who}* kwenye tovuti. Bot imesimama kwake.\n"
+                     f"Ukimaliza: `endelea {livechat.short_ref(conv)}`")
+    return True
 
 
 # ══════════════════════════════════════════════════════════════
@@ -341,6 +396,8 @@ def notify_owner(bot, wa, conv, reason=''):
     ident = (conv.customer_phone or '')
     is_lid = len(ident) >= 15
     contact = 'fungua chat kwenye WhatsApp ya biashara' if is_lid else ident
+    if ident.startswith('w'):
+        contact = 'mgeni wa tovuti'
 
     lines = [
         "🙋 *Mteja anahitaji binadamu*",
@@ -358,11 +415,23 @@ def notify_owner(bot, wa, conv, reason=''):
         tag = "Mteja" if m.role == 'user' else "Bot"
         body = (m.content or '')[:140]
         lines.append(f"_{tag}:_ {body}")
-    lines += [
-        "",
-        "Bot imesimama kwa mteja huyu na haitajibu tena.",
-        f"Ukimaliza, andika: `endelea {conv.customer_phone}`",
-    ]
+    from . import livechat
+    if livechat.is_web(conv):
+        ref = livechat.short_ref(conv)
+        lines += [
+            "",
+            "Bot imesimama kwa mgeni huyu wa tovuti.",
+            f"Mjibu hapa hapa: `jibu {ref} ujumbe wako`",
+            "au kwenye dashboard yako (Conversations).",
+            f"Asipojibiwa ndani ya dakika {livechat.RESCUE_AFTER_MINUTES}, bot itarudi kumhudumia.",
+            f"Ukimaliza, andika: `endelea {ref}`",
+        ]
+    else:
+        lines += [
+            "",
+            "Bot imesimama kwa mteja huyu na haitajibu tena.",
+            f"Ukimaliza, andika: `endelea {conv.customer_phone}`",
+        ]
 
     res = wa.send_text(bot.owner_whatsapp, "\n".join(lines))
     if res.get('success'):
