@@ -188,8 +188,8 @@ _PAUSE_EN = (
     ('jumbe za kifurushi chako za mwezi huu zimekwisha', "you have used all of this month's messages"),
 )
 _LINES_EN = (
-    ('🙋 Mteja anahitaji binadamu', '🙋 A customer wants to talk to a person'),
-    ('Mteja anahitaji binadamu', 'A customer wants to talk to a person'),
+    ('🙋 Mteja anasubiri muhudumu', '🙋 A customer is waiting for your team'),
+    ('Mteja anasubiri muhudumu', 'A customer is waiting for your team'),
     ('fungua chat kwenye WhatsApp ya biashara', 'open the chat in your business WhatsApp'),
     ('Sababu: Ameomba', 'Reason: they asked'),
     ('Sababu:', 'Reason:'),

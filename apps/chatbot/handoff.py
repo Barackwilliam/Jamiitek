@@ -45,7 +45,7 @@ logger = logging.getLogger('chatbot.handoff')
 
 TRIGGERS = [
     # Kiswahili
-    'binadamu', 'mtoa huduma', 'huduma kwa wateja', 'mtu halisi', 'mtu mwenyewe', 'mwambie mtu', 'nizungumze na mtu',
+    'binadamu', 'muhudumu', 'mtoa huduma', 'huduma kwa wateja', 'mtu halisi', 'mtu mwenyewe', 'mwambie mtu', 'nizungumze na mtu',
     'naomba kuongea na', 'nipigie', 'nipigie simu', 'piga simu', 'namba ya mmiliki',
     'muuzaji', 'meneja', 'mwenye duka', 'mwenye biashara', 'sitaki kuongea na robot',
     'wewe ni robot', 'wewe ni mashine',
@@ -128,7 +128,7 @@ def detect(text):
 
     for kw, rx in _TRIGGER_RX:
         if rx.search(low):
-            return True, f"Mteja aliomba binadamu ({kw})"
+            return True, f"Mteja aliomba muhudumu ({kw})"
 
     for kw in FRUSTRATION:
         if kw in low:
@@ -400,7 +400,7 @@ def notify_owner(bot, wa, conv, reason=''):
         contact = 'mgeni wa tovuti'
 
     lines = [
-        "🙋 *Mteja anahitaji binadamu*",
+        "🙋 *Mteja anasubiri muhudumu*",
         "",
         f"*{who}* — {contact}",
         f"Sababu: {reason or 'Ameomba'}",

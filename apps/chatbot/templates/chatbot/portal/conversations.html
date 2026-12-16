@@ -56,6 +56,32 @@
 .conv-time{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap}
 .msg-count{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--purple);background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.2);padding:3px 8px;border-radius:6px}
 
+.ch-ico{font-size:10px}
+.ch-web{color:var(--cyan)}
+.ch-wa{color:#25d366}
+.tag-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.tag-chip{font-family:var(--mono);font-size:9.5px;color:var(--text2);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:5px;padding:1px 6px}
+.f-pill .n{opacity:.6;margin-left:4px}
+.tag-sel{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:9px;padding:6px 10px;color:var(--text);font-size:12px;font-family:var(--mono)}
+.list-note{font-family:var(--mono);font-size:10.5px;color:var(--text3);padding:10px 20px;border-top:1px solid var(--border)}
+.no-match{display:none;padding:28px 20px;text-align:center;font-size:12.5px;color:var(--text3)}
+
+/* QUICK REPLIES */
+.qr-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 18px}
+.qr-card summary::-webkit-details-marker{display:none}
+.qr-card summary .qr-hint{margin-left:auto;font-size:11.5px;color:var(--text3)}
+.qr-body{padding:0 18px 16px;border-top:1px solid var(--border)}
+.qr-help{font-size:12px;color:var(--text2);line-height:1.6;margin:12px 0}
+.qr-help code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:11px}
+.qr-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.04)}
+.qr-key{font-family:var(--mono);font-size:12px;color:var(--purple);min-width:90px}
+.qr-text{flex:1;font-size:12.5px;color:var(--text);white-space:pre-wrap;word-break:break-word}
+.qr-del{border:none;background:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 6px}
+.qr-del:hover{color:var(--red,#ef4444)}
+.qr-form{display:grid;grid-template-columns:140px 1fr auto;gap:8px;margin-top:12px}
+.qr-form input,.qr-form textarea{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:9px;padding:8px 11px;color:var(--text);font-size:12.5px;font-family:inherit;resize:vertical}
+.qr-err{display:none;color:var(--red,#ef4444);font-size:12px;margin-top:8px}
+
 /* ── MOBILE ── */
 @media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){
@@ -64,6 +90,7 @@
   .conv-time,.msg-count{display:none}
   .wait-row{flex-wrap:wrap}
   .wait-btn{width:100%}
+  .qr-form{grid-template-columns:1fr}
 }
 @media(max-width:400px){.stats-row{grid-template-columns:1fr}}
 </style>
@@ -73,22 +100,23 @@
 <div class="wait-panel f0">
   <div class="wait-h">
     <i class="fas fa-hand"></i>
-    <span class="wait-t">Wateja {{ waiting_count }} wanasubiri binadamu</span>
+    <span class="wait-t">{% if waiting_count == 1 %}Mteja 1 anasubiri muhudumu{% else %}Wateja {{ waiting_count }} wanasubiri muhudumu{% endif %}</span>
   </div>
   <div class="wait-sub">
-    Bot imesimama kwa mazungumzo haya na haitajibu tena. Jibu mteja kwenye
-    WhatsApp, kisha bonyeza <strong>Bot irudi</strong>.
+    Bot imesimama kwa mazungumzo haya. Fungua mazungumzo umjibu mteja hapa
+    hapa (tovuti au WhatsApp), kisha bonyeza <strong>Bot irudi</strong>.
   </div>
 
   {% for c in waiting %}
   <div class="wait-row">
-    <div class="wait-who">
+    <a class="wait-who" href="/chatbot/conversations/{{ c.id }}/" data-jt-modal style="text-decoration:none">
       <div class="wait-nm">{{ c.customer_name|default:c.wa_contact_name|default:"Hajulikani" }}</div>
       <div class="wait-mt">
-        {{ c.customer_phone }} · amesubiri dakika {{ c.handoff_waiting_minutes }}
+        {% if c.channel == 'web' %}<i class="fas fa-globe ch-ico ch-web"></i> Tovuti · {{ c.ref }}{% else %}<i class="fab fa-whatsapp ch-ico ch-wa"></i> {{ c.customer_phone }}{% endif %}
+        · amesubiri dakika {{ c.handoff_waiting_minutes }}
         {% if c.handoff_reason %} · {{ c.handoff_reason }}{% endif %}
       </div>
-    </div>
+    </a>
     <form method="post" action="{% url 'chatbot_resume' c.id %}">
       {% csrf_token %}
       <button type="submit" class="wait-btn">Bot irudi</button>
@@ -97,8 +125,9 @@
   {% endfor %}
 
   <div class="wait-tip">
-    Unaweza pia kuandika <code>endelea {{ waiting.0.customer_phone }}</code>
-    kwenye WhatsApp ya biashara yako.
+    {% if waiting.0.channel == 'web' %}Unaweza pia kujibu kwa WhatsApp ya biashara yako: <code>jibu {{ waiting.0.ref }} ujumbe</code>,
+    na ukimaliza <code>endelea {{ waiting.0.ref }}</code>.{% else %}Unaweza pia kuandika <code>endelea {{ waiting.0.ref }}</code>
+    kwenye WhatsApp ya biashara yako.{% endif %}
   </div>
 </div>
 {% endif %}
@@ -110,36 +139,145 @@
   <div class="sc" style="--ac:var(--yellow)"><div class="sc-ico" style="background:var(--yellow-d);color:var(--yellow)"><i class="fas fa-clock"></i></div><div class="sc-val">{{ today_convs }}</div><div class="sc-lbl">Today</div></div>
 </div>
 
+<!-- QUICK REPLIES -->
+<details class="jt-card qr-card f1" style="padding:0;margin-bottom:16px">
+  <summary>
+    <i class="fas fa-bolt" style="color:var(--yellow)"></i>
+    <span class="jt-card-title" style="margin:0">Quick replies</span>
+    <span class="qr-hint" id="qrCount">{{ quick_replies|length }} saved · Manage</span>
+  </summary>
+  <div class="qr-body">
+    <div class="qr-help">
+      Save answers you send often. In any conversation, type <code>/</code> in the reply box
+      and pick one, or type <code>/price</code> to find it fast.
+    </div>
+    <div id="qrList">
+      {% for q in quick_replies %}
+      <div class="qr-row" data-key="{{ q.key }}"><span class="qr-key">/{{ q.key }}</span><span class="qr-text">{{ q.text }}</span><button type="button" class="qr-del" title="Delete" data-del="{{ q.key }}"><i class="fas fa-trash"></i></button></div>
+      {% empty %}
+      <div class="qr-row" id="qrEmpty"><span class="qr-text" style="color:var(--text3)">No quick replies yet.</span></div>
+      {% endfor %}
+    </div>
+    <form class="qr-form" id="qrForm" data-jt-skip data-url="{% url 'chatbot_quick_replies' %}">
+      {% csrf_token %}
+      <input name="key" maxlength="20" placeholder="Name, e.g. price" required>
+      <textarea name="text" rows="1" maxlength="1000" placeholder="Reply text" required></textarea>
+      <button type="submit" class="jt-btn btn-primary btn-sm"><i class="fas fa-plus"></i> Save</button>
+    </form>
+    <div class="qr-err" id="qrErr"></div>
+  </div>
+</details>
+
 <!-- LIST -->
 <div class="jt-card f1" style="padding:0">
-  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-comments" style="color:var(--purple)"></i> All Conversations</span></div>
+  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-inbox" style="color:var(--purple)"></i> Inbox · Website and WhatsApp</span></div>
   <div class="filter-wrap">
-    <button class="f-pill active" onclick="filterConv('all',this)">All</button>
-    <button class="f-pill" onclick="filterConv('handoff',this)">🤝 Handoff</button>
-    <div class="s-wrap"><i class="fas fa-search" style="color:var(--text3);font-size:12px"></i><input type="text" placeholder="Search name or phone..." oninput="searchConv(this.value)"></div>
+    <button class="f-pill active" data-f="all">All</button>
+    <button class="f-pill" data-f="waiting">🤝 Waiting<span class="n">{{ waiting_count }}</span></button>
+    <button class="f-pill" data-f="web"><i class="fas fa-globe ch-web"></i> Website<span class="n">{{ counts.web }}</span></button>
+    <button class="f-pill" data-f="whatsapp"><i class="fab fa-whatsapp ch-wa"></i> WhatsApp<span class="n">{{ counts.whatsapp }}</span></button>
+    {% if counts.banned %}<button class="f-pill" data-f="banned">🚫 Banned<span class="n">{{ counts.banned }}</span></button>{% endif %}
+    {% if all_tags %}
+    <select class="tag-sel" id="tagSel" aria-label="Filter by tag">
+      <option value="">All tags</option>
+      {% for t in all_tags %}<option value="{{ t }}">#{{ t }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <div class="s-wrap"><i class="fas fa-search" style="color:var(--text3);font-size:12px"></i><input type="text" id="convSearch" placeholder="Search name, number, ref or message..."></div>
   </div>
   <div id="convList">
     {% for conv in conversations %}
-    <a href="/chatbot/conversations/{{ conv.id }}/" class="conv-item" data-jt-modal data-handoff="{{ conv.is_human_handoff }}" data-search="{{ conv.customer_name|lower|default:'' }} {{ conv.customer_phone|lower }}">
+    <a href="/chatbot/conversations/{{ conv.id }}/" class="conv-item" data-jt-modal
+       data-channel="{{ conv.channel }}" data-handoff="{{ conv.is_human_handoff|yesno:'1,0' }}" data-banned="{{ conv.is_banned|yesno:'1,0' }}"
+       data-tags="|{{ conv.tags|join:'|' }}|"
+       data-search="{{ conv.customer_name|lower }} {{ conv.wa_contact_name|lower }} {{ conv.ref|lower }} {{ conv.tags|join:' ' }} {{ conv.last_text|lower|truncatechars:200 }}">
       <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
       <div style="flex:1;min-width:0">
-        <div class="conv-name">{{ conv.customer_name|default:conv.customer_phone }}</div>
-        <div class="conv-phone"><i class="fab fa-whatsapp" style="color:#25d366"></i> {{ conv.customer_phone }}</div>
-        {% if conv.last_message %}<div class="conv-preview">{{ conv.last_message }}</div>{% endif %}
+        <div class="conv-name">{% if conv.customer_name %}{{ conv.customer_name }}{% elif conv.wa_contact_name %}{{ conv.wa_contact_name }}{% elif conv.channel == 'web' %}Website visitor{% else %}{{ conv.customer_phone }}{% endif %}</div>
+        <div class="conv-phone">{% if conv.channel == 'web' %}<i class="fas fa-globe ch-web"></i> Website · ref {{ conv.ref }}{% else %}<i class="fab fa-whatsapp ch-wa"></i> {{ conv.customer_phone }}{% endif %}</div>
+        {% if conv.last_text %}<div class="conv-preview">{% if conv.last_role == 'assistant' %}<span style="color:var(--text3)">↩ </span>{% endif %}{{ conv.last_text|truncatechars:120 }}</div>{% endif %}
+        {% if conv.tags %}<div class="tag-chips">{% for t in conv.tags %}<span class="tag-chip">#{{ t }}</span>{% endfor %}</div>{% endif %}
       </div>
       <div style="text-align:right;flex-shrink:0">
         <div class="conv-time">{{ conv.last_message_at|date:"d M H:i"|default:"—" }}</div>
         <div class="msg-count" style="margin-top:5px">{{ conv.message_count }} msgs</div>
-        {% if conv.is_human_handoff %}<div style="margin-top:4px"><span class="jt-badge b-trial" style="font-size:9px">HANDOFF</span></div>{% endif %}
+        {% if conv.is_human_handoff %}<div style="margin-top:4px"><span class="jt-badge b-trial" style="font-size:9px">WAITING</span></div>{% endif %}
+        {% if conv.is_banned %}<div style="margin-top:4px"><span class="jt-badge b-suspended" style="font-size:9px">BANNED</span></div>{% endif %}
       </div>
     </a>
     {% empty %}
-    <div class="jt-empty"><div class="ei">💬</div><p>No conversations yet.<br>Customers appear here once they message your bot.</p></div>
+    <div class="jt-empty"><div class="ei">💬</div><p>No conversations yet.<br>Customers appear here once they message your bot on WhatsApp or your website.</p></div>
     {% endfor %}
+    <div class="no-match" id="noMatch">No conversations match this filter.</div>
   </div>
+  {% if is_truncated %}<div class="list-note">Showing your latest {{ list_limit }} conversations.</div>{% endif %}
 </div>
 <script>
-function filterConv(f,btn){document.querySelectorAll('.f-pill').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.conv-item').forEach(r=>{r.style.display=(f==='all'||(f==='handoff'&&r.dataset.handoff==='True'))?'flex':'none'})}
-function searchConv(q){const lq=q.toLowerCase();document.querySelectorAll('.conv-item').forEach(r=>{r.style.display=r.dataset.search.includes(lq)?'flex':'none'})}
+{
+  const state = {f: 'all', tag: '', q: ''};
+  const rows = () => document.querySelectorAll('#convList .conv-item');
+  function apply() {
+    let shown = 0;
+    rows().forEach(r => {
+      const d = r.dataset;
+      let ok = state.f === 'all' ? d.banned !== '1'
+             : state.f === 'waiting' ? d.handoff === '1'
+             : state.f === 'banned' ? d.banned === '1'
+             : d.channel === state.f && d.banned !== '1';
+      if (ok && state.tag) ok = d.tags.includes('|' + state.tag + '|');
+      if (ok && state.q) ok = d.search.includes(state.q);
+      r.style.display = ok ? 'flex' : 'none';
+      if (ok) shown++;
+    });
+    const nm = document.getElementById('noMatch');
+    if (nm) nm.style.display = (rows().length && !shown) ? 'block' : 'none';
+  }
+  document.querySelectorAll('.f-pill').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.f-pill').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); state.f = b.dataset.f; apply();
+  }));
+  const sel = document.getElementById('tagSel');
+  if (sel) sel.addEventListener('change', () => { state.tag = sel.value; apply(); });
+  const search = document.getElementById('convSearch');
+  if (search) search.addEventListener('input', () => { state.q = search.value.trim().toLowerCase(); apply(); });
+  apply();
+
+  // Majibu ya haraka: kuongeza na kufuta
+  const qf = document.getElementById('qrForm');
+  const qList = document.getElementById('qrList');
+  const qErr = document.getElementById('qrErr');
+  const qCount = document.getElementById('qrCount');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function render(items) {
+    qList.innerHTML = items.length ? items.map(q =>
+      '<div class="qr-row" data-key="' + esc(q.key) + '"><span class="qr-key">/' + esc(q.key) + '</span><span class="qr-text">'
+      + esc(q.text) + '</span><button type="button" class="qr-del" title="Delete" data-del="' + esc(q.key) + '"><i class="fas fa-trash"></i></button></div>'
+    ).join('') : '<div class="qr-row"><span class="qr-text" style="color:var(--text3)">No quick replies yet.</span></div>';
+    qCount.textContent = items.length + ' saved · Manage';
+  }
+  function send(fd) {
+    qErr.style.display = 'none';
+    return fetch(qf.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin',
+                                  headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(r => r.json().catch(() => ({ok: false, error: 'Something went wrong. Try again.'})))
+      .then(d => { if (!d.ok) { qErr.textContent = d.error || 'Not saved. Try again.'; qErr.style.display = 'block'; return false; }
+                   render(d.items); return true; })
+      .catch(() => { qErr.textContent = 'No connection. Try again.'; qErr.style.display = 'block'; return false; });
+  }
+  if (qf) {
+    qf.addEventListener('submit', e => {
+      e.preventDefault(); e.stopPropagation();
+      const fd = new FormData(qf); fd.append('action', 'save');
+      send(fd).then(ok => { if (ok) qf.reset(); });
+    });
+    qList.addEventListener('click', e => {
+      const b = e.target.closest('[data-del]');
+      if (!b) return;
+      const fd = new FormData(); fd.append('action', 'delete'); fd.append('key', b.dataset.del);
+      fd.append('csrfmiddlewaretoken', qf.querySelector('[name=csrfmiddlewaretoken]').value);
+      send(fd);
+    });
+  }
+}
 </script>
 {% endblock %}

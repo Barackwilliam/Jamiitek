@@ -760,6 +760,7 @@ def chatbot_conversations(request):
     if not bot:
         messages.warning(request, "Complete your bot setup to view conversations.")
         return redirect('chatbot_setup_wizard')
+    from . import inbox
     convs  = bot.conversations.order_by('-last_message_at')
 
     from django.db.models import Count, Q
@@ -771,13 +772,24 @@ def chatbot_conversations(request):
     total_msgs    = Message.objects.filter(conversation__bot=bot).count()
 
     # Wanaosubiri binadamu wanatangulia — hao ndio wanaoweza kuondoka
-    waiting = convs.filter(is_human_handoff=True).order_by('handoff_at')
+    waiting = inbox.decorate(convs.filter(is_human_handoff=True).order_by('handoff_at'))
+
+    rows = inbox.decorate(inbox.with_last_message(convs)[:inbox.LIST_LIMIT])
+    all_tags = sorted({t for r in rows for t in (r.tags or [])})
 
     return render(request, 'chatbot/portal/conversations.html', {
-        'client': client, 'bot': bot, 'conversations': convs,
+        'client': client, 'bot': bot, 'conversations': rows,
         'total_convs': total_convs, 'total_msgs': total_msgs,
         'unique_customers': unique_customers, 'today_convs': today_convs,
         'waiting': waiting, 'waiting_count': c['waiting'],
+        'list_limit': inbox.LIST_LIMIT, 'is_truncated': total_convs > inbox.LIST_LIMIT,
+        'all_tags': all_tags,
+        'counts': {
+            'web': sum(1 for r in rows if r.channel == 'web'),
+            'whatsapp': sum(1 for r in rows if r.channel == 'whatsapp'),
+            'banned': sum(1 for r in rows if r.is_banned),
+        },
+        'quick_replies': inbox.quick_replies(bot),
     })
 
 
@@ -808,7 +820,7 @@ def chatbot_conversation_detail(request, conv_id):
     elif 7 <= len(_provided) <= 14:
         wa_phone = _provided
 
-    from . import livechat
+    from . import inbox, livechat
     is_web = livechat.is_web(conv)
     if is_web:
         is_lid = False
@@ -829,6 +841,8 @@ def chatbot_conversation_detail(request, conv_id):
         'contact_display': contact_display,
         'cursor': (msgs[-1].created_at if msgs else timezone.now()).isoformat(),
         'human_marker': livechat.HUMAN,
+        'tags_text': ', '.join(conv.tags or []),
+        'quick_replies': inbox.quick_replies(bot),
     })
 
 
@@ -885,6 +899,60 @@ def chatbot_conversation_messages(request, conv_id):
                          'handoff': conv.is_human_handoff})
     resp['Cache-Control'] = 'no-store'
     return resp
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_conversation_contact(request, conv_id):
+    """
+    Taarifa za mmiliki kuhusu mteja: tag, maelezo, ban.
+    `action` = tags | notes | ban | unban. Majibu ni JSON (dashboard ni ya Kiingereza).
+    """
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    conv = get_object_or_404(Conversation, id=conv_id, bot=bot)
+
+    from . import inbox
+    action = request.POST.get('action', '')
+    if action == 'tags':
+        inbox.set_tags(conv, request.POST.get('tags', ''))
+    elif action == 'notes':
+        inbox.set_notes(conv, request.POST.get('notes', ''))
+    elif action == 'ban':
+        inbox.ban(conv)
+    elif action == 'unban':
+        inbox.unban(conv)
+    else:
+        return JsonResponse({'ok': False, 'error': 'Unknown action'}, status=400)
+    return JsonResponse({'ok': True, 'tags': conv.tags, 'notes': conv.notes,
+                         'banned': conv.is_banned, 'handoff': conv.is_human_handoff})
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_quick_replies(request):
+    """Majibu ya haraka: GET orodha, POST action=save|delete."""
+    bot = _own_bot(request)
+    if not bot:
+        return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    from . import inbox
+    if request.method == 'GET':
+        return JsonResponse({'ok': True, 'items': inbox.quick_replies(bot)})
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+
+    action = request.POST.get('action', '')
+    if action == 'save':
+        items, err = inbox.save_quick_reply(bot, request.POST.get('key', ''),
+                                            request.POST.get('text', ''))
+        if err:
+            return JsonResponse({'ok': False, 'error': err}, status=400)
+    elif action == 'delete':
+        items = inbox.delete_quick_reply(bot, request.POST.get('key', ''))
+    else:
+        return JsonResponse({'ok': False, 'error': 'Unknown action'}, status=400)
+    return JsonResponse({'ok': True, 'items': items})
 
 
 @login_required(login_url='chatbot_login')
@@ -1334,6 +1402,12 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         except Exception:
             logger.exception('[%s] amri za timu', bot.session_name)
 
+    # ── MTEJA AMEZUIWA (inbox: Ban) ────────────────────────────────
+    # Ujumbe umehifadhiwa juu ili mmiliki auone, lakini bot haijibu,
+    # haitumii AI, na mmiliki haarifiwi.
+    if conv.is_banned:
+        return
+
     # ── HUDUMA IMESIMAMA (trial imeisha / haijalipiwa / jumbe zimeisha) ──
     # Awali bot ilimwandikia KILA mteja: "Samahani, huduma hii
     # imesimamishwa. Wasiliana na kampuni moja kwa moja." Kwa Baileys,
@@ -1663,7 +1737,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         # Hii ilikuwa inaweka bendera pekee — mmiliki hakuarifiwa, na bot
         # iliendelea kujibu. Sasa inapita njia ile ile ya handoff.trigger.
         handoff.trigger(bot, wa, conv, from_phone, by='ai',
-                        reason='Bot iliomba binadamu')
+                        reason='Bot iliomba muhudumu')
 
     elif handoff.promised_handoff(reply):
         # AI imeahidi kumuunganisha mteja kwa maneno yake, bila neno
@@ -1673,7 +1747,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         # Ujumbe wa ahadi tayari umetumwa, kwa hiyo hatutumi mwingine;
         # tunasimamisha bot na kumjulisha mmiliki.
         if conv.start_handoff(by='ai', reason='Bot iliahidi kuunganisha'):
-            handoff.notify_owner(bot, wa, conv, 'Bot iliahidi kuunganisha na binadamu')
+            handoff.notify_owner(bot, wa, conv, 'Bot iliahidi kuunganisha na muhudumu')
             logger.info('[%s] handoff kutoka ahadi ya bot: %s',
                         bot.session_name, from_phone)
 
