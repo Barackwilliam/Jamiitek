@@ -1,0 +1,95 @@
+{% extends 'chatbot/portal/base.html' %}
+{% load jb_i18n %}
+{% block title %}{% t "Appointments" %} — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}{% t "Appointments" %}{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }} / {% t "Appointments" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:8px 15px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);font-size:13px;text-decoration:none}
+.tab.on{background:var(--gold-d);border-color:rgba(245,166,35,.35);color:var(--gold)}
+.tab b{font-family:var(--mono);font-size:11px;margin-left:5px}
+.ap{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;margin-bottom:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ap-when{font-family:var(--head);font-weight:800;color:var(--text);min-width:150px}
+.ap-when small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);font-weight:500}
+.ap-who{flex:1;min-width:160px;font-size:13.5px;color:var(--text)}
+.ap-who small{display:block;color:var(--text-3);font-family:var(--mono);font-size:11px}
+.st{font-family:var(--mono);font-size:10.5px;border-radius:99px;padding:3px 10px;border:1px solid var(--border);color:var(--text-2)}
+.st-booked{color:var(--gold);border-color:rgba(245,166,35,.35);background:var(--gold-d)}
+.st-done{color:var(--green);border-color:rgba(0,220,130,.3);background:var(--green-d)}
+.st-cancelled{color:var(--text-3)}
+.acts{display:flex;gap:7px}.acts form{margin:0}
+.empty{text-align:center;padding:46px 20px;color:var(--text-3);font-size:13.5px;line-height:1.7}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--text-2);border:1px solid var(--border);border-radius:99px;padding:5px 11px;cursor:pointer}
+.hint{font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.5}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="tabs">
+      <a class="tab {% if show == 'upcoming' %}on{% endif %}" href="?show=upcoming">{% t "Upcoming" %}<b>{{ upcoming_count }}</b></a>
+      <a class="tab {% if show == 'past' %}on{% endif %}" href="?show=past">{% t "Past" %}</a>
+      <a class="tab {% if show == 'all' %}on{% endif %}" href="?show=all">{% t "All" %}</a>
+    </div>
+    {% for a in items %}
+    <div class="ap">
+      <div class="ap-when">{{ a.starts_at|date:"D d M" }}<small>{{ a.starts_at|date:"H:i" }}</small></div>
+      <div class="ap-who">{{ a.customer_name|default:"—" }}<small>{{ a.customer_phone }}{% if a.service %} · {{ a.service }}{% endif %}{% if a.reminded_at %} · {% t "reminder sent" %}{% endif %}</small></div>
+      <span class="st st-{{ a.status }}">{% t a.get_status_display %}</span>
+      {% if a.status == 'booked' %}
+      <div class="acts">
+        <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}"><button class="jt-btn btn-green btn-sm" name="action" value="done">{% t "Done" %}</button></form>
+        <form method="post" onsubmit="return confirm('{% t "Cancel this booking?" %}')">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}"><button class="jt-btn btn-ghost btn-sm" name="action" value="cancel">{% t "Cancel" %}</button></form>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty">
+      {% if cfg and bot.booking_enabled %}{% t "No bookings here yet. Customers book on WhatsApp by writing \"booking\" or \"miadi\"." %}
+      {% else %}{% t "Turn on bookings on the right, and customers can book on WhatsApp." %}{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="jt-card f1">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-calendar-check" style="color:var(--green)"></i> {% t "Booking settings" %}</span></div>
+      <div class="jt-card-body">
+        {% if is_member %}
+        <div class="hint">{% t "Only the account owner can change booking settings." %}</div>
+        {% else %}
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="settings">
+          <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);margin-bottom:14px">
+            <input type="checkbox" name="enabled" value="1" {% if bot.booking_enabled %}checked{% endif %}> {% t "Customers can book on WhatsApp" %}
+          </label>
+          <label class="f-label">{% t "Services (one per line)" %}</label>
+          <textarea name="services" class="f-input" rows="4" placeholder="{% t "Haircut" %}">{{ services_text }}</textarea>
+          <div class="hint mb-3">{% t "Leave empty if you offer one kind of appointment." %}</div>
+          <label class="f-label">{% t "Working days" %}</label>
+          <div class="days mb-3">
+            {% for n, name in day_choices %}
+            <label><input type="checkbox" name="days" value="{{ n }}" {% if n in cfg.days %}checked{% endif %}> {% t name %}</label>
+            {% endfor %}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="f-label">{% t "Opens" %}</label><input type="time" name="start" class="f-input" value="{{ cfg.start }}"></div>
+            <div class="col-6"><label class="f-label">{% t "Closes" %}</label><input type="time" name="end" class="f-input" value="{{ cfg.end }}"></div>
+          </div>
+          <label class="f-label">{% t "Each appointment takes" %}</label>
+          <select name="slot" class="f-input mb-3">
+            {% for m in slot_choices %}<option value="{{ m }}" {% if m == cfg.slot %}selected{% endif %}>{{ m }} {% t "minutes" %}</option>{% endfor %}
+          </select>
+          <div class="hint mb-3">{% t "The bot only offers free times, and sends a WhatsApp reminder about a day before." %}</div>
+          <button type="submit" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-floppy-disk"></i> {% t "Save" %}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

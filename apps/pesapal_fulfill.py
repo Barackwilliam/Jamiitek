@@ -42,6 +42,7 @@ def fulfill(tx):
 
         handler = {
             'chatbot_subscription': _fulfill_subscription,
+            'chatbot_topup':        _fulfill_topup,
             'hosting_renewal':      _fulfill_hosting,
             'invoice':              _fulfill_invoice,
             'builder_template':     _fulfill_builder,
@@ -67,7 +68,7 @@ def fulfill(tx):
             def _alert(tx=locked):
                 try:
                     from apps.notify import notify
-                    notify(f'⚠️ MALIPO BILA HUDUMA: {tx.merchant_reference} — TZS {tx.amount:,.0f} '
+                    notify(f'⚠️ MALIPO BILA HUDUMA: {tx.merchant_reference} — {tx.currency} {tx.amount:,.0f} '
                            f'({tx.get_purpose_display()}, target={tx.target_id}) kutoka '
                            f'{tx.first_name} {tx.last_name} {tx.phone}. Kitu kilicholipiwa hakipo — '
                            f'kirejeshe au mrudishie pesa.')
@@ -121,6 +122,7 @@ def _fulfill_subscription(tx):
             subscription=sub,
             plan_id=tx.plan_id,
             amount=int(round(float(tx.amount))),
+            currency=tx.currency or 'TZS',
             months_covered=months,
             payment_method='Pesapal',
             transaction_ref=ref,
@@ -136,6 +138,31 @@ def _fulfill_subscription(tx):
     apply_payment(sub, months, plan=plan)
     logger.info('Pesapal: subscription %s (%s) imeongezwa hadi %s',
                 sub.pk, sub.plan.name, sub.end_date)
+
+
+def _fulfill_topup(tx):
+    """Jumbe za ziada za JamiiBot zilizolipiwa kwa Pesapal."""
+    from apps.chatbot.billing import apply_topup, topup_messages
+    from apps.chatbot.models import BotSubscription, SubscriptionPayment
+
+    sub = BotSubscription.objects.select_for_update().filter(id=tx.target_id).first()
+    count = topup_messages(tx.amount, tx.currency or 'TZS')
+    if not sub or not count:
+        logger.error('Pesapal: top-up %s haiwezi kutolewa (sub=%s, kiasi=%s %s)',
+                     tx.merchant_reference, tx.target_id, tx.currency, tx.amount)
+        return False
+
+    ref = tx.confirmation_code or tx.merchant_reference
+    if SubscriptionPayment.objects.filter(transaction_ref=ref).exists():
+        return True
+    SubscriptionPayment.objects.create(
+        subscription=sub, kind='topup', messages=count,
+        amount=int(round(float(tx.amount))), currency=tx.currency or 'TZS', months_covered=1,
+        payment_method='Pesapal', transaction_ref=ref, status='verified',
+        verified_at=timezone.now(), notes=f'Pesapal {tx.merchant_reference} ({tx.payment_method})',
+    )
+    apply_topup(sub, count)
+    logger.info('Pesapal: jumbe %s zimeongezwa kwa subscription %s', count, sub.pk)
 
 
 # ─────────────────────────────────────────────

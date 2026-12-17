@@ -197,9 +197,39 @@ def hours_label(bot, lng=None):
 #  RANGI
 # ══════════════════════════════════════════════════════════════
 
+def can_color(bot):
+    """Rangi yako ni ya kifurushi cha 1,000/= na kuendelea."""
+    from . import plans
+    try:
+        return plans.has(bot, 'colors')
+    except Exception:
+        return False
+
+
 def color(bot):
     c = bot.widget_color or ''
+    if not can_color(bot):
+        return DEFAULT_COLOR
     return c if _COLOR_RE.match(c) else DEFAULT_COLOR
+
+
+# ══════════════════════════════════════════════════════════════
+#  IKONI / LOGO
+# ══════════════════════════════════════════════════════════════
+
+def can_icon(bot):
+    from . import plans
+    try:
+        return plans.has(bot, 'custom_icon')
+    except Exception:
+        return False
+
+
+def icon_url(bot, origin):
+    """Picha ya kitufe na kichwa cha chat: ya mmiliki (ikiruhusiwa) au ya JamiiBot."""
+    if bot.widget_icon and bot.widget_icon.startswith('https://') and can_icon(bot):
+        return bot.widget_icon
+    return f'{origin}/static/img/jamiibot-icon.png'
 
 
 def text_on(hex_color):
@@ -219,10 +249,14 @@ def text_on(hex_color):
 # ══════════════════════════════════════════════════════════════
 
 def can_hide_branding(bot):
-    """Kuficha 'Inaendeshwa na JamiiBot' ni kwa kifurushi kilicholipiwa (si trial)."""
-    sub = getattr(bot, 'subscription', None)
+    """Kuficha 'Inaendeshwa na JamiiBot': kifurushi cha 1,000/= na kuendelea,
+    kilicholipiwa (si siku 7 za majaribio). Kifurushi cha Bure kinaonyesha
+    JamiiBot kila mara — ndiyo tangazo letu."""
+    from . import plans
     try:
-        return bool(sub and sub.status == 'active' and not sub.is_expired)
+        sub = plans.account_sub(bot)
+        return bool(sub and sub.status == 'active' and not sub.is_expired
+                    and plans.has(bot, 'hide_branding'))
     except Exception:
         return False
 
@@ -283,6 +317,9 @@ def save(bot, data):
             return None, 'Closing time must be after opening time.'
 
     hide_offline = _bool(data.get('hide_offline')) and on
+    # Rangi ni ya kifurushi cha kulipia: ya Bure inabaki ile iliyokuwepo
+    if not can_color(bot):
+        col = bot.widget_color if _COLOR_RE.match(bot.widget_color or '') else DEFAULT_COLOR
     hide_branding = _bool(data.get('hide_branding'))
     if hide_branding and not can_hide_branding(bot):
         hide_branding = False
@@ -311,6 +348,9 @@ def as_dict(bot):
         'rating': bool(bot.widget_rating),
         'hide_branding': bool(bot.widget_hide_branding),
         'can_hide_branding': can_hide_branding(bot),
+        'can_color': can_color(bot),
+        'can_icon': can_icon(bot),
+        'icon': bot.widget_icon if can_icon(bot) else '',
         'rescue_minutes': rescue_minutes(bot),
         'is_open': is_open(bot),
         'hours_label': hours_label(bot, 'en'),

@@ -133,3 +133,33 @@ class WizardSpeedAndDesignTest(TestCase):
         self._step1()
         self.client.post('/chatbot/setup/?step=2', {'action': 'delete_service', 'service_id': svc.id}, **FETCH)
         self.assertTrue(BotService.objects.filter(pk=svc.pk).exists())
+
+
+class DeployStartsOnFreeTest(TestCase):
+    """Hakuna majaribio ya siku 7 (mmiliki, Des 17 2026): mteja mpya anaanza Bure moja kwa moja."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        self.user = User.objects.create_user('neema_w', 'nw@example.com', 'Sahihi-Kabisa-2026')
+        self.cb = ChatbotClient.objects.create(user=self.user, full_name='Neema', business_name='Saluni', email='nw@example.com')
+        self.bot = BotConfig.objects.create(client=self.cb, bot_name='Neema', business_name='Saluni', description='Tunasuka.')
+        self.client.force_login(self.user)
+
+    def test_deploy_creates_free_subscription_even_if_paid_plan_posted(self):
+        from apps.chatbot.models import BotSubscription, SubscriptionPlan
+        pro = SubscriptionPlan.objects.get(slug='pro')
+        r = self.client.post('/chatbot/setup/', {'action': 'deploy', 'plan_id': pro.id})
+        sub = BotSubscription.objects.get(bot=self.bot)
+        self.assertEqual(sub.plan.slug, 'free')
+        self.assertEqual(sub.status, 'active')
+        self.assertIsNone(sub.trial_ends)
+        self.assertIsNotNone(sub.usage_period_start)
+        # Bure haina WhatsApp: mteja anapelekwa kuweka bot kwenye website
+        self.assertRedirects(r, '/chatbot/website/', fetch_redirect_response=False)
+
+    def test_signup_pages_say_free_not_trial(self):
+        self.client.logout()
+        for url in ('/chatbot/register/', '/chatbot/login/', '/bot/'):
+            html = self.client.get(url).content.decode()
+            self.assertNotIn('7 days', html, url)
+            self.assertNotIn('7-day', html, url)

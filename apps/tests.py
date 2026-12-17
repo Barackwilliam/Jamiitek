@@ -1258,7 +1258,8 @@ class BotPauseResumeTest(NoPingMixin, TestCase):
         from django.contrib.auth.models import User
         from apps.chatbot.models import BotConfig, BotSubscription, ChatbotClient, SubscriptionPlan
         cache.clear()
-        plan = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        # WhatsApp ni ya kifurushi cha 5,000/= na kuendelea (Bure ni ya chat ya tovuti tu)
+        plan = SubscriptionPlan.objects.get(slug='basic')
         self.user = User.objects.create_user('duka2', 'd2@x.com', 'Sahihi-Kabisa-2026')
         cl = ChatbotClient.objects.create(user=self.user, full_name='Mama Duka',
                                           business_name='Duka', email='d2@x.com')
@@ -1987,7 +1988,7 @@ class OnePricePerThingTest(TestCase):
     def test_jamiibot_search_data_matches_plan_page(self):
         from apps.seo.schema import jamiibot_product_schema
         prices = [o['price'] for o in jamiibot_product_schema()['offers']]
-        self.assertEqual(prices, ['5000', '10000', '15000'])
+        self.assertEqual(prices, ['0', '1000', '5000', '10000'])     # Bure, Starter, Business, Pro
 
 
 class BotSelfHealTest(TestCase):
@@ -2141,11 +2142,14 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         from apps.profile_brochure import TEMPLATE_HOSTING_PER_MONTH
         self.assertContains(r, f'first year of hosting free, then TZS {TEMPLATE_HOSTING_PER_MONTH:,} a month')
         from apps.chatbot.models import SubscriptionPlan
-        cheapest = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        # Bei ya "kuanzia" ni ya kifurushi cha kwanza cha kulipia (Bure kina mstari wake)
+        cheapest = SubscriptionPlan.objects.filter(is_active=True, price_tzs__gt=0).order_by('price_tzs').first()
         r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
         if cheapest:
             self.assertContains(r, f'TZS {cheapest.price_tzs:,}/mwezi')
-        self.assertContains(r, 'siku 7')
+        # Hakuna majaribio tena (Des 17 2026): ukurasa unasema 'wakati wowote' kuboresha
+        self.assertContains(r, 'Wakati wowote')
+        self.assertNotContains(r, 'siku 7')
 
     def test_pages_are_in_the_sitemap_and_footer(self):
         from apps.seo.landing import all_pages, page_url

@@ -17,6 +17,8 @@ class PesapalTransaction(models.Model):
     # ── Kile kinacholipiwa ────────────────────────────────
     PURPOSE = [
         ('chatbot_subscription', 'Chatbot Subscription'),
+        # Jumbe za ziada za JamiiBot — target_id = BotSubscription.id
+        ('chatbot_topup',        'Chatbot Message Top-up'),
         ('hosting_renewal',      'Hosting Renewal'),
         ('invoice',              'Invoice Payment'),
         # Builder (builder/billing.py) — target_id = ClientWebsite.pk

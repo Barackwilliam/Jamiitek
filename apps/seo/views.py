@@ -212,12 +212,16 @@ def service_landing(request, slug, lang):
     price_rows = list(page['price_rows'])
     if key == 'chatbot':
         from apps.chatbot.models import SubscriptionPlan
-        plan = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        # Kifurushi cha Bure kipo; bei ya "kuanzia" ni ya kifurushi cha kwanza cha kulipia
+        if SubscriptionPlan.objects.filter(is_active=True, price_tzs=0).exists():
+            price_rows.append(('Free plan' if lang == 'en' else 'Kifurushi cha bure',
+                               '250 messages a month' if lang == 'en' else 'jumbe 250 kwa mwezi'))
+        plan = SubscriptionPlan.objects.filter(is_active=True, price_tzs__gt=0).order_by('price_tzs').first()
         if plan:
             low_price = plan.price_tzs
             price_rows.append(('JamiiBot', f"{'from' if lang == 'en' else 'kuanzia'} TZS {plan.price_tzs:,}"
                                            f"{'/month' if lang == 'en' else '/mwezi'}"))
-        price_rows.append(('Free trial' if lang == 'en' else 'Majaribio bure', '7 days' if lang == 'en' else 'siku 7'))
+        price_rows.append(('Upgrade' if lang == 'en' else 'Kuboresha', 'Any time' if lang == 'en' else 'Wakati wowote'))
     elif key == 'website':
         low_price = landing.TEMPLATE_FROM
     elif key == 'app':

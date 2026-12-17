@@ -328,7 +328,8 @@ class BotAIEngine:
             return {'success': False, 'content': self.bot.fallback_msg, 'tokens': 0, 'latency_ms': 0, 'error': 'Bot not active'}
 
         try:
-            sub = self.bot.subscription
+            from .plans import account_sub
+            sub = account_sub(self.bot)
             if not sub.is_active:
                 return {'success': False, 'content': '', 'tokens': 0, 'latency_ms': 0, 'error': 'Subscription inactive'}
             if sub.messages_remaining <= 0 and not sub.plan.is_unlimited:

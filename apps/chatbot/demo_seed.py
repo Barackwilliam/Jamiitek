@@ -54,8 +54,9 @@ BUSINESS = {
         "Mtu akihitaji zaidi ya bot, mwelekeze kwa huduma hizo za JamiiTek. "
         "Wakati wowote mteja akionyesha nia, MWELEKEZE hatua ya kuanza: jisajili bure "
         "kwenye jamiitek.com, tengeneza bot kwa dakika chache, unganisha WhatsApp kwa QR "
-        "au weka kwenye website kwa mstari mmoja wa code — majaribio ya bure siku 7. "
-        "Bei: Starter TZS 5,000/mwezi, Business TZS 10,000/mwezi, Enterprise TZS 15,000/mwezi. "
+        "au weka kwenye website kwa mstari mmoja wa code — kifurushi cha Bure ni bure, anaboresha akihitaji zaidi. "
+        "Bei: Bure (jumbe 250/mwezi), Starter TZS 1,000/mwezi, Business TZS 5,000/mwezi, Pro TZS 10,000/mwezi; "
+        "nje ya Tanzania: Bure, $2, $5, $10 kwa kadi. "
         "Malizia majibu kwa hatua moja ya kuchukua (call-to-action) inapofaa."
     ),
 }
@@ -65,7 +66,7 @@ SERVICES = [
     ('JamiiBot — Chatbot ya AI',
      'Chatbot ya AI inayojibu wateja WhatsApp na website saa 24, Kiswahili na Kiingereza. '
      'Inakamata mauzo hata ukiwa umelala.',
-     'Kuanzia TZS 5,000/mwezi', 'jamiibot, chatbot, bot, whatsapp, ai, msaidizi'),
+     'Bure, au kuanzia TZS 1,000/mwezi', 'jamiibot, chatbot, bot, whatsapp, ai, msaidizi'),
     ('Website Development',
      'Tovuti za kisasa, za haraka na zinazovutia — za biashara, kampuni au binafsi.',
      f'Kuanzia TZS {WEBSITE_FROM:,}', 'website, tovuti, web, site'),
@@ -96,8 +97,9 @@ FAQS = [
      'mchana, inakupunguzia kazi ya kujibu ujumbe, na inakuunganisha na mteja pale anapohitaji '
      'binadamu. Ni kama mfanyakazi asiyelala.'),
     ('Bei ya JamiiBot ni ngapi?',
-     'Mipango mitatu: *Starter* TZS 5,000/mwezi, *Business* TZS 10,000/mwezi, *Enterprise* '
-     'TZS 15,000/mwezi. Wote wana majaribio ya bure ya siku 7 — hakuna kadi inayohitajika.'),
+     'Vifurushi vinne: *Bure* (jumbe 250/mwezi), *Starter* TZS 1,000/mwezi, *Business* TZS 5,000/mwezi '
+     'na *Pro* TZS 10,000/mwezi. Nje ya Tanzania: Bure, $2, $5 na $10 kwa kadi. '
+     'Kila akaunti mpya inaanza kwenye kifurushi cha Bure, bila kadi, na unaboresha ukihitaji WhatsApp au jumbe zaidi.'),
     ('Naipataje JamiiBot? Nataka kuanza.',
      'Ni rahisi: 1) Jisajili bure kwenye jamiitek.com, 2) tengeneza bot yako kwa dakika chache, '
      '3) unganisha WhatsApp yako kwa kuscan QR, au weka kwenye website yako kwa mstari mmoja wa '
@@ -136,13 +138,13 @@ CONVERSATIONS = [
         ('user', 'Habari, JamiiBot ni nini hasa?', 0),
         ('assistant', 'Karibu! 😊 *JamiiBot* ni chatbot ya AI ya JamiiTek inayojibu wateja wako kwenye WhatsApp na website yako *saa 24*, kwa Kiswahili na Kiingereza. Fikiria mfanyakazi asiyelala, asiyeomba mshahara, anayekamata mauzo hata usiku. Una biashara ya aina gani?', 1),
         ('user', 'Duka la nguo', 3),
-        ('assistant', 'Poa sana! Kwa duka la nguo, JamiiBot itajibu maswali ya bei, sizes, upatikanaji na uwasilishaji papo hapo — hata ukiwa bize. Ungependa nikuonyeshe jinsi ya kuanza bure kwa siku 7?', 4),
+        ('assistant', 'Poa sana! Kwa duka la nguo, JamiiBot itajibu maswali ya bei, sizes, upatikanaji na uwasilishaji papo hapo — hata ukiwa bize. Ungependa nikuonyeshe jinsi ya kuanza bure?', 4),
         ('user', 'ndio', 6),
         ('assistant', 'Vizuri! Jisajili bure kwenye *jamiitek.com*, tengeneza bot yako kwa dakika chache, kisha unganisha WhatsApp kwa kuscan QR. Ndani ya dakika 10 bot inaanza kujibu wateja wako. Nikuandikie hatua moja baada ya nyingine?', 7),
     ]),
     ('Baraka', '255754220033', 1, [
         ('user', 'bei ya bot?', 0),
-        ('assistant', 'Mipango mitatu, yote na *majaribio ya bure ya siku 7* (hakuna kadi): \n1. *Starter* — TZS 5,000/mwezi\n2. *Business* — TZS 10,000/mwezi\n3. *Enterprise* — TZS 15,000/mwezi\n\nWengi huanza na Starter kujaribu. Ungependa kuanza jaribio la bure leo?', 1),
+        ('assistant', 'Vifurushi vinne, na unaanza bure (hakuna kadi): \n1. *Bure* — jumbe 250/mwezi\n2. *Starter* — TZS 1,000/mwezi\n3. *Business* — TZS 5,000/mwezi\n4. *Pro* — TZS 10,000/mwezi\n\nUnaweza kuanza na Bure leo. Tuanze?', 1),
         ('user', 'kwani ina faida gani kwangu', 3),
         ('assistant', 'Faida kubwa: haukosi mteja tena. JamiiBot inajibu papo hapo usiku na mchana, inapunguza kazi ya kujibu ujumbe, na inakuunganisha na mteja pale tu anapohitaji binadamu. Ni bei ya chai kwa mwezi, lakini inakamata mauzo unayoyakosa sasa. Tuanze?', 4),
     ]),

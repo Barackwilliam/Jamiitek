@@ -1,0 +1,50 @@
+{% extends 'chatbot/portal/base.html' %}
+{% load jb_i18n %}
+{% block title %}{% t "My Bots" %}{% endblock %}
+{% block page_title %}{% t "My Bots" %}{% endblock %}
+{% block breadcrumb %}{% t "My Bots" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.bt{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bt.on{border-color:rgba(245,166,35,.4)}
+.bt-av{width:42px;height:42px;border-radius:12px;background:var(--gold-d);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-family:var(--head)}
+.bt-name{flex:1;min-width:160px;font-weight:700;color:var(--text)}
+.bt-name small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);font-weight:500}
+.hint{font-size:13px;color:var(--text-2);line-height:1.6}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% for b in bots %}
+    <div class="bt {% if current and b.pk == current.pk %}on{% endif %}">
+      <div class="bt-av">{{ b.bot_name|first|upper }}</div>
+      <div class="bt-name">{{ b.bot_name }}<small>{{ b.business_name }} · {{ b.status|capfirst }}{% if primary and b.pk == primary.pk %} · {% t "main bot" %}{% endif %}</small></div>
+      {% if current and b.pk == current.pk %}
+      <span class="jt-badge b-active">{% t "Managing now" %}</span>
+      {% else %}
+      <form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="bot" value="{{ b.pk }}">
+        <button class="jt-btn btn-ghost btn-sm" name="action" value="switch">{% t "Manage" %}</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="col-lg-4">
+    <div class="jt-card f1">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-robot" style="color:var(--green)"></i> {% t "Add a bot" %}</span></div>
+      <div class="jt-card-body">
+        <div class="hint mb-3">{% t "Your plan allows" %} <b>{{ max_bots }}</b> {% t "bot(s). Every bot shares the messages of your plan." %}</div>
+        {% if can_add %}
+        <form method="post">{% csrf_token %}
+          <button class="jt-btn btn-green" name="action" value="add" style="width:100%;justify-content:center"><i class="fas fa-plus"></i> {% t "Add a bot" %}</button>
+        </form>
+        {% else %}
+        <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-ghost" style="width:100%;justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

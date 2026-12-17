@@ -42,6 +42,7 @@ def _map_method(raw):
 def _title_for(tx):
     return {
         'chatbot_subscription': 'JamiiBot Subscription',
+        'chatbot_topup':        'JamiiBot Extra Messages',
         'hosting_renewal':      'Hosting Renewal',
         'invoice':              'Invoice Payment',
         'builder_template':     'Website Template',

@@ -41,6 +41,9 @@ from . import handoff
 from . import knowledge
 from . import ratelimit
 from . import shop
+from . import appointments
+from . import plans
+from apps.contact import contact as _contact
 from apps.security import same_site_logout
 
 logger = logging.getLogger('chatbot.views')
@@ -58,6 +61,12 @@ def _get_or_create_client(user):
     client = ChatbotClient.objects.filter(user=user).first()
     if client:
         return client
+    # Mhudumu (TeamMember) anafanya kazi kwenye akaunti ya mmiliki wake —
+    # hatengenezewi akaunti yake.
+    from .account import member_of
+    member = member_of(user)
+    if member is not None:
+        return member.client
     full_name     = user.get_full_name() or user.username
     business_name = user.username
     email         = user.email or f"{user.username}@jamiitek.com"
@@ -233,6 +242,12 @@ _GREETINGS = {
 }
 
 
+def _lang_ctx(request):
+    """Lugha ya kurasa za usajili/kuingia (wageni hawapiti context processor)."""
+    from .i18n import lang_of
+    return {'jb_lang': lang_of(request)}
+
+
 def _extract_name(text):
     """Rudisha jina kama ujumbe unaonekana kuwa jina, vinginevyo None.
 
@@ -273,8 +288,18 @@ def _extract_name(text):
 def chatbot_register(request):
     # Vifurushi HAVIONYESHWI hapa kwa makusudi. Watu wengi walifika kwenye
     # fomu na kuacha wakidhani watakatwa pesa mara moja. Mteja anaanza
-    # trial ya siku 7 kwenye kifurushi cha kwanza (angalia action 'deploy'
-    # kwenye setup wizard), na anachagua kifurushi pale anapoamua kulipia.
+    # kwenye kifurushi cha Bure (angalia action 'deploy' kwenye setup
+    # wizard), na anaboresha pale anapohitaji zaidi.
+    from . import referrals
+    from .i18n import COUNTRIES, currency_for_country, detect_country, lang_of, t as _t
+    if request.method != 'POST':
+        # ?ref=MSIMBO — link ya rufaa ya mteja mwingine
+        referrals.remember(request)
+    # Nchi: Tanzania -> bei kwa TZS; nyingine -> dola (JamiiBot inauzwa nje pia)
+    country = (request.POST.get('country') or '').strip() if request.method == 'POST' else ''
+    if country not in COUNTRIES:
+        country = detect_country(request) or 'Tanzania'
+    form_ctx = {'countries': COUNTRIES, 'country': country, **_lang_ctx(request)}
     if request.method == 'POST':
         data = request.POST
         errors = []
@@ -297,14 +322,14 @@ def chatbot_register(request):
         ok, _codes = verify_token(request.POST.get('cf-turnstile-response'),
                                   get_client_ip(request))
         if not ok:
-            errors.append("Please complete the security check and try again.")
+            errors.append(_t(request, "Please complete the security check and try again."))
 
         if not all([username, password, email, full_name, business]):
-            errors.append("Please fill in all required fields.")
+            errors.append(_t(request, "Please fill in all required fields."))
         if User.objects.filter(username__iexact=username).exists():
-            errors.append("That username is already taken.")
+            errors.append(_t(request, "That username is already taken."))
         if email and User.objects.filter(email__iexact=email).exists():
-            errors.append("That email is already registered.")
+            errors.append(_t(request, "That email is already registered."))
         if password2 is not None and password != password2:
             errors.append("Passwords do not match.")
         from apps.security import password_problems
@@ -313,7 +338,7 @@ def chatbot_register(request):
         if errors:
             for e in errors:
                 messages.error(request, e)
-            return render(request, 'chatbot/portal/register.html')
+            return render(request, 'chatbot/portal/register.html', form_ctx)
 
         try:
             with transaction.atomic():
@@ -323,19 +348,22 @@ def chatbot_register(request):
                 )
                 cb_client = ChatbotClient.objects.create(
                     user=user, full_name=full_name, business_name=business,
-                    email=email, phone=phone
+                    email=email, phone=phone, country=country,
+                    currency=currency_for_country(country),
+                    ui_language=lang_of(request),
                 )
+                referrals.attach(cb_client, request)
                 login(request, user)
                 # Wizard inayofuata ifunguke bila swali la database
                 from . import wizard_state
                 transaction.on_commit(lambda: wizard_state.prime(user, cb_client.pk))
-                messages.success(request, f"Welcome {full_name}! Now create your first bot.")
+                messages.success(request, _t(request, "Welcome! Now create your first bot."))
                 return redirect('chatbot_setup_wizard')
         except Exception as e:
             logger.exception(f"Registration error: {e}")
-            messages.error(request, "A technical error occurred. Please try again.")
+            messages.error(request, _t(request, "A technical error occurred. Please try again."))
 
-    return render(request, 'chatbot/portal/register.html')
+    return render(request, 'chatbot/portal/register.html', form_ctx)
 
 
 @never_cache   # ukurasa wa login usikae kwenye cache ya browser (token ya zamani)
@@ -354,7 +382,7 @@ def chatbot_login(request):
                                   get_client_ip(request))
         if not ok:
             messages.error(request, "Please complete the security check and try again.")
-            return render(request, 'chatbot/portal/login.html')
+            return render(request, 'chatbot/portal/login.html', _lang_ctx(request))
 
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
@@ -382,7 +410,7 @@ def chatbot_login(request):
         else:
             messages.error(request, "Invalid username or password.")
 
-    return render(request, 'chatbot/portal/login.html')
+    return render(request, 'chatbot/portal/login.html', _lang_ctx(request))
 
 
 @same_site_logout
@@ -394,6 +422,24 @@ def chatbot_logout(request):
 # ════════════════════════════════════════════════════════
 # SETUP WIZARD
 # ════════════════════════════════════════════════════════
+
+def _wizard_selected(request, state):
+    """Hali ya wizard kwa bot iliyochaguliwa kwenye "My Bots".
+
+    `wizard_state` (RAM) inashika bot mpya zaidi ya mteja. Mteja wa Pro
+    akichagua bot nyingine, tunaisoma kutoka database (swali moja la ziada,
+    kwa wenye bot zaidi ya moja pekee).
+    """
+    from . import account, wizard_state
+    chosen = request.session.get(account.SESSION_BOT)
+    if not chosen or (state['bot'] and str(state['bot']['id']) == str(chosen)):
+        return state
+    row = (BotConfig.objects.filter(pk=chosen, client_id=state['client_id'])
+           .values(*wizard_state.BOT_FIELDS).first())
+    if not row:
+        return state
+    return dict(state, bot=row, services=wizard_state._services(row['id']))
+
 
 @login_required(login_url='chatbot_login')
 @never_cache   # HTML ina CSRF token ya mtumiaji — isikae kwenye cache ya browser
@@ -423,6 +469,9 @@ def chatbot_setup_wizard(request):
 
     if request.method != 'POST':
         state = wizard_state.get(request.user, with_services=True)
+        if state.get('member'):     # wahudumu hawagusi mipangilio ya bot
+            return redirect('chatbot_conversations')
+        state = _wizard_selected(request, state)
         bot = state['bot']
         # Bot iliyokwisha anza (active/pending) — dashboard, isipokuwa anahariri
         if bot and bot['status'] in ('active', 'pending') and not editing and step == 1:
@@ -434,8 +483,11 @@ def chatbot_setup_wizard(request):
             'editing': editing, 'errors': {},
         })
 
-    client = _get_or_create_client(request.user)
-    bot = client.bots.first()
+    from .account import is_member
+    if is_member(request):
+        return redirect('chatbot_conversations')
+    # Bot iliyochaguliwa (Pro ina bot 3) — awali ilikuwa `client.bots.first()`
+    client, bot = _client_and_bot(request)
     action = request.POST.get('action')
 
     def done(next_url, **data):
@@ -563,13 +615,11 @@ def chatbot_setup_wizard(request):
             messages.error(request, "Please start from step 1.")
             return redirect('/chatbot/setup/?step=1')
 
-        # Safely resolve plan — never pass '' to filter(id=...)
-        plan_id = request.POST.get('plan_id', '').strip()
-        plan = None
-        if plan_id and plan_id.isdigit():
-            plan = SubscriptionPlan.objects.filter(id=int(plan_id), is_active=True).first()
-        if not plan:
-            plan = SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
+        # Hakuna majaribio (mmiliki, Des 17 2026): kila mteja mpya anaanza
+        # kwenye kifurushi cha Bure, na anaboresha kwa malipo yaliyothibitishwa
+        # (billing.verify_payment / Pesapal) akihitaji zaidi. plan_id ya fomu
+        # inapuuzwa — vinginevyo mteja angejipa kifurushi cha kulipia bure.
+        plan = plans.free_plan()
         if not plan:
             messages.error(request, "No plan is set up yet. Please contact our team.")
             # Ilikuwa step 6 — hatua isiyokuwepo; template ilionyesha ukurasa mtupu.
@@ -581,44 +631,53 @@ def chatbot_setup_wizard(request):
             messages.error(request, "Your bot has been paused by JamiiTek. Please contact our team.")
             return redirect('chatbot_dashboard')
 
-        sub, created = BotSubscription.objects.get_or_create(
-            bot=bot,
-            defaults={
-                'plan':       plan,
-                'status':     'trial',
-                'trial_ends': date.today() + timedelta(days=7),
-                'end_date':   date.today() + timedelta(days=7),
-            }
-        )
-        # Mpango unabadilika bure wakati wa trial tu. Subscription
-        # iliyolipiwa inabadilisha mpango kupitia malipo yaliyothibitishwa
-        # (billing.verify_payment) — vinginevyo mteja angejipa
-        # mpango wa "unlimited" bila kulipa.
-        if not created and sub.status == 'trial' and sub.plan_id != plan.id:
-            sub.plan = plan
-            sub.save(update_fields=['plan'])
+        # Bot ya pili/ya tatu (Pro): inafuata kifurushi cha bot ya kwanza.
+        first = plans.primary_bot(client)
+        if first is not None and first.pk != bot.pk:
+            main = first.subscription
+            sub, created = BotSubscription.objects.get_or_create(
+                bot=bot, defaults={'plan': main.plan, 'status': main.status,
+                                   'end_date': main.end_date, 'trial_ends': main.trial_ends})
+        else:
+            sub, created = BotSubscription.objects.get_or_create(
+                bot=bot, defaults={'plan': plan, 'status': 'active'})
+        if created and sub.usage_period_start is None:
+            sub.usage_period_start = sub._period_start()
+            sub.save(update_fields=['usage_period_start'])
+        if getattr(bot, '_jb_memo', None) is not None:
+            bot._jb_memo = {}       # kifurushi kipya — usitumie jibu la zamani la account_sub
+        has_wa = plans.has(bot, 'whatsapp')
 
         # Zamani bot ilikaa 'pending' hadi William aweke Meta phone ID
         # kwa mkono — mteja alisubiri saa 24. Kwa Baileys hakuna cha
-        # kusubiri: trial inaanza, QR inafunguka, mteja anascan mwenyewe.
-        #
-        # Lango la malipo halijaondoka — limehamia kwenye subscription.
-        # `_process_message` inakagua `sub.is_active`, ambayo ni kweli
-        # kwa 'trial' na 'active' pekee. Trial ikiisha bila malipo,
-        # bot inanyamaza yenyewe.
+        # kusubiri: bot inaanza mara moja kwenye kifurushi chake (Bure: chat
+        # ya tovuti; 5,000/= na kuendelea: WhatsApp, QR inafunguka).
         bot.status      = 'active'
         bot.is_active   = True
         bot.deployed_at = timezone.now()
         bot.save()
 
         # Anzisha session ili QR iwe tayari mteja anapofika ukurasa
+        # (Bure haina WhatsApp — hakuna session ya kuanzisha)
         try:
             from apps.chatbot import bridge
-            if bridge.is_configured():
+            if has_wa and bridge.is_configured():
                 bridge.start_session(bot.session_name)
         except Exception:
             logger.warning('Haikuweza kuanzisha session %s', bot.session_name)
 
+        # Rufaa: rafiki aliyealikwa ameanza — wote wawili wanapata jumbe za ziada
+        try:
+            from . import referrals
+            if referrals.reward(client):
+                messages.success(request, f"🎁 Wewe na aliyekualika mmepata jumbe {plans.REFERRAL_BONUS} za ziada.")
+        except Exception:
+            logger.exception('zawadi ya rufaa imeshindwa')
+
+        if not has_wa:
+            from .i18n import t as _t
+            messages.success(request, _t(request, "Your bot is ready on the Free plan. Add it to your website now. Upgrade any time for WhatsApp and more messages."))
+            return redirect('chatbot_website')
         messages.success(request, f"🎉 Bot yako '{bot.bot_name}' iko tayari! Iunganishe na WhatsApp sasa.")
         return redirect('chatbot_connect')
 
@@ -1124,6 +1183,9 @@ def chatbot_conversation_contact(request, conv_id):
 
     from . import inbox
     action = request.POST.get('action', '')
+    if action == 'tags' and not plans.has(bot, 'tags'):
+        from .gates import locked
+        return locked(request, bot, 'tags')
     if action == 'tags':
         inbox.set_tags(conv, request.POST.get('tags', ''))
     elif action == 'notes':
@@ -1171,47 +1233,85 @@ def chatbot_billing(request):
         messages.warning(request, "Please complete your bot setup first.")
         return redirect('chatbot_setup_wizard')
 
-    # Allow billing even if bot is pending/draft — client needs to pay
-    sub      = getattr(bot, 'subscription', None)
-    plans    = SubscriptionPlan.objects.filter(is_active=True)
+    # Allow billing even if bot is pending/draft — client needs to pay.
+    # Bot zote za mteja zinalipiwa kwa kifurushi kimoja (bot ya kwanza).
+    sub      = plans.account_sub(bot)
+    plans.ensure_current(sub)
+    plan_qs  = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs')
     payments = sub.payments.order_by('-payment_date') if sub else []
+    from . import billing as _billing
+    from .i18n import t as _t
+    currency = _billing.currency_of(client)
+    usd = currency == 'USD'
 
     if request.method == 'POST':
-        from .billing import clean_months, parse_amount
+        from .billing import clean_months, parse_amount, topup_price
         ref    = request.POST.get('transaction_ref', '').strip()[:100]
         months = clean_months(request.POST.get('months', 1))
         method = request.POST.get('payment_method', 'NMB Bank')[:60]
+        kind   = 'topup' if request.POST.get('kind') == 'topup' else 'plan'
         plan_id = request.POST.get('plan_id')
-        plan = plans.filter(pk=plan_id).first() if str(plan_id or '').isdigit() else None
+        plan = plan_qs.filter(pk=plan_id).first() if str(plan_id or '').isdigit() else None
         plan = plan or (sub.plan if sub else None)
+        try:
+            pack = int(request.POST.get('pack') or 0)
+        except ValueError:
+            pack = 0
         # "15,000" ilileta Server Error — Watanzania wengi huandika kwa koma.
         # Kiasi lazima kiwe kile mteja alicholipa kweli: awali kiasi
         # kisichosomeka kilijazwa bei ya mpango, kwa hiyo malipo madogo
         # yalionekana kwa staff kama malipo kamili ya mpango mkubwa.
         amount = parse_amount(request.POST.get('amount'))
 
-        if not ref:
+        if usd:
+            # Wateja wa nje hulipa kwa kadi kupitia Pesapal tu; uthibitisho
+            # wa M-Pesa/benki ni wa shilingi.
+            messages.error(request, _t(request, "Please pay by card using the Pay button."))
+        elif not ref:
             messages.error(request, "Tafadhali weka namba ya transaction.")
         elif not amount:
             messages.error(request, "Tafadhali weka kiasi ulicholipa (mfano 15,000).")
         elif not sub:
             messages.error(request, "Hakuna subscription. Wasiliana na usaidizi.")
+        elif kind == 'topup' and topup_price(pack) is None:
+            messages.error(request, "Chagua idadi ya jumbe unazotaka kuongeza.")
+        elif kind == 'plan' and (plan is None or not plan.price_tzs):
+            # Kifurushi cha Bure hakilipiwi
+            messages.error(request, "Chagua kifurushi cha kulipia.")
         elif SubscriptionPayment.objects.filter(subscription=sub, transaction_ref__iexact=ref).exists():
             # Awali namba ile ile ilikubaliwa mara mbili -> malipo mawili ya
             # kuthibitisha -> miezi miwili kwa malipo moja.
             messages.info(request, f"Malipo yenye namba {ref} tayari yametumwa. Tunayashughulikia.")
+        elif kind == 'topup':
+            SubscriptionPayment.objects.create(
+                subscription=sub, kind='topup', messages=pack, amount=amount, months_covered=1,
+                payment_method=method, transaction_ref=ref, currency='TZS',
+            )
+            messages.success(request, f"✅ Ombi la jumbe {pack:,} limetumwa! Zitaongezwa tukithibitisha malipo.")
         else:
             SubscriptionPayment.objects.create(
                 subscription=sub, plan=plan, amount=amount, months_covered=months,
-                payment_method=method, transaction_ref=ref,
+                payment_method=method, transaction_ref=ref, currency='TZS',
             )
             messages.success(request, "✅ Malipo yametumwa! Tutahakikisha ndani ya masaa 24.")
         # Redirect baada ya POST: ku-refresh ukurasa kulituma fomu tena
         return redirect('chatbot_billing')
 
+    from . import referrals
+    plan_list = list(plan_qs)
+    for p in plan_list:
+        # Bei ya kuonyesha kwa sarafu ya mteja (TZS au USD)
+        price = _billing.monthly_price(p, currency)
+        p.shown_price = price
+        p.shown_label = f"{price:,}"
     return render(request, 'chatbot/portal/billing.html', {
         'client': client, 'bot': bot, 'sub': sub,
-        'plans': plans, 'payments': payments,
+        'plans': plan_list, 'payments': payments,
+        'currency': currency, 'usd': usd,
+        'topup_packs': plans.topup_packs(currency),
+        'current_tier': plans.tier_of(sub.plan) if sub else 0,
+        'referral': referrals.summary(client, request),
+        'mpesa_number': _contact()['mpesa'],
     })
 
 
@@ -1636,14 +1736,31 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
             wa.paused = True
         return
 
-    sub = getattr(bot, 'subscription', None)
+    # ── KIFURUSHI (apps/chatbot/plans.py) ──────────────────────────
+    # Bot zote za mteja zinashiriki kifurushi kimoja (bot ya kwanza).
+    # Kifurushi/majaribio yakiisha, akaunti inashuka kwenye Bure badala
+    # ya kunyamaza. Jumbe zikiisha, AI haijibu — gharama ya Gemini na
+    # server inalindwa; mgeni wa tovuti anapata ujumbe wa heshima.
+    sub = plans.account_sub(bot)
     if sub:
+        plans.ensure_current(sub)
         sub.roll_period_if_due()
         reason = sub.pause_reason
         if reason:
             _notify_owner_paused(bot, wa, reason)
             if hasattr(wa, 'paused'):
                 wa.paused = True
+            return
+        # Bot ya pili/ya tatu kwenye kifurushi kisicho Pro
+        if not plans.bot_allowed(bot):
+            plans._notify_owner(bot, 'extra_bot')
+            if hasattr(wa, 'paused'):
+                wa.paused = True
+            return
+        # WhatsApp ni ya kifurushi cha 5,000/= na kuendelea. Kimya kwa mteja
+        # (mmiliki anaona ujumbe kwenye simu yake), taarifa moja kwa siku.
+        if msg_data.get('channel') != 'web' and not plans.has(bot, 'whatsapp'):
+            plans._notify_owner(bot, 'whatsapp')
             return
 
     # ── TICKET: mgeni aliyeokolewa ameacha namba/email ─────────────
@@ -1799,11 +1916,16 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     # ── DUKA: katalogi, oda na malipo (apps/chatbot/shop.py) ───────
     # Kabla ya picha/sauti: picha ya ujumbe wa malipo na `location` ya
     # kupelekea oda ni majibu ya hatua za duka. Hakuna AI, hakuna kikomo.
-    if shop.handle(bot, wa, conv, from_phone, text, msg_data):
+    if plans.has(bot, 'catalog') and shop.handle(bot, wa, conv, from_phone, text, msg_data):
+        return
+
+    # ── MIADI: saluni/kliniki/fundi (apps/chatbot/appointments.py) ──
+    # Kifurushi cha 10,000/= na mmiliki ameiwasha. Hakuna AI, hakuna kikomo.
+    if plans.has(bot, 'appointments') and appointments.handle(bot, wa, conv, from_phone, text, msg_data):
         return
 
     # Subscription imeshakaguliwa juu kabisa (lango la "HUDUMA IMESIMAMA").
-    sub = getattr(bot, 'subscription', None)
+    sub = plans.account_sub(bot)
 
     # ── Media-aware pre-processing ─────────────────────────────────
     # For non-text messages without a caption, acknowledge receipt and
@@ -1901,8 +2023,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
                     content=f"[Orodha ya huduma ilitumwa — {len(menu['sections'][0]['rows'])} huduma]"
                 )
                 if sub:
-                    sub.messages_used += 1
-                    sub.save(update_fields=['messages_used'])
+                    plans.use_message(bot)
                 return
             # If interactive fails (e.g. bot not WhatsApp-connected), fall through to AI
 
@@ -1944,8 +2065,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     )
 
     if sub and result.get('success'):
-        sub.messages_used += 1
-        sub.save(update_fields=['messages_used'])
+        plans.use_message(bot)
 
     # Jibu la bridge LAZIMA likaguliwe. Zamani `wa.send_text(...)`
     # iliitwa bila kuangalia matokeo: bridge ikisema `success: false`,
@@ -2287,11 +2407,9 @@ def _client_and_bot(request):
     (client, bot) wa mtumiaji — inasomwa mara moja kwa ombi na kushirikiwa na
     menyu ya pembeni (context_processors.portal), ili ukurasa usiiulize database tena.
     """
-    if not hasattr(request, '_portal_bot'):
-        client = _get_or_create_client(request.user)
-        request._portal_client = client
-        request._portal_bot = client.bots.first()
-    return request._portal_client, request._portal_bot
+    # Wahudumu na bot zaidi ya moja: angalia `account.py`
+    from . import account
+    return account.resolve(request)
 
 
 @login_required(login_url='/chatbot/login/')
@@ -2440,6 +2558,38 @@ def chatbot_widget_settings(request):
     if err:
         return JsonResponse({'ok': False, 'error': err}, status=400)
     return JsonResponse({'ok': True, 'settings': data})
+
+
+@login_required(login_url='/chatbot/login/')
+def chatbot_widget_icon(request):
+    """POST icon=<picha> — ikoni/logo ya mmiliki kwenye chat ya tovuti (1,000/= na kuendelea)."""
+    bot = _own_bot(request)
+    if not bot:
+        return redirect('chatbot_setup_wizard')
+    if request.method != 'POST':
+        return redirect('/chatbot/website/#iconRow')
+    if request.POST.get('remove'):
+        bot.widget_icon = ''
+        bot.save(update_fields=['widget_icon'])
+        messages.success(request, "The chat now shows the JamiiBot icon.")
+        return redirect('/chatbot/website/#iconRow')
+    f = request.FILES.get('icon')
+    ctype = (getattr(f, 'content_type', '') or '').lower()
+    if not f or ctype not in ('image/png', 'image/jpeg', 'image/webp'):
+        messages.error(request, "Choose a PNG, JPG or WEBP picture.")
+    elif f.size > 2 * 1024 * 1024:
+        messages.error(request, "The picture is too big. Use one under 2 MB.")
+    else:
+        from apps import storage
+        res = storage.upload(f, folder=f'chatbot/icons/{bot.pk}', content_type=ctype)
+        if res.get('success') and str(res.get('url', '')).startswith('https://'):
+            bot.widget_icon = res['url'][:500]
+            bot.save(update_fields=['widget_icon'])
+            messages.success(request, "Your icon is on the chat now.")
+        else:
+            logger.warning('[%s] ikoni ya widget haikupakiwa: %s', bot.session_name, res.get('error'))
+            messages.error(request, "The picture didn't upload. Please try again.")
+    return redirect('/chatbot/website/#iconRow')
 
 
 @login_required(login_url='/chatbot/login/')

@@ -1,0 +1,56 @@
+{% extends 'chatbot/portal/base.html' %}
+{% load jb_i18n %}
+{% block title %}{% t "Team" %}{% endblock %}
+{% block page_title %}{% t "Team" %}{% endblock %}
+{% block breadcrumb %}{% t "Team" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.mb{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 18px;margin-bottom:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.mb.off{opacity:.55}
+.mb-name{flex:1;min-width:160px;font-weight:700;color:var(--text)}
+.mb-name small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);font-weight:500}
+.hint{font-size:13px;color:var(--text-2);line-height:1.6}
+.empty{text-align:center;padding:46px 20px;color:var(--text-3);font-size:13.5px;line-height:1.7}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% for m in members %}
+    <div class="mb {% if not m.is_active %}off{% endif %}">
+      <div class="mb-name">{{ m.name }}<small>{{ m.user.username }}{% if not m.is_active %} · {% t "turned off" %}{% endif %}</small></div>
+      <form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="id" value="{{ m.pk }}">
+        {% if m.is_active %}
+        <button class="jt-btn btn-ghost btn-sm" name="action" value="disable">{% t "Turn off" %}</button>
+        {% else %}
+        <button class="jt-btn btn-green btn-sm" name="action" value="enable">{% t "Turn on" %}</button>
+        {% endif %}
+      </form>
+    </div>
+    {% empty %}
+    <div class="empty">{% t "No agents yet. Add someone who answers customers with you." %}</div>
+    {% endfor %}
+  </div>
+  <div class="col-lg-5">
+    <div class="jt-card f1">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-user-plus" style="color:var(--green)"></i> {% t "Add an agent" %}</span></div>
+      <div class="jt-card-body">
+        <div class="hint mb-3">{% t "Agents sign in with their own username and see your conversations, tickets and contacts. They can't see billing or change the bot." %} ({% t "Up to" %} {{ max_agents }})</div>
+        {% if can_add %}
+        <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="add">
+          <label class="f-label">{% t "Name" %}</label><input name="name" class="f-input mb-2" required maxlength="120">
+          <label class="f-label">{% t "Username" %}</label><input name="username" class="f-input mb-2" required maxlength="150" autocapitalize="none">
+          <label class="f-label">{% t "Password" %}</label><input name="password" type="password" class="f-input mb-3" required autocomplete="new-password">
+          <button class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-plus"></i> {% t "Add agent" %}</button>
+        </form>
+        {% else %}
+        <div class="hint mb-3">{% t "You've reached the number of agents on your plan." %}</div>
+        <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-ghost" style="width:100%;justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

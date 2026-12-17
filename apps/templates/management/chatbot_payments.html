@@ -183,7 +183,7 @@
           {{ pay.subscription.bot.bot_name }} — {{ pay.subscription.bot.client.business_name }}
         </div>
         <div class="pay-meta" style="color:rgba(255,255,255,.4)">
-          {{ pay.payment_method }} · {{ pay.months_covered }} month{{ pay.months_covered|pluralize }} · {{ pay.payment_date|date:"d M Y" }}
+          {{ pay.payment_method }} · {% if pay.kind == "topup" %}+{{ pay.messages }} messages (top-up){% else %}{{ pay.plan.name|default:"" }} {{ pay.months_covered }} month{{ pay.months_covered|pluralize }}{% endif %} · {{ pay.payment_date|date:"d M Y" }}
         </div>
         <div class="pay-meta" style="color:rgba(255,255,255,.28);font-family:var(--mono);font-size:10px;margin-top:4px">
           Client: {{ pay.subscription.bot.client.full_name }} · {{ pay.subscription.bot.client.phone }}
@@ -230,7 +230,7 @@
           {{ pay.subscription.bot.bot_name }} — {{ pay.subscription.bot.client.business_name }}
         </div>
         <div class="pay-meta" style="color:rgba(255,255,255,.4)">
-          {{ pay.payment_method }} · {{ pay.months_covered }} month{{ pay.months_covered|pluralize }} · {{ pay.payment_date|date:"d M Y" }}
+          {{ pay.payment_method }} · {% if pay.kind == "topup" %}+{{ pay.messages }} messages (top-up){% else %}{{ pay.plan.name|default:"" }} {{ pay.months_covered }} month{{ pay.months_covered|pluralize }}{% endif %} · {{ pay.payment_date|date:"d M Y" }}
         </div>
         {% if pay.verified_at %}
         <div class="pay-meta" style="color:rgba(255,255,255,.25);font-family:var(--mono);font-size:10px;margin-top:4px">

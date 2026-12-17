@@ -31,7 +31,7 @@ DEFAULTS = [
     ('website', 'Website', 'Kuanzia TZS 180,000', 'Bei'),
     ('mfumo', 'Mfumo (system)', 'Kuanzia TZS 500,000', 'Bei'),
     ('app', 'App ya simu', 'Kuanzia TZS 650,000', 'Bei'),
-    ('jamiibot', 'JamiiBot (chatbot ya WhatsApp)', 'TZS 5,000, 10,000 au 15,000 kwa mwezi', 'Bei'),
+    ('jamiibot', 'JamiiBot (chatbot ya WhatsApp)', 'Bure (jumbe 250), au TZS 1,000, 5,000 na 10,000 kwa mwezi; nje ya Tanzania $2, $5 na $10', 'Bei'),
     ('template_hosting', 'Template ikihostiwa na JamiiTek',
      'Mwaka wa kwanza hosting bure, kisha TZS 15,000 kwa mwezi', 'Bei'),
     ('template_nje', 'Template ikinunuliwa na kuhostiwa kwingine', 'Hakuna ada ya hosting', 'Bei'),

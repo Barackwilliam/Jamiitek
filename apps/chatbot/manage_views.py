@@ -361,10 +361,13 @@ def manage_verify_payment(request, payment_id):
         return redirect('manage_bot_payments')
     sub = pay.subscription
     sub.refresh_from_db()
-    messages.success(
-        request,
-        f"✅ Malipo yamethibitishwa! {sub.bot.bot_name} — {sub.plan.name} hadi {sub.end_date}."
-    )
+    if pay.kind == 'topup':
+        messages.success(request, f"✅ Jumbe {pay.messages:,} zimeongezwa kwa {sub.bot.bot_name}.")
+    else:
+        messages.success(
+            request,
+            f"✅ Malipo yamethibitishwa! {sub.bot.bot_name} — {sub.plan.name} hadi {sub.end_date}."
+        )
     return redirect('manage_bot_payments')
 
 
@@ -397,7 +400,7 @@ def manage_bulk_payment_action(request):
     pays = SubscriptionPayment.objects.filter(id__in=pay_ids, status='pending')
 
     if action == 'verify_all':
-        from .billing import verify_payment, price_for
+        from .billing import verify_payment, expected_amount
         # list() — `pays.count()` baada ya kuthibitisha ilihesabu upya na
         # kupata 0 (hakuna tena yaliyo 'pending'), ikaripoti "Malipo 0".
         # Mteja ndiye anayechagua mpango/miezi/kiasi kwenye fomu, kwa hiyo
@@ -405,7 +408,8 @@ def manage_bulk_payment_action(request):
         # bei ya mpango huo. Mengine yanabaki 'pending' yakaguliwe moja moja.
         done, held = 0, 0
         for pay in list(pays):
-            if pay.plan and int(pay.amount or 0) < price_for(pay.plan, pay.months_covered):
+            need = expected_amount(pay)
+            if need is not None and int(pay.amount or 0) < need:
                 held += 1
                 continue
             done += verify_payment(pay, user=request.user)

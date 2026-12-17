@@ -1,11 +1,11 @@
 {% load jt_contact %}
-{% load static %}
+{% load static jb_i18n %}
 <!DOCTYPE html>
 <html lang="sw" data-theme="dark">
 <head>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Sign In — JamiiBot</title>
+  <title>{% t "Sign in" %} — JamiiBot</title>
   <meta name="description" content="Sign in to your JamiiBot dashboard to manage your AI WhatsApp assistant.">
   {% include 'includes/seo_meta.html' with seo_title="Sign In — JamiiBot" seo_desc="Sign in to your JamiiBot dashboard to manage your AI WhatsApp assistant." seo_robots="noindex, follow" %}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"></noscript>
@@ -74,12 +74,19 @@
   .links-row a:hover{color:var(--text2)}
 
   @media(max-width:840px){.wrap{grid-template-columns:1fr}.left{display:none}}
+  .lang{position:fixed;top:14px;right:14px;z-index:5;display:flex;border:1px solid rgba(255,255,255,.14);border-radius:999px;overflow:hidden;background:rgba(4,16,31,.7)}
+  .lang a{padding:6px 12px;font-size:12px;font-weight:700;color:rgba(255,255,255,.6);text-decoration:none}
+  .lang a.on{background:#00dc82;color:#04101F}
   </style>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
 </head>
 <body>
 <canvas id="c"></canvas>
+<nav class="lang" aria-label="{% t "Language" %}">
+  <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang != 'sw' %}on{% endif %}">EN</a>
+  <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang == 'sw' %}on{% endif %}">SW</a>
+</nav>
 <div class="wrap">
   <div class="left">
     <div class="brand">
@@ -91,36 +98,36 @@
     <div class="feature"><div class="feat-ico" style="background:rgba(0,220,130,.1)">🇹🇿</div><div><div class="feat-title">Swahili + English AI</div><div class="feat-sub">Auto-detects & responds in customer's language</div></div></div>
     <div class="feature"><div class="feat-ico" style="background:rgba(245,166,35,.1)">⚡</div><div><div class="feat-title">Replies in under 2 seconds</div><div class="feat-sub">Fast, reliable AI responses</div></div></div>
     <div class="feature"><div class="feat-ico" style="background:rgba(245,166,35,.1)">📊</div><div><div class="feat-title">Live conversation dashboard</div><div class="feat-sub">See every chat in real time</div></div></div>
-    <div class="live-badge"><div class="live-dot"></div> 7-day free trial · No card needed</div>
+    <div class="live-badge"><div class="live-dot"></div> {% t "Free plan · No card needed" %}</div>
   </div>
   <div class="right">
-    <div class="right-title">Welcome back</div>
-    <div class="right-sub">New to JamiiBot? <a href="/chatbot/register/">Create free account →</a></div>
+    <div class="right-title">{% t "Welcome back" %}</div>
+    <div class="right-sub">{% t "New to JamiiBot?" %} <a href="/chatbot/register/">{% t "Create free account →" %}</a></div>
     {% if messages %}{% for m in messages %}<div class="error-msg"><i class="fas fa-circle-xmark"></i> {{ m }}</div>{% endfor %}{% endif %}
     {% include 'includes/one_account_note.html' %}
     <form method="post">
       {% csrf_token %}
       <div class="f-group">
-        <label class="f-label">Username or email</label>
+        <label class="f-label">{% t "Username or email" %}</label>
         <div class="f-wrap"><i class="fas fa-user f-ico"></i><input type="text" name="username" class="f-input" placeholder="your_username" required autofocus></div>
       </div>
       <div class="f-group">
-        <label class="f-label">Password</label>
+        <label class="f-label">{% t "Password" %}</label>
         <div class="f-wrap"><i class="fas fa-lock f-ico"></i><input type="password" name="password" class="f-input" placeholder="••••••••" required></div>
-        <a href="{% url 'password_reset' %}?from=bot" style="display:block;text-align:right;margin-top:8px;font-size:12.5px;font-weight:600;text-decoration:none;color:var(--green)">Forgot password?</a>
+        <a href="{% url 'password_reset' %}?from=bot" style="display:block;text-align:right;margin-top:8px;font-size:12.5px;font-weight:600;text-decoration:none;color:var(--green)">{% t "Forgot password?" %}</a>
       </div>
       {% if TURNSTILE_ENABLED %}
       <div style="display:flex;justify-content:center;margin-bottom:14px">
         <div class="cf-turnstile" data-sitekey="{{ TURNSTILE_SITEKEY }}" data-theme="dark"></div>
       </div>
       {% endif %}
-      <button type="submit" class="submit-btn"><i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard</button>
+      <button type="submit" class="submit-btn"><i class="fas fa-arrow-right-to-bracket"></i> {% t "Sign In to Dashboard" %}</button>
     </form>
     <div class="divider"></div>
-    <a href="/chatbot/register/" class="register-btn"><i class="fas fa-rocket"></i> Create Account — Start Free Trial</a>
+    <a href="/chatbot/register/" class="register-btn"><i class="fas fa-rocket"></i> {% t "Create Account — Start Free" %}</a>
     <div class="links-row">
-      <a href="/bot/">← Back to JamiiBot</a>
-      <a href="https://wa.me/{% contact "wa" %}">Need help?</a>
+      <a href="/bot/">{% t "← Back to JamiiBot" %}</a>
+      <a href="https://wa.me/{% contact "wa" %}">{% t "Need help?" %}</a>
     </div>
   </div>
 </div>

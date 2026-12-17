@@ -1,7 +1,7 @@
 {% extends 'chatbot/portal/base.html' %}
-{% load jt_contact %}
+{% load jt_contact jb_i18n %}
 {% block title %}Billing — {{ bot.bot_name }}{% endblock %}
-{% block page_title %}Billing & Plan{% endblock %}
+{% block page_title %}{% t "Billing & Plan" %}{% endblock %}
 {% block breadcrumb %}{{ bot.bot_name }} / Billing{% endblock %}
 {% block content %}
 <style>
@@ -9,7 +9,8 @@
 .f0{animation:fadeUp .3s ease both}.f1{animation:fadeUp .3s .06s ease both}.f2{animation:fadeUp .3s .12s ease both}
 
 /* PLAN CARDS */
-.plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+@media(max-width:1100px){.plan-grid{grid-template-columns:repeat(2,1fr)}}
 .plan-opt{cursor:pointer;position:relative}
 .plan-card{border:1.5px solid var(--border);border-radius:16px;padding:20px 16px;text-align:center;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);background:rgba(255,255,255,.02);position:relative;overflow:hidden}
 .plan-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(245,166,35,.5),transparent);opacity:0;transition:opacity .2s}
@@ -82,23 +83,25 @@
     {% if sub %}
     <div class="jt-card f1 mb-4">
       <div class="jt-card-head">
-        <span class="jt-card-title"><i class="fas fa-chart-bar" style="color:var(--purple)"></i> Current Plan</span>
+        <span class="jt-card-title"><i class="fas fa-chart-bar" style="color:var(--purple)"></i> {% t "Current plan" %}</span>
         <span class="jt-badge b-{{ sub.status }}">{{ sub.status|capfirst }}</span>
       </div>
       <div class="jt-card-body">
         <div class="row g-3 mb-3 text-center">
-          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Plan</div><div style="font-family:var(--head);font-size:20px;font-weight:900;color:var(--purple)">{{ sub.plan.name }}</div></div>
-          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Expires</div><div style="font-size:16px;font-weight:800;color:{% if sub.days_remaining <= 3 %}var(--red){% elif sub.days_remaining <= 7 %}var(--yellow){% else %}var(--text){% endif %}">{{ sub.end_date|date:"d M Y"|default:"—" }}</div></div>
-          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Days Left</div><div style="font-family:var(--head);font-size:28px;font-weight:900;color:{% if sub.days_remaining <= 3 %}var(--red){% elif sub.days_remaining <= 7 %}var(--yellow){% else %}var(--green){% endif %}">{{ sub.days_remaining }}</div></div>
+          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">{% t "Plan" %}</div><div style="font-family:var(--head);font-size:20px;font-weight:900;color:var(--purple)">{{ sub.plan.name }}</div></div>
+          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">{% t "Expires" %}</div><div style="font-size:16px;font-weight:800;color:{% if sub.end_date and sub.days_remaining <= 3 %}var(--red){% elif sub.end_date and sub.days_remaining <= 7 %}var(--yellow){% else %}var(--text){% endif %}">{% if sub.end_date %}{{ sub.end_date|date:"d M Y" }}{% else %}{% t "Never" %}{% endif %}</div></div>
+          <div class="col-4"><div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">{% t "Days left" %}</div><div style="font-family:var(--head);font-size:28px;font-weight:900;color:{% if sub.end_date and sub.days_remaining <= 3 %}var(--red){% elif sub.end_date and sub.days_remaining <= 7 %}var(--yellow){% else %}var(--green){% endif %}">{% if sub.end_date %}{{ sub.days_remaining }}{% else %}∞{% endif %}</div></div>
         </div>
         <hr style="border-color:var(--border);margin:14px 0">
         <div class="usage-block">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px">Message Usage</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px">{% t "Messages used" %}</span>
             <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:{% if sub.usage_percent >= 90 %}var(--red){% elif sub.usage_percent >= 70 %}var(--yellow){% else %}var(--green){% endif %}">{{ sub.usage_percent }}%</span>
           </div>
           <div class="ubar"><div class="ubar-fill" style="width:{{ sub.usage_percent }}%;background:{% if sub.usage_percent >= 90 %}var(--red){% elif sub.usage_percent >= 70 %}var(--yellow){% else %}var(--green){% endif %}"></div></div>
-          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text2)"><span>{{ sub.messages_used }} used</span><span>{% if sub.plan.is_unlimited %}∞ Unlimited{% else %}{{ sub.plan.msg_limit }} total{% endif %}</span></div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text2)"><span>{{ sub.messages_used }} {% t "used" %}</span><span>{% if sub.plan.is_unlimited %}∞{% else %}{{ sub.plan.msg_limit }} {% t "total" %}{% endif %}</span></div>
+          {% if sub.bonus_messages %}<div style="font-family:var(--mono);font-size:11px;color:var(--green);margin-top:6px">+{{ sub.bonus_messages }} {% t "extra messages (used after the monthly ones run out)" %}</div>{% endif %}
+          {% if not sub.plan.is_unlimited and sub.messages_remaining <= 0 %}<div class="jt-alert jt-alert-info mt-3" style="font-size:13px"><i class="fas fa-circle-info" style="flex-shrink:0"></i><div>{% t "Your messages for this month are used up, so the bot has stopped replying with AI. Add messages below or choose a bigger plan." %}</div></div>{% endif %}
         </div>
       </div>
     </div>
@@ -106,20 +109,22 @@
 
     <!-- PLANS -->
     <div class="f1 mb-4">
-      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px">Available Plans</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px">{% t "Available plans" %}</div>
       <div class="plan-grid">
         {% for plan in plans %}
         <div class="plan-opt">
-          {% if plan.slug == 'pro' %}</div><div class="plan-opt">{% endif %}
           <div class="plan-card {% if sub and sub.plan == plan %}current{% endif %}">
-            {% if plan.slug == 'pro' %}<div class="plan-badge">⭐ Popular</div>{% endif %}
-            <div class="plan-name">{{ plan.name }}</div>
-            <div class="plan-price">{{ plan.price_tzs|floatformat:0 }}</div>
-            <div class="plan-unit">TZS / month</div>
-            <div class="plan-feat"><i class="fas fa-check"></i>{% if plan.is_unlimited %}Unlimited messages{% else %}{{ plan.msg_limit }} msgs/mo{% endif %}</div>
-            <div class="plan-feat"><i class="fas fa-check"></i>WhatsApp Bot</div>
-            <div class="plan-feat"><i class="fas fa-check"></i>Live Dashboard</div>
-            <button class="plan-select-btn {% if sub and sub.plan == plan %}current-btn{% endif %}" onclick="selectPlan('{{ plan.id }}','{{ plan.name|escapejs }}','{{ plan.price_tzs|floatformat:0 }}')">{% if sub and sub.plan == plan %}✓ Current Plan{% else %}Select Plan{% endif %}</button>
+            {% if plan.slug == 'basic' %}<div class="plan-badge">⭐ Popular</div>{% endif %}
+            <div class="plan-name">{% t plan.name %}</div>
+            <div class="plan-price">{% if usd %}${% endif %}{{ plan.shown_label }}</div>
+            <div class="plan-unit">{% if plan.shown_price %}{% if usd %}USD{% else %}TZS{% endif %} / {% t "month" %}{% else %}{% t "Free forever" %}{% endif %}</div>
+            {% for f in plan.features %}<div class="plan-feat"><i class="fas fa-check"></i>{{ f }}</div>{% empty %}
+            <div class="plan-feat"><i class="fas fa-check"></i>{% if plan.is_unlimited %}Unlimited messages{% else %}{{ plan.msg_limit }} msgs/mo{% endif %}</div>{% endfor %}
+            {% if sub and sub.plan == plan %}
+            <button class="plan-select-btn current-btn" {% if not plan.shown_price %}disabled{% else %}onclick="selectPlan('{{ plan.id }}','{{ plan.name|escapejs }}','{{ plan.shown_price }}')"{% endif %}>✓ {% t "Current plan" %}{% if plan.shown_price %} · {% t "Renew" %}{% endif %}</button>
+            {% elif plan.shown_price %}
+            <button class="plan-select-btn" onclick="selectPlan('{{ plan.id }}','{{ plan.name|escapejs }}','{{ plan.shown_price }}')">{% t "Select plan" %}</button>
+            {% endif %}
           </div>
         </div>
         {% endfor %}
@@ -130,16 +135,16 @@
     <div class="pay-form-card f2 mb-4" id="payForm" style="display:none">
       <div class="pay-form-head">
         <i class="fas fa-credit-card" style="color:var(--green)"></i>
-        <span style="font-family:var(--head);font-size:15px;font-weight:700;color:var(--text)">Submit Payment — <span id="payPlanName" style="color:var(--green)"></span></span>
+        <span style="font-family:var(--head);font-size:15px;font-weight:700;color:var(--text)">{% t "Pay for" %} <span id="payPlanName" style="color:var(--green)"></span></span>
       </div>
       <div class="pay-form-body">
         <!-- SHARED: choose duration (drives both methods) -->
-        <label class="f-label">Billing period</label>
+        <label class="f-label">{% t "Billing period" %}</label>
         <select class="f-input mb-3" id="monthsSelect" onchange="updateAmount()">
-          <option value="1">1 month</option>
-          <option value="3">3 months (5% off)</option>
-          <option value="6">6 months (10% off)</option>
-          <option value="12">12 months (15% off)</option>
+          <option value="1">{% t "1 month" %}</option>
+          {% if not usd %}<option value="3">{% t "3 months (5% off)" %}</option>
+          <option value="6">{% t "6 months (10% off)" %}</option>{% endif %}
+          <option value="12">{% t "12 months (pay 10, get 12)" %}</option>
         </select>
 
         {% if PESAPAL_ENABLED %}
@@ -148,26 +153,29 @@
           <span style="position:absolute;top:12px;right:14px;background:#c6f24e;color:#06131f;font-family:var(--mono);font-size:9px;font-weight:800;padding:3px 10px;border-radius:100px;letter-spacing:.5px">RECOMMENDED</span>
           <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">
             <i class="fas fa-bolt" style="color:#c6f24e;font-size:16px"></i>
-            <span style="font-family:var(--head);font-size:17px;font-weight:900;color:var(--text)">Pay Online — Instant</span>
+            <span style="font-family:var(--head);font-size:17px;font-weight:900;color:var(--text)">{% t "Pay Online — Instant" %}</span>
           </div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:16px">Card · M-Pesa · Airtel Money · Tigo Pesa · Halopesa.<br>Your bot activates the moment payment clears — no waiting, no verification.</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:16px">{% if usd %}{% t "Pay by card (Visa, Mastercard). Your plan starts the moment payment clears." %}{% else %}{% t "Card · M-Pesa · Airtel Money · Tigo Pesa · Halopesa." %}<br>{% t "Your bot activates the moment payment clears — no waiting, no verification." %}{% endif %}</div>
           <form method="post" action="{% url 'pesapal_pay_subscription' %}" onsubmit="return jtLoad(this,'Redirecting to payment…')">
             {% csrf_token %}
             <input type="hidden" name="plan_id" id="pspPlanId">
             <input type="hidden" name="months" id="pspMonths" value="1">
             <button type="submit" class="jt-btn" style="width:100%;justify-content:center;background:#c6f24e;color:#06131f;font-weight:900;font-size:16px;padding:15px;border:none;box-shadow:0 6px 20px rgba(198,242,78,.25)">
-              <i class="fas fa-lock"></i> Pay <span id="pspAmount"></span> Now
+              <i class="fas fa-lock"></i> {% t "Pay" %} <span id="pspAmount"></span> {% t "Now" %}
             </button>
           </form>
         </div>
+        {% if not usd %}
         <!-- SECONDARY: manual bank transfer, collapsed -->
         <div style="text-align:center;margin-bottom:6px">
           <button type="button" onclick="toggleManual()" style="background:none;border:none;color:var(--text3);font-family:var(--mono);font-size:11px;cursor:pointer;text-decoration:underline;padding:6px">
-            <i class="fas fa-building-columns" style="font-size:10px"></i> Prefer to pay by bank transfer? <span id="manualCaret">▾</span>
+            <i class="fas fa-building-columns" style="font-size:10px"></i> {% t "Prefer to pay by M-Pesa or bank transfer?" %} <span id="manualCaret">▾</span>
           </button>
         </div>
         <div id="manualWrap" style="display:none">
         {% endif %}
+        {% endif %}
+        {% if not usd %}
         <div class="jt-alert jt-alert-info mb-4" style="font-size:13px"><i class="fas fa-circle-info" style="flex-shrink:0"></i><div>Pay via <strong>NMB Bank</strong>, then enter your transaction reference below. Bot reactivated within a few hours after verification.</div></div>
         <form method="post" onsubmit="return jtLoad(this,'Submitting…')">
           {% csrf_token %}<input type="hidden" name="action" value="submit_payment">
@@ -184,29 +192,76 @@
               </select>
             </div>
           </div>
-          <button type="submit" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-paper-plane"></i> Submit Payment for Verification</button>
+          <button type="submit" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-paper-plane"></i> {% t "Submit Payment for Verification" %}</button>
         </form>
         {% if PESAPAL_ENABLED %}</div>{% endif %}
+        {% elif not PESAPAL_ENABLED %}
+        <div class="jt-alert jt-alert-info" style="font-size:13px"><i class="fas fa-circle-info" style="flex-shrink:0"></i><div>{% t "Card payments are not open yet. Please contact us on WhatsApp and we'll help you pay." %}</div></div>
+        {% endif %}
       </div>
     </div>
 
+    <!-- TOP-UP -->
+    {% if sub and not sub.plan.is_unlimited %}
+    <div class="jt-card f2 mb-4" id="topup">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-plus-circle" style="color:var(--green)"></i> {% t "Buy extra messages" %}</span></div>
+      <div class="jt-card-body">
+        {% if PESAPAL_ENABLED %}
+        <form method="post" action="{% url 'pesapal_pay_subscription' %}" onsubmit="return jtLoad(this,'Redirecting to payment…')" class="mb-3">
+          {% csrf_token %}<input type="hidden" name="kind" value="topup">
+          <div style="font-size:13px;color:var(--text2);margin-bottom:10px">{% t "Extra messages never expire. They are used after your monthly messages run out." %}</div>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-8"><label class="f-label">{% t "Messages" %}</label>
+              <select name="pack" class="f-input">
+                {% for price, count in topup_packs %}<option value="{{ count }}">{{ count }} {% t "messages" %} — {% if usd %}${{ price }}{% else %}TZS {{ price }}{% endif %}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4"><button type="submit" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-lock"></i> {% t "Buy" %}</button></div>
+          </div>
+        </form>
+        {% endif %}
+        {% if not usd %}
+        <div style="font-size:13px;color:var(--text2);margin-bottom:12px">{% if PESAPAL_ENABLED %}{% t "Or pay by M-Pesa:" %} {% endif %}Ran out before the month ends? Buy extra messages. They don't expire at the end of the month. Send the money by M-Pesa to <strong>{{ mpesa_number }}</strong> (or NMB, see the right), then enter the transaction number.</div>
+        <form method="post" onsubmit="return jtLoad(this,'Submitting…')">
+          {% csrf_token %}<input type="hidden" name="kind" value="topup">
+          <div class="row g-3 mb-3">
+            <div class="col-md-4"><label class="f-label">Messages</label>
+              <select name="pack" class="f-input" id="packSelect" onchange="document.getElementById('topupAmount').value=this.options[this.selectedIndex].dataset.price">
+                {% for price, count in topup_packs %}<option value="{{ count }}" data-price="{{ price }}">{{ count }} messages — TZS {{ price }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4"><label class="f-label">Transaction Reference *</label><input type="text" name="transaction_ref" class="f-input" required></div>
+            <div class="col-md-4"><label class="f-label">Amount Paid (TZS) *</label><input type="number" name="amount" id="topupAmount" class="f-input" value="{{ topup_packs.0.0 }}" required></div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-12"><label class="f-label">Method</label>
+              <select name="payment_method" class="f-input"><option>M-Pesa</option><option>NMB Bank</option><option>Airtel Money</option><option>Tigo Pesa</option></select>
+            </div>
+          </div>
+          <button type="submit" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fas fa-paper-plane"></i> {% t "Submit top-up for verification" %}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
     <!-- HISTORY -->
     <div class="jt-card f2" style="padding:0">
-      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-clock-rotate-left" style="color:var(--text2)"></i> Payment History</span></div>
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-clock-rotate-left" style="color:var(--text2)"></i> {% t "Payment history" %}</span></div>
       {% if payments %}
         {% for pay in payments %}
         <div class="pay-item">
           <div class="pay-ico" style="background:{% if pay.status == 'verified' %}rgba(0,220,130,.1){% elif pay.status == 'rejected' %}rgba(239,68,68,.1){% else %}rgba(245,158,11,.1){% endif %}">{% if pay.status == 'verified' %}✅{% elif pay.status == 'rejected' %}❌{% else %}⏳{% endif %}</div>
           <div style="flex:1">
-            <div style="font-weight:800;font-size:14px;color:{% if pay.status == 'verified' %}var(--green){% elif pay.status == 'rejected' %}var(--red){% else %}var(--yellow){% endif %}">TZS {{ pay.amount|floatformat:0 }}</div>
+            <div style="font-weight:800;font-size:14px;color:{% if pay.status == 'verified' %}var(--green){% elif pay.status == 'rejected' %}var(--red){% else %}var(--yellow){% endif %}">{% if pay.currency == 'USD' %}${{ pay.amount }}{% else %}TZS {{ pay.amount|floatformat:0 }}{% endif %}</div>
             <div style="font-family:var(--mono);font-size:10px;color:var(--purple);margin-top:1px">{{ pay.transaction_ref }}</div>
-            <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:1px">{{ pay.payment_method }} · {{ pay.months_covered }} mo · {{ pay.payment_date|date:"d M Y" }}</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:1px">{{ pay.payment_method }} · {% if pay.kind == 'topup' %}+{{ pay.messages }} {% t "messages" %}{% else %}{{ pay.plan.name|default:'' }} {{ pay.months_covered }} mo{% endif %} · {{ pay.payment_date|date:"d M Y" }}</div>
           </div>
           <span class="jt-badge b-{{ pay.status }}">{{ pay.status|capfirst }}</span>
         </div>
         {% endfor %}
       {% else %}
-      <div class="jt-empty"><div class="ei">💳</div><p>No payments yet.</p></div>
+      <div class="jt-empty"><div class="ei">💳</div><p>{% t "No payments yet." %}</p></div>
       {% endif %}
     </div>
 
@@ -214,18 +269,31 @@
 
   <!-- SIDEBAR -->
   <div class="col-lg-4">
+    {% if not usd %}
     <div class="jt-card f1 mb-3">
-      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-building-columns" style="color:var(--green)"></i> Payment Details</span></div>
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-building-columns" style="color:var(--green)"></i> {% t "Payment details" %}</span></div>
       <div class="jt-card-body" style="padding:14px 16px">
         <div class="bank-card">
           <div class="bank-row"><span class="bank-key">Bank</span><span class="bank-val">NMB Bank</span></div>
           <div class="bank-row"><span class="bank-key">Account No.</span><span class="bank-val" style="font-size:20px;letter-spacing:1px">21410034200</span></div>
           <div class="bank-row"><span class="bank-key">Name</span><span class="bank-val" style="font-size:12px">WILLIAM CHIPINDI</span></div>
           <div class="bank-row"><span class="bank-key">Reference</span><span class="bank-val" style="font-size:11px">{{ bot.bot_name|upper }} BOT</span></div>
+          <div class="bank-row"><span class="bank-key">M-Pesa</span><span class="bank-val" style="font-size:18px;letter-spacing:1px">{{ mpesa_number }}</span></div>
         </div>
         <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:12px;line-height:1.7">After paying, click a plan above and submit your transaction reference. Activation within 24 hours.</div>
       </div>
     </div>
+    {% endif %}
+    {% if referral %}
+    <div class="jt-card f1 mb-3">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-gift" style="color:var(--green)"></i> {% t "Invite a friend" %}</span></div>
+      <div class="jt-card-body" style="padding:14px 16px">
+        <div style="font-size:13px;color:var(--text2);margin-bottom:10px">When a friend signs up with your link and their bot goes live, you both get <strong>{{ referral.bonus }} extra messages</strong>.</div>
+        <input class="f-input mb-2" readonly value="{{ referral.link }}" onclick="this.select()">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Friends rewarded: {{ referral.rewarded }}</div>
+      </div>
+    </div>
+    {% endif %}
     <div class="jt-card f1 mb-3">
       <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-robot" style="color:var(--purple)"></i> Bot Status</span></div>
       <div class="jt-card-body" style="text-align:center;padding:20px">
@@ -237,7 +305,7 @@
     </div>
     <div class="jt-card f2" style="background:rgba(37,211,102,.03);border-color:rgba(37,211,102,.1)">
       <div class="jt-card-body" style="text-align:center;padding:16px">
-        <div style="font-weight:700;color:var(--text);font-size:13px;margin-bottom:10px">Need billing help?</div>
+        <div style="font-weight:700;color:var(--text);font-size:13px;margin-bottom:10px">{% t "Need billing help?" %}</div>
         <a href="https://wa.me/{% contact "wa" %}?text=Hello%2C%20I%20need%20help%20with%20JamiiBot%20billing" target="_blank" class="jt-btn btn-green" style="width:100%;justify-content:center"><i class="fab fa-whatsapp"></i> WhatsApp Support</a>
       </div>
     </div>
@@ -248,7 +316,7 @@
 let selectedPrice=0;
 function selectPlan(id,name,price){
   selectedPrice=parseInt(price);
-  document.getElementById('selectedPlanId').value=id;
+  const sp=document.getElementById('selectedPlanId'); if(sp) sp.value=id;
   document.getElementById('payPlanName').textContent=name;
   const psp=document.getElementById('pspPlanId'); if(psp) psp.value=id;
   const pf=document.getElementById('payForm');
@@ -258,12 +326,13 @@ function selectPlan(id,name,price){
 }
 function updateAmount(){
   const m=parseInt(document.getElementById('monthsSelect').value);
-  const d={1:1,3:.95,6:.90,12:.85};
-  const amt=Math.round(selectedPrice*m*d[m]);
-  document.getElementById('amountField').value=amt;
+  const d={1:1,3:.95,6:.90};
+  // Mwaka mzima: lipa miezi 10 upate 12 (sawa na billing.price_for)
+  const amt=m===12?selectedPrice*10:Math.round(selectedPrice*m*d[m]);
+  const af=document.getElementById('amountField'); if(af) af.value=amt;
   const mm=document.getElementById('manualMonths'); if(mm) mm.value=m;
   const pm=document.getElementById('pspMonths'); if(pm) pm.value=m;
-  const pa=document.getElementById('pspAmount'); if(pa) pa.textContent='TZS '+amt.toLocaleString();
+  const pa=document.getElementById('pspAmount'); if(pa) pa.textContent=({{ usd|yesno:"true,false" }}?'$':'TZS ')+amt.toLocaleString();
 }
 function toggleManual(){
   const w=document.getElementById('manualWrap');

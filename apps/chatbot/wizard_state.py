@@ -87,6 +87,10 @@ def get(user, with_services=False):
     if state is None:
         state = _load(user)
         if state is None:
+            # Mhudumu (TeamMember) hana client wake — asitengenezewe
+            from .account import member_of
+            if member_of(user) is not None:
+                return {'client_id': None, 'bot': None, 'services': [], 'member': True}
             from .views import _get_or_create_client
             state = {'client_id': _get_or_create_client(user).pk, 'bot': None}
         _save(user.pk, state)

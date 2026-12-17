@@ -873,10 +873,10 @@ class TemplateBridgeTest(TestCase):
 
     def test_jamiibot_page_shows_all_plans_and_two_phone_guide(self):
         from apps.chatbot.models import SubscriptionPlan
-        for slug, name, price in (('basic', 'Starter', 5000), ('pro', 'Business', 10000), ('enterprise', 'Enterprise', 15000)):
+        for slug, name, price in (('mwanzo', 'Starter', 1000), ('basic', 'Business', 5000), ('pro', 'Pro', 10000)):
             SubscriptionPlan.objects.update_or_create(slug=slug, defaults={'name': name, 'price_tzs': price, 'msg_limit': 0})
         r = Client().get('/bot/')
-        for price in ('5,000', '10,000', '15,000'):
+        for price in ('Free', '1,000', '5,000', '10,000'):
             self.assertContains(r, f'<div class="price-amount">{price}</div>')
         self.assertContains(r, 'id="setup-guide"')                  # link ya menyu ilielekeza kwenye sehemu isiyokuwepo
         # Hitaji la vifaa viwili lazima litajwe — kichwani mwa mwongozo na kwenye
