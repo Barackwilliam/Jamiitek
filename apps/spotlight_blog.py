@@ -71,7 +71,7 @@ CORE_FACTS = {
         'Replies in under 2 seconds and detects Swahili or English automatically',
         'Business owner gets their own conversation dashboard',
         'Can be ready in about 10 minutes with no coding',
-        'Free plan with 250 messages a month; paid plans from TSh 1,000 per month (US$2 outside Tanzania); 7-day free trial at jamiitek.com/bot/',
+        'Free plan with 250 messages a month; paid plans from TSh 1,000 per month (US$2 outside Tanzania); start free at jamiitek.com/bot/ and upgrade when you need more',
     ]),
     'builder': ('JamiiTek Website Builder', [
         'Drag & drop website builder, no coding needed',

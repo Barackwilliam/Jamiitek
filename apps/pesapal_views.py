@@ -195,12 +195,10 @@ def pay_subscription(request):
 
     sub = getattr(bot, 'subscription', None)
     if not sub:
-        from datetime import date, timedelta
-        sub = BotSubscription.objects.create(
-            bot=bot, plan=plan, status='trial',
-            trial_ends=date.today() + timedelta(days=7),
-            end_date=date.today() + timedelta(days=7),
-        )
+        # Hakuna majaribio: subscription inaanza Bure, malipo yakithibitishwa
+        # (pesapal_fulfill) yanaiweka kwenye kifurushi kilicholipiwa.
+        from apps.chatbot.plans import free_plan
+        sub = BotSubscription.objects.create(bot=bot, plan=free_plan(), status='active')
 
     # Punguzo sawa na linaloonyeshwa kwenye ukurasa (apps/chatbot/billing.py)
     tx = PesapalTransaction(

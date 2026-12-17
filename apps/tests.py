@@ -2147,7 +2147,9 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         r = self.client.get('/sw/huduma/chatbot-ya-whatsapp-tanzania/', HTTP_HOST='www.jamiitek.com')
         if cheapest:
             self.assertContains(r, f'TZS {cheapest.price_tzs:,}/mwezi')
-        self.assertContains(r, 'siku 7')
+        # Hakuna majaribio tena (Des 17 2026): ukurasa unasema 'wakati wowote' kuboresha
+        self.assertContains(r, 'Wakati wowote')
+        self.assertNotContains(r, 'siku 7')
 
     def test_pages_are_in_the_sitemap_and_footer(self):
         from apps.seo.landing import all_pages, page_url

@@ -17,7 +17,7 @@ ngazi gani:
 `enterprise` (15,000/=, bila kikomo) imeondolewa kwenye mauzo lakini wateja
 waliopo wanaibaki nayo — ina ngazi 3.
 
-Kifurushi cha kulipia kikiisha (au siku 7 za majaribio), akaunti inashuka
+Kifurushi cha kulipia kikiisha (au majaribio ya zamani), akaunti inashuka
 kwenye Bure badala ya bot kunyamaza: inaendelea kujibu hadi jumbe 250.
 """
 import logging

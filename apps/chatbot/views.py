@@ -288,8 +288,8 @@ def _extract_name(text):
 def chatbot_register(request):
     # Vifurushi HAVIONYESHWI hapa kwa makusudi. Watu wengi walifika kwenye
     # fomu na kuacha wakidhani watakatwa pesa mara moja. Mteja anaanza
-    # trial ya siku 7 kwenye kifurushi cha kwanza (angalia action 'deploy'
-    # kwenye setup wizard), na anachagua kifurushi pale anapoamua kulipia.
+    # kwenye kifurushi cha Bure (angalia action 'deploy' kwenye setup
+    # wizard), na anaboresha pale anapohitaji zaidi.
     from . import referrals
     from .i18n import COUNTRIES, currency_for_country, detect_country, lang_of, t as _t
     if request.method != 'POST':
@@ -615,19 +615,11 @@ def chatbot_setup_wizard(request):
             messages.error(request, "Please start from step 1.")
             return redirect('/chatbot/setup/?step=1')
 
-        # Safely resolve plan — never pass '' to filter(id=...)
-        plan_id = request.POST.get('plan_id', '').strip()
-        plan = None
-        if plan_id and plan_id.isdigit():
-            plan = SubscriptionPlan.objects.filter(id=int(plan_id), is_active=True).first()
-        if not plan:
-            # Majaribio ya siku 7 ni ya kifurushi cha Biashara (5,000/=, kina
-            # WhatsApp) ili mteja aunganishe WhatsApp mara moja. Yakiisha,
-            # akaunti inashuka kwenye Bure (plans.ensure_current).
-            active = SubscriptionPlan.objects.filter(is_active=True)
-            plan = (active.filter(slug='basic').first()
-                    or active.filter(price_tzs__gt=0).order_by('price_tzs').first()
-                    or active.order_by('sort_order').first())
+        # Hakuna majaribio (mmiliki, Des 17 2026): kila mteja mpya anaanza
+        # kwenye kifurushi cha Bure, na anaboresha kwa malipo yaliyothibitishwa
+        # (billing.verify_payment / Pesapal) akihitaji zaidi. plan_id ya fomu
+        # inapuuzwa — vinginevyo mteja angejipa kifurushi cha kulipia bure.
+        plan = plans.free_plan()
         if not plan:
             messages.error(request, "No plan is set up yet. Please contact our team.")
             # Ilikuwa step 6 — hatua isiyokuwepo; template ilionyesha ukurasa mtupu.
@@ -639,50 +631,37 @@ def chatbot_setup_wizard(request):
             messages.error(request, "Your bot has been paused by JamiiTek. Please contact our team.")
             return redirect('chatbot_dashboard')
 
-        # Bot ya pili/ya tatu (Pro): inafuata kifurushi cha bot ya kwanza,
-        # haipati majaribio mapya ya siku 7.
+        # Bot ya pili/ya tatu (Pro): inafuata kifurushi cha bot ya kwanza.
         first = plans.primary_bot(client)
         if first is not None and first.pk != bot.pk:
             main = first.subscription
             sub, created = BotSubscription.objects.get_or_create(
                 bot=bot, defaults={'plan': main.plan, 'status': main.status,
                                    'end_date': main.end_date, 'trial_ends': main.trial_ends})
-            plan = sub.plan
         else:
             sub, created = BotSubscription.objects.get_or_create(
-                bot=bot,
-                defaults={
-                    'plan':       plan,
-                    'status':     'trial',
-                    'trial_ends': date.today() + timedelta(days=7),
-                    'end_date':   date.today() + timedelta(days=7),
-                }
-            )
-        # Mpango unabadilika bure wakati wa trial tu. Subscription
-        # iliyolipiwa inabadilisha mpango kupitia malipo yaliyothibitishwa
-        # (billing.verify_payment) — vinginevyo mteja angejipa
-        # mpango wa "unlimited" bila kulipa.
-        if not created and sub.status == 'trial' and sub.plan_id != plan.id:
-            sub.plan = plan
-            sub.save(update_fields=['plan'])
+                bot=bot, defaults={'plan': plan, 'status': 'active'})
+        if created and sub.usage_period_start is None:
+            sub.usage_period_start = sub._period_start()
+            sub.save(update_fields=['usage_period_start'])
+        if getattr(bot, '_jb_memo', None) is not None:
+            bot._jb_memo = {}       # kifurushi kipya — usitumie jibu la zamani la account_sub
+        has_wa = plans.has(bot, 'whatsapp')
 
         # Zamani bot ilikaa 'pending' hadi William aweke Meta phone ID
         # kwa mkono — mteja alisubiri saa 24. Kwa Baileys hakuna cha
-        # kusubiri: trial inaanza, QR inafunguka, mteja anascan mwenyewe.
-        #
-        # Lango la malipo halijaondoka — limehamia kwenye subscription.
-        # `_process_message` inakagua `sub.is_active`, ambayo ni kweli
-        # kwa 'trial' na 'active' pekee. Trial ikiisha bila malipo,
-        # bot inanyamaza yenyewe.
+        # kusubiri: bot inaanza mara moja kwenye kifurushi chake (Bure: chat
+        # ya tovuti; 5,000/= na kuendelea: WhatsApp, QR inafunguka).
         bot.status      = 'active'
         bot.is_active   = True
         bot.deployed_at = timezone.now()
         bot.save()
 
         # Anzisha session ili QR iwe tayari mteja anapofika ukurasa
+        # (Bure haina WhatsApp — hakuna session ya kuanzisha)
         try:
             from apps.chatbot import bridge
-            if bridge.is_configured():
+            if has_wa and bridge.is_configured():
                 bridge.start_session(bot.session_name)
         except Exception:
             logger.warning('Haikuweza kuanzisha session %s', bot.session_name)
@@ -695,9 +674,11 @@ def chatbot_setup_wizard(request):
         except Exception:
             logger.exception('zawadi ya rufaa imeshindwa')
 
-        messages.success(request, f"🎉 Bot yako '{bot.bot_name}' iko tayari! Iunganishe na WhatsApp sasa.")
-        if not plans.has(bot, 'whatsapp'):
+        if not has_wa:
+            from .i18n import t as _t
+            messages.success(request, _t(request, "Your bot is ready on the Free plan. Add it to your website now. Upgrade any time for WhatsApp and more messages."))
             return redirect('chatbot_website')
+        messages.success(request, f"🎉 Bot yako '{bot.bot_name}' iko tayari! Iunganishe na WhatsApp sasa.")
         return redirect('chatbot_connect')
 
     return redirect('/chatbot/setup/?step=%d' % step)

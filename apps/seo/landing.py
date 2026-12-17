@@ -187,7 +187,7 @@ PAGES = {
             'name': 'WhatsApp Chatbot',
             'title': 'WhatsApp Chatbot for Business in Tanzania — Swahili & English | JamiiTek',
             'desc': ('JamiiBot is an AI WhatsApp chatbot for Tanzanian businesses. It answers customers in '
-                     'Kiswahili and English, day and night. Free 7-day trial.'),
+                     'Kiswahili and English, day and night. Free to start, upgrade when you need more.'),
             'h1': 'WhatsApp chatbot for businesses in Tanzania',
             'lead': ('JamiiBot answers your customers on WhatsApp in Kiswahili and English, any time of day, '
                      'and hands the chat to you when a person is needed.'),
@@ -207,7 +207,7 @@ PAGES = {
                 ('Does JamiiBot understand Kiswahili?',
                  'Yes. JamiiBot reads and replies in Kiswahili and English.'),
                 ('Can I try it before paying?',
-                 'Yes. Every new bot gets a free 7-day trial.'),
+                 'Yes. Every new bot starts on the Free plan, and you upgrade only when you need WhatsApp or more messages.'),
                 ('Will I still be able to reply myself?',
                  'Yes. You can take over any conversation, and the bot hands chats to you when a person is needed.'),
             ],
@@ -218,7 +218,7 @@ PAGES = {
             'name': 'Chatbot ya WhatsApp',
             'title': 'Chatbot ya WhatsApp kwa Biashara Tanzania — Kiswahili | JamiiTek',
             'desc': ('JamiiBot ni chatbot ya AI ya WhatsApp kwa biashara Tanzania. Inawajibu wateja kwa '
-                     'Kiswahili na Kiingereza mchana na usiku. Jaribu bure siku 7.'),
+                     'Kiswahili na Kiingereza mchana na usiku. Anza bure, boresha ukihitaji zaidi.'),
             'h1': 'Chatbot ya WhatsApp kwa biashara Tanzania',
             'lead': ('JamiiBot inawajibu wateja wako WhatsApp kwa Kiswahili na Kiingereza wakati wowote, '
                      'na inakuletea mazungumzo pale mtu anapohitajika.'),
@@ -238,7 +238,7 @@ PAGES = {
                 ('JamiiBot inaelewa Kiswahili?',
                  'Ndiyo. JamiiBot inasoma na kujibu kwa Kiswahili na Kiingereza.'),
                 ('Naweza kujaribu kabla ya kulipa?',
-                 'Ndiyo. Kila bot mpya inapata siku 7 za majaribio bure.'),
+                 'Ndiyo. Kila bot mpya inaanza kwenye kifurushi cha Bure, na unaboresha pale tu unapohitaji WhatsApp au jumbe zaidi.'),
                 ('Nitaweza kujibu mwenyewe pia?',
                  'Ndiyo. Unaweza kuchukua mazungumzo yoyote, na bot inakuachia pale mtu anapohitajika.'),
             ],

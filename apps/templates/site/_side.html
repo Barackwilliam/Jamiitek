@@ -61,9 +61,9 @@
   </nav>
   <div class="side__ft">
     {% if side_mode == "bot" %}
-    <a class="btn btn--gold" href="/chatbot/register/">Start free trial</a>
+    <a class="btn btn--gold" href="/chatbot/register/">Start free</a>
     <a class="btn btn--wa" href="{{ "whatsapp:bot"|contact_url }}" target="_blank" rel="noopener">Try the live demo</a>
-    <p>7-day free trial · set up in minutes</p>
+    <p>Free to start · upgrade when you need more</p>
     {% else %}
     <a class="btn btn--gold" href="{% url 'get_started' %}">Start a project</a>
     <a class="btn btn--wa" href="https://wa.me/{% contact "wa" %}" target="_blank" rel="noopener">WhatsApp us</a>

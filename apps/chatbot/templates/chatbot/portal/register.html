@@ -5,8 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% t "Create your account" %} — JamiiBot</title>
-<meta name="description" content="Create your JamiiBot account. Free for 7 days, no payment today.">
-{% include 'includes/seo_meta.html' with seo_title="Create your JamiiBot account — AI WhatsApp assistant, free for 7 days" seo_desc="Create your JamiiBot account. Free for 7 days, no payment today." %}
+<meta name="description" content="Create your JamiiBot account. Free to start, upgrade when you need more.">
+{% include 'includes/seo_meta.html' with seo_title="Create your JamiiBot account — AI chat assistant, free to start" seo_desc="Create your JamiiBot account. Free to start, upgrade when you need more." %}
 <link rel="icon" type="image/png" href="{% static 'img/jamiibot-favicon.png' %}">
 <link rel="preload" as="image" href="{% static 'img/jamiibot-icon.webp' %}" type="image/webp">
 <link rel="preload" as="font" type="font/woff2" href="{% static 'fonts/sora-700.woff2' %}" crossorigin>
@@ -221,7 +221,7 @@ form{margin-top:20px;display:grid;gap:14px}
     <p>{% t "JamiiBot replies in Swahili and English, shares your prices and takes orders — while you run your business." %}</p>
     {% include 'chatbot/portal/_register_chat.html' %}
     {% include 'chatbot/portal/_register_perks.html' %}
-    <div class="trust"><span><i class="fas fa-circle-check"></i>{% t "7 days free" %}</span><span><i class="fas fa-circle-check"></i>{% t "No card needed" %}</span><span><i class="fas fa-circle-check"></i>{% t "Set up in 10 minutes" %}</span></div>
+    <div class="trust"><span><i class="fas fa-circle-check"></i>{% t "Free plan" %}</span><span><i class="fas fa-circle-check"></i>{% t "No card needed" %}</span><span><i class="fas fa-circle-check"></i>{% t "Set up in 10 minutes" %}</span></div>
   </aside>
 
   <section class="formside">
@@ -239,7 +239,7 @@ form{margin-top:20px;display:grid;gap:14px}
       </a>
       <div>
         <h1 class="h">{% t "Create your account" %}</h1>
-        <span class="pill"><span class="d"></span>{% t "Free for 7 days · No payment today" %}</span>
+        <span class="pill"><span class="d"></span>{% t "Free to start · Upgrade when you need more" %}</span>
       </div>
     </div>
 
@@ -253,7 +253,7 @@ form{margin-top:20px;display:grid;gap:14px}
     </div>
     {% endif %}
 
-    {% comment %} Wanaobonyeza "Start Free Trial" moja kwa moja hawaoni demo ya /bot/. Bila onyo hili, wanagundua kwenye hatua ya QR kwamba wanahitaji kifaa cha pili. {% endcomment %}
+    {% comment %} Wanaobonyeza "Start free" moja kwa moja hawaoni demo ya /bot/. Bila onyo hili, wanagundua kwenye hatua ya QR kwamba wanahitaji kifaa cha pili. {% endcomment %}
     <div class="notice">
       <i class="fas fa-mobile-screen-button"></i>
       {% if jb_lang == 'sw' %}<span><strong>Utahitaji vifaa viwili kuunganisha WhatsApp:</strong> simu ya biashara (yenye WhatsApp) na kifaa kingine — kompyuta au simu nyingine — kuonyesha QR. <a href="/bot/#demo">Tazama demo ya sekunde 45 →</a></span>{% else %}<span><strong>To connect WhatsApp you'll need two devices:</strong> your business phone (with WhatsApp) and another device — a computer or second phone — to show the QR code. <a href="/bot/#demo">Watch the 45-second demo →</a></span>{% endif %}
@@ -306,7 +306,7 @@ form{margin-top:20px;display:grid;gap:14px}
       {% endif %}
 
       <button type="submit" class="go" id="submitBtn">
-        <span>{% t "Start my free 7 days" %}</span><i class="fas fa-arrow-right"></i>
+        <span>{% t "Create my free account" %}</span><i class="fas fa-arrow-right"></i>
       </button>
     </form>
 
