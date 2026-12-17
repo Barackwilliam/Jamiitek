@@ -301,49 +301,54 @@ def report(bot, days):
     start_day = today - timedelta(days=days - 1)
     since = timezone.make_aware(datetime.combine(start_day, time.min))
 
+    # Hesabu zote 22 kwa swali MOJA la database (awali maswali 9 tofauti,
+    # kila moja safari ya ~0.15s kwenda Supabase).
+    from . import onetrip
+    cnt, tot = onetrip.count, onetrip.total
     convs = bot.conversations.filter(started_at__gte=since)
     web_q = Q(customer_phone__startswith='w')
-    c = convs.aggregate(total=Count('id'), web=Count('id', filter=web_q),
-                        wa=Count('id', filter=~web_q))
-    r = bot.conversations.filter(rated_at__gte=since).aggregate(
-        up=Count('id', filter=Q(rating='up')), down=Count('id', filter=Q(rating='down')))
-
+    rated = bot.conversations.filter(rated_at__gte=since)
     msgs = Message.objects.filter(conversation__bot=bot, created_at__gte=since)
-    m = msgs.aggregate(
-        inbound=Count('id', filter=Q(role='user')),
-        bot=Count('id', filter=Q(role='assistant') & ~Q(ai_model__in=livechat.OUT_OF_BAND)),
-        team=Count('id', filter=Q(ai_model=livechat.HUMAN)),
-        rescues=Count('id', filter=Q(ai_model=livechat.RESCUE)))
-
-    handoffs = bot.conversations.filter(handoff_at__gte=since).count()
-    mins, missed = first_response_times(bot, since)
-
     tickets = Ticket.objects.filter(bot=bot)
-    t = tickets.aggregate(opened=Count('id', filter=Q(created_at__gte=since)),
-                          closed=Count('id', filter=Q(closed_at__gte=since)),
-                          open_now=Count('id', filter=Q(status='open')))
-
-    v = WebVisitor.objects.filter(bot=bot).aggregate(
-        seen=Count('id', filter=Q(last_seen__gte=since)),
-        new=Count('id', filter=Q(first_seen__gte=since)))
-
+    visitors = WebVisitor.objects.filter(bot=bot)
     orders = Order.objects.filter(bot=bot)
-    o = orders.aggregate(
-        placed=Count('id', filter=Q(created_at__gte=since) & ~Q(status='cancelled')),
-        paid=Count('id', filter=Q(paid_at__gte=since, status__in=('paid', 'delivered'))),
-        revenue=Sum('total', filter=Q(paid_at__gte=since, status__in=('paid', 'delivered'))))
-
+    paid = orders.filter(paid_at__gte=since, status__in=('paid', 'delivered'))
     deals = Deal.objects.filter(bot=bot)
-    d = deals.aggregate(
-        won=Count('id', filter=Q(stage='won', closed_at__gte=since)),
-        won_value=Sum('amount', filter=Q(stage='won', closed_at__gte=since)),
-        lost=Count('id', filter=Q(stage='lost', closed_at__gte=since)),
-        open=Count('id', filter=Q(stage__in=OPEN_STAGES)),
-        open_value=Sum('amount', filter=Q(stage__in=OPEN_STAGES)))
+    won = deals.filter(stage='won', closed_at__gte=since)
+    open_deals = deals.filter(stage__in=OPEN_STAGES)
+    n = onetrip.fetch(
+        bot,
+        c_total=cnt(convs), c_web=cnt(convs.filter(web_q)), c_wa=cnt(convs.exclude(web_q)),
+        r_up=cnt(rated.filter(rating='up')), r_down=cnt(rated.filter(rating='down')),
+        m_inbound=cnt(msgs.filter(role='user')),
+        m_bot=cnt(msgs.filter(role='assistant').exclude(ai_model__in=livechat.OUT_OF_BAND)),
+        m_team=cnt(msgs.filter(ai_model=livechat.HUMAN)),
+        m_rescues=cnt(msgs.filter(ai_model=livechat.RESCUE)),
+        handoffs=cnt(bot.conversations.filter(handoff_at__gte=since)),
+        t_opened=cnt(tickets.filter(created_at__gte=since)),
+        t_closed=cnt(tickets.filter(closed_at__gte=since)),
+        t_open_now=cnt(tickets.filter(status='open')),
+        v_seen=cnt(visitors.filter(last_seen__gte=since)),
+        v_new=cnt(visitors.filter(first_seen__gte=since)),
+        o_placed=cnt(orders.filter(created_at__gte=since).exclude(status='cancelled')),
+        o_paid=cnt(paid), o_revenue=tot(paid, 'total'),
+        d_won=cnt(won), d_won_value=tot(won, 'amount'),
+        d_lost=cnt(deals.filter(stage='lost', closed_at__gte=since)),
+        d_open=cnt(open_deals), d_open_value=tot(open_deals, 'amount'))
+
+    def group(prefix):
+        return {k[len(prefix):]: (v or 0) if not k.endswith(('revenue', 'value')) else v
+                for k, v in n.items() if k.startswith(prefix)}
+
+    c, r, m = group('c_'), group('r_'), group('m_')
+    t, v, o, d = group('t_'), group('v_'), group('o_'), group('d_')
+    handoffs = n['handoffs'] or 0
+    # Hakuna aliyehitaji muhudumu? Hakuna swali la muda wa kujibu.
+    mins, missed = first_response_times(bot, since) if handoffs else ([], 0)
 
     # Mazungumzo mapya kwa siku, tovuti na WhatsApp (swali moja)
     by_day = {}
-    for row in (convs.annotate(_d=TruncDate('started_at'))
+    for row in [] if not c['total'] else (convs.annotate(_d=TruncDate('started_at'))
                 .values('_d').annotate(web=Count('id', filter=web_q), wa=Count('id', filter=~web_q))
                 .order_by()):
         by_day[row['_d']] = row
@@ -355,7 +360,7 @@ def report(bot, days):
 
     # Saa zenye jumbe nyingi za wateja (saa za Dar)
     hours = [0] * 24
-    for row in (msgs.filter(role='user')
+    for row in [] if not m['inbound'] else (msgs.filter(role='user')
                 .annotate(_h=ExtractHour('created_at', tzinfo=timezone.get_current_timezone()))
                 .values('_h').annotate(n=Count('id')).order_by()):
         if row['_h'] is not None:

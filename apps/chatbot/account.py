@@ -25,6 +25,24 @@ def is_member(request):
     return getattr(request, '_portal_member', None) is not None
 
 
+def bots_with_extras(**filters):
+    """BotConfig pamoja na vitu ambavyo kila ukurasa wa dashboard unahitaji.
+
+    Kwenye swali lile lile moja la bot (badala ya maswali 3-4 zaidi kwa ukurasa):
+    - kifurushi na mpango wake (`subscription__plan`),
+    - bot ya kwanza ya akaunti yenye kifurushi (`_jb_primary`, kwa plans.account_sub),
+    - idadi ya oda zinazomsubiri mmiliki (`_jb_open_orders`, beji ya menyu).
+    """
+    from django.db.models import OuterRef, Subquery
+    from .models import BotConfig, Order
+    from .onetrip import count
+    primary = (BotConfig.objects.filter(client=OuterRef('client'), subscription__isnull=False)
+               .order_by('created_at').values('pk')[:1])
+    waiting = Order.objects.filter(bot=OuterRef('pk'), status__in=Order.OPEN_STATUSES)
+    return (BotConfig.objects.select_related('client', 'subscription__plan').filter(**filters)
+            .annotate(_jb_primary=Subquery(primary), _jb_open_orders=count(waiting)))
+
+
 def resolve(request, create=True):
     """(client, bot) wa ombi hili — inasomwa mara moja tu kwa ombi.
 
@@ -33,7 +51,7 @@ def resolve(request, create=True):
     """
     if hasattr(request, '_portal_bot'):
         return request._portal_client, request._portal_bot
-    from .models import BotConfig, ChatbotClient
+    from .models import ChatbotClient
     user = request.user
     chosen = request.session.get(SESSION_BOT) if hasattr(request, 'session') else None
 
@@ -47,14 +65,14 @@ def resolve(request, create=True):
         return bot or bots.order_by('-created_at').first()
 
     member, client = None, None
-    bot = pick(BotConfig.objects.select_related('client').filter(client__user=user))
+    bot = pick(bots_with_extras(client__user=user))
     if bot is not None:
         client = bot.client
     else:
         member = member_of(user)
         if member is not None:
             client = member.client
-            bot = pick(BotConfig.objects.select_related('client').filter(client=client))
+            bot = pick(bots_with_extras(client=client))
         elif create:
             from .views import _get_or_create_client
             client = _get_or_create_client(user)

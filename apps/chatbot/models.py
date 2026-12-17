@@ -348,7 +348,10 @@ class BotConfig(models.Model):
     @property
     def open_orders_count(self):
         """Oda zinazomsubiri mmiliki (mpya / mteja amesema amelipa) — beji ya menyu."""
-        return self.orders.filter(status__in=('new', 'payment_sent')).count() if self.pk else 0
+        # account.resolve inaileta pamoja na bot (swali lile lile moja)
+        if hasattr(self, '_jb_open_orders'):
+            return self._jb_open_orders or 0
+        return self.orders.filter(status__in=Order.OPEN_STATUSES).count() if self.pk else 0
 
     def is_owner(self, sender):
         """
@@ -1293,6 +1296,7 @@ class Order(models.Model):
     total          = models.PositiveIntegerField(default=0)
     delivery       = models.CharField(max_length=300, blank=True, help_text="Delivery place")
     status         = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
+    OPEN_STATUSES  = ('new', 'payment_sent')     # zinamsubiri mmiliki (beji ya menyu)
     payment_ref    = models.CharField(max_length=60, blank=True, help_text="Transaction number sent by the customer")
     created_at     = models.DateTimeField(auto_now_add=True)
     updated_at     = models.DateTimeField(auto_now=True)

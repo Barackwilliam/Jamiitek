@@ -698,17 +698,30 @@ def chatbot_dashboard(request):
     if not bot:
         return redirect('chatbot_setup_wizard')
 
-    # Hesabu nne kwa maswali mawili ya database (kila swali ni safari ya Supabase)
-    from django.db.models import Count, Q
-    c = bot.conversations.aggregate(total=Count('id'), users=Count('customer_phone', distinct=True))
-    m = Message.objects.filter(conversation__bot=bot).aggregate(
-        total=Count('id'), today=Count('id', filter=Q(created_at__date=date.today())))
-    total_convs, unique_users = c['total'], c['users']
-    total_msgs, today_msgs = m['total'], m['today']
+    # Hesabu nne + chati ya siku 7 kwa swali MOJA la database (onetrip).
+    # Kifurushi (`sub`) kilikuja pamoja na bot kwenye account.resolve.
+    from datetime import datetime, time as _time
+    from . import onetrip
+    msgs = Message.objects.filter(conversation__bot=bot)
+    convs = Conversation.objects.filter(bot=bot)
 
-    from .stats import daily_counts
-    analytics_7d = daily_counts(
-        Message.objects.filter(conversation__bot=bot, role='user'), 7)
+    def _day(d):
+        start = timezone.make_aware(datetime.combine(d, _time.min))
+        return {'created_at__gte': start, 'created_at__lt': start + timedelta(days=1)}
+
+    today = date.today()
+    week = [today - timedelta(days=6 - i) for i in range(7)]
+    parts = {'convs': onetrip.count(convs),
+             'users': onetrip.count(convs, distinct='customer_phone'),
+             'msgs': onetrip.count(msgs),
+             'today': onetrip.count(msgs.filter(**_day(today)))}
+    for i, d in enumerate(week):
+        parts[f'd{i}'] = onetrip.count(msgs.filter(role='user', **_day(d)))
+    n = onetrip.fetch(bot, **parts)
+    total_convs, unique_users = n['convs'] or 0, n['users'] or 0
+    total_msgs, today_msgs = n['msgs'] or 0, n['today'] or 0
+    analytics_7d = [{'date': d.strftime('%d %b'), 'count': n[f'd{i}'] or 0}
+                    for i, d in enumerate(week)]
 
     context = {
         'client': client, 'bot': bot,
@@ -822,16 +835,22 @@ def chatbot_conversations(request):
     from . import inbox
     convs  = bot.conversations.order_by('-last_message_at')
 
-    from django.db.models import Count, Q
-    c = bot.conversations.aggregate(
-        total=Count('id'), users=Count('customer_phone', distinct=True),
-        today=Count('id', filter=Q(started_at__date=date.today())),
-        waiting=Count('id', filter=Q(is_human_handoff=True)))
+    # Hesabu tano kwa swali MOJA la database (onetrip)
+    from . import onetrip
+    c = onetrip.fetch(
+        bot, total=onetrip.count(convs),
+        users=onetrip.count(convs, distinct='customer_phone'),
+        today=onetrip.count(convs.filter(started_at__date=date.today())),
+        waiting=onetrip.count(convs.filter(is_human_handoff=True)),
+        msgs=onetrip.count(Message.objects.filter(conversation__bot=bot)))
+    c = {k: v or 0 for k, v in c.items()}
     total_convs, unique_customers, today_convs = c['total'], c['users'], c['today']
-    total_msgs    = Message.objects.filter(conversation__bot=bot).count()
+    total_msgs    = c['msgs']
 
-    # Wanaosubiri binadamu wanatangulia — hao ndio wanaoweza kuondoka
-    waiting = inbox.decorate(convs.filter(is_human_handoff=True).order_by('handoff_at'))
+    # Wanaosubiri binadamu wanatangulia — hao ndio wanaoweza kuondoka.
+    # Hakuna anayesubiri (kawaida)? Hakuna swali.
+    waiting = (inbox.decorate(convs.filter(is_human_handoff=True).order_by('handoff_at'))
+               if c['waiting'] else [])
 
     rows = inbox.decorate(inbox.with_last_message(convs)[:inbox.LIST_LIMIT])
     all_tags = sorted({t for r in rows for t in (r.tags or [])})
@@ -1310,7 +1329,7 @@ def chatbot_billing(request):
         'currency': currency, 'usd': usd,
         'topup_packs': plans.topup_packs(currency),
         'current_tier': plans.tier_of(sub.plan) if sub else 0,
-        'referral': referrals.summary(client, request),
+        'referral': referrals.summary(client, request, bot),
         'mpesa_number': _contact()['mpesa'],
     })
 

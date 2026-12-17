@@ -95,11 +95,15 @@ def reward(client):
     return True
 
 
-def summary(client, request):
-    """Kwa ukurasa wa malipo — link ya kualika (kwa wateja wa Bure)."""
+def summary(client, request, bot=None):
+    """Kwa ukurasa wa malipo — link ya kualika (kwa wateja wa Bure).
+
+    `bot` (ya account.resolve) inajua tayari kifurushi cha akaunti — hakuna
+    swali la ziada la kutafuta bot ya kwanza.
+    """
     if client is None or not client.referral_code:
         return None
-    first = plans.primary_bot(client)
+    first = bot if bot is not None and hasattr(bot, '_jb_primary') else plans.primary_bot(client)
     if first is not None and plans.tier(first) > 0:
         return None
     from django.urls import reverse
