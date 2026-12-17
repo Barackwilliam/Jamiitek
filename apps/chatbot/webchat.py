@@ -698,7 +698,7 @@ def web_widget_js(request, bot_id):
         'botName':      bot.bot_name or 'JamiiBot',
         'businessName': bot.business_name or '',
         'greeting':     _clean_greeting(bot.greeting_msg or 'Karibu! Nitakusaidiaje leo?'),
-        'logo':         f'{origin}/static/img/jamiibot-icon.png',
+        'logo':         ws.icon_url(bot, origin),
         'brandUrl':     f'{origin}/bot/',
         'color':        color,
         'colorText':    ws.text_on(color),

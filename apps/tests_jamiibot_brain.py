@@ -33,6 +33,12 @@ class _BotMixin:
                       description="Duka la viatu na nguo Kariakoo.", status="active", is_active=True)
         fields.update(kw)
         self.bot = BotConfig.objects.create(**fields)
+        # Mteja wa kifurushi cha Pro (10,000/=): vipengele vyote vya dashboard
+        # viko wazi (angalia apps/chatbot/plans.py; vikomo vina majaribio yake
+        # kwenye tests_jamiibot_plans.py)
+        from apps.chatbot.models import BotSubscription, SubscriptionPlan
+        BotSubscription.objects.create(bot=self.bot, plan=SubscriptionPlan.objects.get(slug='pro'),
+                                       status='active')
         self.conv = Conversation.objects.create(bot=self.bot, customer_phone="255711000111")
         return self.bot
 

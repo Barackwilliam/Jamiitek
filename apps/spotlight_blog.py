@@ -71,7 +71,7 @@ CORE_FACTS = {
         'Replies in under 2 seconds and detects Swahili or English automatically',
         'Business owner gets their own conversation dashboard',
         'Can be ready in about 10 minutes with no coding',
-        'Starts from TSh 5,000 per month; free trial available at jamiitek.com/bot/',
+        'Free plan with 250 messages a month; paid plans from TSh 1,000 per month (US$2 outside Tanzania); 7-day free trial at jamiitek.com/bot/',
     ]),
     'builder': ('JamiiTek Website Builder', [
         'Drag & drop website builder, no coding needed',
@@ -133,7 +133,9 @@ def gather_topics():
         for p in SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order'):
             limit = 'unlimited messages' if p.msg_limit == 0 else f'{p.msg_limit:,} messages/month'
             feats = ', '.join(str(f) for f in (p.features or [])[:6])
-            plans.append(f'{p.name} plan: TSh {p.price_tzs:,}/month, {limit}' + (f' — {feats}' if feats else ''))
+            price = (f'TSh {p.price_tzs:,}/month (US${p.price_usd:.0f} outside Tanzania)'
+                     if p.price_tzs else 'free')
+            plans.append(f'{p.name} plan: {price}, {limit}' + (f' — {feats}' if feats else ''))
         if plans:
             name, facts = topics['jamiibot']
             topics['jamiibot-plans'] = ('JamiiBot plans and pricing', facts[:3] + plans)

@@ -157,7 +157,7 @@
     .f-tag{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:10px;font-weight:600;background:rgba(184,247,77,.1);border:1px solid rgba(184,247,77,.2);color:var(--lime);padding:3px 9px;border-radius:100px}
 
     /* PRICING */
-    .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:1000px;margin:0 auto}
+    .pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;max-width:1240px;margin:0 auto}
     .price-card{background:#fff;border:2px solid var(--border);border-radius:20px;padding:30px;transition:all .2s;position:relative;overflow:hidden}
     .price-card.popular{border-color:var(--ink);background:var(--ink)}
     .price-card.popular::before{content:'Most Popular';position:absolute;top:16px;right:-28px;background:var(--lime);color:var(--ink);font-family:var(--mono);font-size:10px;font-weight:800;padding:4px 40px;transform:rotate(45deg);letter-spacing:1px}
@@ -783,34 +783,35 @@
 <section class="section" id="pricing" style="background:var(--bg)">
   <div class="section-inner">
     <div class="mz-head"><div class="mz-say"><span class="who">JamiiBot</span><h2>Simple plans, no surprises</h2><span class="at">10:20</span></div></div>
-    <p class="section-sub"><strong>Try everything free for 7 days — no payment to start.</strong> Pick a plan only if you decide to keep going, and pay by M-Pesa, Tigo Pesa, Airtel Money or bank.</p>
+    <p class="section-sub"><strong>Start free, with 7 days of the Business plan to try everything.</strong> Keep the Free plan for as long as you like, or pick a paid plan by M-Pesa, Tigo Pesa, Airtel Money, bank or card. Outside Tanzania? Pay in US dollars by card.</p>
     {# Mipango inatoka database (SubscriptionPlan) — bei ikibadilishwa kwenye admin inabadilika hapa pia #}
     <div class="pricing-grid">
       {% for plan in plans %}
-      <div class="price-card{% if forloop.counter == 2 %} popular{% endif %}">
+      <div class="price-card{% if plan.slug == 'basic' %} popular{% endif %}">
         <div class="price-plan">{{ plan.name }}</div>
-        <div class="price-amount">{{ plan.price_tzs|intcomma }}</div>
-        <div class="price-period">TZS / month</div>
+        <div class="price-amount">{% if plan.price_tzs %}{{ plan.price_tzs|intcomma }}{% else %}Free{% endif %}</div>
+        <div class="price-period">{% if plan.price_tzs %}TZS / month · ${{ plan.price_usd|floatformat:0 }} outside Tanzania{% else %}forever · $0 outside Tanzania{% endif %}</div>
         {% for f in plan.features %}<div class="price-feature"><i class="fas fa-check"></i> {{ f }}</div>{% endfor %}
         <div class="price-feature"><i class="fas fa-check"></i> Swahili + English</div>
-        <div class="price-feature"><i class="fas fa-check"></i> {% if plan.max_services %}Up to {{ plan.max_services }} services / FAQs{% else %}Unlimited services{% endif %}</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 7-day free trial</div>
-        <a href="/chatbot/register/?plan={{ plan.slug }}" class="btn-price">Start free trial</a>
+        <a href="/chatbot/register/?plan={{ plan.slug }}" class="btn-price">{% if plan.price_tzs %}Start free trial{% else %}Start free{% endif %}</a>
       </div>
       {% empty %}
       {# Hakuna mipango kwenye database (mf. DB mpya): bei rasmi #}
-      <div class="price-card"><div class="price-plan">Starter</div><div class="price-amount">5,000</div><div class="price-period">TZS / month</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 5,000 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> WhatsApp + website widget</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 7-day free trial</div><a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
-      <div class="price-card popular"><div class="price-plan">Business</div><div class="price-amount">10,000</div><div class="price-period">TZS / month</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 10,000 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> Full analytics</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 7-day free trial</div><a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
-      <div class="price-card"><div class="price-plan">Enterprise</div><div class="price-amount">15,000</div><div class="price-period">TZS / month</div>
-        <div class="price-feature"><i class="fas fa-check"></i> Unlimited messages</div><div class="price-feature"><i class="fas fa-check"></i> Priority support</div>
-        <div class="price-feature"><i class="fas fa-check"></i> 7-day free trial</div><a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
+      <div class="price-card"><div class="price-plan">Free</div><div class="price-amount">Free</div><div class="price-period">forever · $0 outside Tanzania</div>
+        <div class="price-feature"><i class="fas fa-check"></i> 250 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> Website chat</div>
+        <a href="/chatbot/register/" class="btn-price">Start free</a></div>
+      <div class="price-card"><div class="price-plan">Starter</div><div class="price-amount">1,000</div><div class="price-period">TZS / month · $2 outside Tanzania</div>
+        <div class="price-feature"><i class="fas fa-check"></i> 1,500 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> Your own logo and colours</div>
+        <a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
+      <div class="price-card popular"><div class="price-plan">Business</div><div class="price-amount">5,000</div><div class="price-period">TZS / month · $5 outside Tanzania</div>
+        <div class="price-feature"><i class="fas fa-check"></i> 7,000 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> WhatsApp + website in one inbox</div>
+        <a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
+      <div class="price-card"><div class="price-plan">Pro</div><div class="price-amount">10,000</div><div class="price-period">TZS / month · $10 outside Tanzania</div>
+        <div class="price-feature"><i class="fas fa-check"></i> 15,000 messages / month</div><div class="price-feature"><i class="fas fa-check"></i> 3 bots, many agents, bookings</div>
+        <a href="/chatbot/register/" class="btn-price">Start free trial</a></div>
       {% endfor %}
     </div>
-    <p class="price-note"><i class="fab fa-whatsapp"></i> Not sure which plan? <a href="https://wa.me/{% contact "wa" %}?text=Habari%20JamiiTek%2C%20nahitaji%20ushauri%20wa%20mpango%20wa%20JamiiBot" target="_blank" rel="noopener">Ask our team on WhatsApp</a> — every plan starts with 7 free days.</p>
+    <p class="price-note"><i class="fab fa-whatsapp"></i> Not sure which plan? <a href="https://wa.me/{% contact "wa" %}?text=Habari%20JamiiTek%2C%20nahitaji%20ushauri%20wa%20mpango%20wa%20JamiiBot" target="_blank" rel="noopener">Ask our team on WhatsApp</a> — every account starts with 7 free days of Business.</p>
   </div>
 </section>
 

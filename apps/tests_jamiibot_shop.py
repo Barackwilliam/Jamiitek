@@ -41,7 +41,8 @@ class JamiiBotShopTest(TestCase):
     def setUp(self):
         from apps.chatbot.models import BotConfig, BotSubscription, ChatbotClient, Product, SubscriptionPlan
         cache.clear()
-        plan = SubscriptionPlan.objects.filter(is_active=True).order_by('price_tzs').first()
+        # Katalogi na WhatsApp ni vya kifurushi cha 5,000/= (basic) na kuendelea
+        plan = SubscriptionPlan.objects.get(slug='basic')
         self.user = User.objects.create_user('mamaduka', 'md@x.com', 'Sahihi-Kabisa-2026')
         cl = ChatbotClient.objects.create(user=self.user, full_name='Mama Duka',
                                           business_name='Duka la Mama', email='md@x.com')

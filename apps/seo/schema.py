@@ -180,49 +180,36 @@ def jamiibot_product_schema(plans=None):
             "Powered by Groq AI (llama-3.3-70b)"
         ],
         "offers": [
-            {
-                "@type": "Offer",
-                "name": "Starter Plan",
-                "price": "5000",
-                "priceCurrency": "TZS",
-                "billingIncrement": "P1M",
-                "description": "5,000 messages per month",
-                "url": f"{SITE_URL}/chatbot/register/"
-            },
-            {
-                "@type": "Offer",
-                "name": "Business Plan",
-                "price": "10000",
-                "priceCurrency": "TZS",
-                "billingIncrement": "P1M",
-                "description": "10,000 messages per month — Most Popular",
-                "url": f"{SITE_URL}/chatbot/register/?plan=pro"
-            },
-            {
-                "@type": "Offer",
-                "name": "Enterprise Plan",
-                "price": "15000",
-                "priceCurrency": "TZS",
-                "billingIncrement": "P1M",
-                "description": "Unlimited messages per month",
-                "url": f"{SITE_URL}/chatbot/register/?plan=enterprise"
-            }
+            {"@type": "Offer", "name": "Free Plan", "price": "0", "priceCurrency": "TZS",
+             "description": "250 messages per month", "url": f"{SITE_URL}/chatbot/register/"},
+            {"@type": "Offer", "name": "Starter Plan", "price": "1000", "priceCurrency": "TZS",
+             "billingIncrement": "P1M", "description": "1,500 messages per month",
+             "url": f"{SITE_URL}/chatbot/register/?plan=mwanzo"},
+            {"@type": "Offer", "name": "Business Plan", "price": "5000", "priceCurrency": "TZS",
+             "billingIncrement": "P1M", "description": "7,000 messages per month",
+             "url": f"{SITE_URL}/chatbot/register/?plan=basic"},
+            {"@type": "Offer", "name": "Pro Plan", "price": "10000", "priceCurrency": "TZS",
+             "billingIncrement": "P1M", "description": "15,000 messages per month",
+             "url": f"{SITE_URL}/chatbot/register/?plan=pro"},
         ],
         "provider": {"@id": f"{SITE_URL}/#organization"},
         "inLanguage": ["en", "sw"],
-        "countriesSupported": "TZ",
         "availableOnDevice": "WhatsApp"
     }
     if plans:
-        data["offers"] = [{
-            "@type": "Offer",
-            "name": f"{p.name} Plan" if 'plan' not in p.name.lower() else p.name,
-            "price": str(p.price_tzs),
-            "priceCurrency": "TZS",
-            "description": ("Unlimited messages per month" if not p.msg_limit
-                            else f"{p.msg_limit:,} messages per month"),
-            "url": f"{SITE_URL}/chatbot/register/?plan={p.slug}",
-        } for p in plans]
+        offers = []
+        for p in plans:
+            name = f"{p.name} Plan" if 'plan' not in p.name.lower() else p.name
+            desc = ("Unlimited messages per month" if not p.msg_limit
+                    else f"{p.msg_limit:,} messages per month")
+            url = f"{SITE_URL}/chatbot/register/?plan={p.slug}"
+            offers.append({"@type": "Offer", "name": name, "price": str(p.price_tzs),
+                           "priceCurrency": "TZS", "description": desc, "url": url})
+            # Wateja wa nje ya Tanzania hulipa kwa dola (kadi kupitia Pesapal)
+            if p.price_tzs and getattr(p, 'price_usd', None):
+                offers.append({"@type": "Offer", "name": name, "price": f"{p.price_usd:.0f}",
+                               "priceCurrency": "USD", "description": desc, "url": url})
+        data["offers"] = offers
     return data
 
 

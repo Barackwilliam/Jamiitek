@@ -18,6 +18,10 @@ class SubscriptionPlan(models.Model):
     name         = models.CharField(max_length=60)
     slug         = models.SlugField(unique=True)
     price_tzs    = models.PositiveIntegerField(help_text="Monthly price in TZS")
+    # Wateja walio nje ya Tanzania wanaona na kulipa kwa dola (Pesapal, kadi).
+    # Si kubadilisha TZS kwa kiwango cha siku: ni bei za mmiliki ($2, $5, $10).
+    price_usd    = models.DecimalField(max_digits=8, decimal_places=2, default=0,
+                                       help_text="Monthly price in USD (customers outside Tanzania)")
     msg_limit    = models.PositiveIntegerField(help_text="Messages per month (0=unlimited)")
     max_services = models.PositiveIntegerField(default=10, help_text="Max services/FAQs")
     features     = models.JSONField(default=list, help_text="List of feature strings")
@@ -45,12 +49,28 @@ class ChatbotClient(models.Model):
     email            = models.EmailField()
     phone            = models.CharField(max_length=20)
     country          = models.CharField(max_length=60, default='Tanzania')
+    # Nje ya Tanzania: bei na malipo kwa dola. Inawekwa wakati wa kujisajili
+    # kutoka nchi aliyochagua; wateja wa zamani wanabaki TZS.
+    CURRENCY_CHOICES = [('TZS', 'TZS'), ('USD', 'USD')]
+    currency         = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='TZS')
+    # Lugha ya dashboard (kitufe cha EN/SW). Wateja wa zamani: English, kama awali.
+    LANGUAGE_CHOICES = [('en', 'English'), ('sw', 'Kiswahili')]
+    ui_language      = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default='en')
     city             = models.CharField(max_length=60, default='Dar es Salaam')
     api_key          = models.CharField(max_length=64, unique=True, editable=False)
     is_verified      = models.BooleanField(default=False)
     is_active        = models.BooleanField(default=True)
     created_at       = models.DateTimeField(auto_now_add=True)
     notes            = models.TextField(blank=True)
+    # ── Rufaa (angalia `chatbot/referrals.py`) ─────────────────
+    # Mteja wa bure akimleta rafiki, wote wawili wanapata jumbe 100
+    # za ziada pale bot ya rafiki inapoanza kufanya kazi.
+    referral_code    = models.CharField(max_length=12, blank=True, db_index=True,
+                                        help_text="Msimbo wa kualika marafiki (?ref=)")
+    referred_by      = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL,
+                                         related_name='referrals')
+    referral_rewarded = models.BooleanField(default=False,
+                                            help_text="Zawadi ya rufaa imeshatolewa kwa mteja huyu na aliyemleta")
 
     class Meta:
         verbose_name = "Chatbot Client"
@@ -61,6 +81,8 @@ class ChatbotClient(models.Model):
     def save(self, *args, **kwargs):
         if not self.api_key:
             self.api_key = secrets.token_hex(32)
+        if not self.referral_code:
+            self.referral_code = secrets.token_hex(4).upper()
         super().save(*args, **kwargs)
 
     @property
@@ -203,6 +225,15 @@ class BotConfig(models.Model):
                                              help_text="Ask website visitors to rate the chat")
     widget_hide_branding = models.BooleanField(default=False,
                                                help_text="Hide 'Powered by JamiiBot' (paid plans only)")
+    # Picha ya mmiliki badala ya ikoni ya JamiiBot (kifurushi cha 1,000/= na kuendelea)
+    widget_icon        = models.URLField(max_length=500, blank=True,
+                                         help_text="Custom chat icon/logo (paid plans only)")
+    # ── Miadi (angalia `chatbot/appointments.py`) — kifurushi cha 10,000/= ─
+    booking_enabled    = models.BooleanField(default=False,
+                                             help_text="Let customers book appointments through the bot")
+    # {"services": ["Kusuka", ...], "days": [0..6], "start": "08:00", "end": "17:00", "slot": 60}
+    booking_settings   = models.JSONField(default=dict, blank=True,
+                                          help_text="Services, days and hours for appointments")
     rescue_minutes     = models.PositiveSmallIntegerField(
         default=3, help_text="Minutes a website visitor waits for your team before the bot takes over")
     # Salamu za kiotomatiki (angalia `chatbot/triggers.py`):
@@ -781,6 +812,10 @@ class BotSubscription(models.Model):
     usage_period_start = models.DateField(
         null=True, blank=True,
         help_text="Mwanzo wa kipindi cha sasa cha kuhesabu jumbe")
+    # Jumbe za ziada (top-up na zawadi za rufaa). Hazipotei mwisho wa mwezi:
+    # zinatumika tu baada ya jumbe za mwezi kwisha.
+    bonus_messages = models.PositiveIntegerField(default=0,
+                                                 help_text="Jumbe za ziada (top-up/rufaa) zisizoisha kila mwezi")
     auto_renew   = models.BooleanField(default=True)
     created_at   = models.DateTimeField(auto_now_add=True)
 
@@ -880,13 +915,35 @@ class BotSubscription(models.Model):
         return True
 
     @property
-    def messages_remaining(self):
+    def monthly_remaining(self):
+        """Jumbe za mwezi huu zilizobaki (bila za ziada)."""
         if self.plan.is_unlimited:
             return 999999
         # Kipindi kikiwa kimepita, hesabu ya zamani haihusiki tena
         if self.usage_period_start and self.usage_period_start != self._period_start():
             return self.plan.msg_limit
         return max(self.plan.msg_limit - self.messages_used, 0)
+
+    @property
+    def messages_remaining(self):
+        if self.plan.is_unlimited:
+            return 999999
+        return self.monthly_remaining + (self.bonus_messages or 0)
+
+    def use_message(self):
+        """Hesabu jibu moja la bot: jumbe za mwezi kwanza, kisha za ziada.
+
+        `F()` — bot inaweza kupokea jumbe mbili kwa wakati mmoja; kusoma na
+        kuandika thamani kungepoteza moja.
+        """
+        from django.db.models import F
+        if self.plan.is_unlimited or self.monthly_remaining > 0 or not self.bonus_messages:
+            BotSubscription.objects.filter(pk=self.pk).update(messages_used=F('messages_used') + 1)
+            self.messages_used += 1
+        else:
+            BotSubscription.objects.filter(pk=self.pk, bonus_messages__gt=0).update(
+                bonus_messages=F('bonus_messages') - 1)
+            self.bonus_messages -= 1
 
     @property
     def usage_percent(self):
@@ -907,8 +964,17 @@ class SubscriptionPayment(models.Model):
         ('rejected', 'Rejected'),
     ]
 
+    KIND_CHOICES = [
+        ('plan',  'Kifurushi'),
+        ('topup', 'Jumbe za ziada'),
+    ]
+
     subscription    = models.ForeignKey(BotSubscription, on_delete=models.CASCADE, related_name='payments')
-    amount          = models.PositiveIntegerField(help_text="TZS")
+    kind            = models.CharField(max_length=10, choices=KIND_CHOICES, default='plan')
+    # Kwa top-up: idadi ya jumbe zinazonunuliwa
+    messages        = models.PositiveIntegerField(default=0, help_text="Top-up: jumbe zinazoongezwa")
+    amount          = models.PositiveIntegerField(help_text="Kiasi kwa `currency` (TZS au dola nzima)")
+    currency        = models.CharField(max_length=3, default='TZS')
     months_covered  = models.PositiveSmallIntegerField(default=1)
     # Mpango ambao mteja alichagua kwenye fomu. Unatumika wakati wa
     # kuthibitisha — awali ulipotea kabisa.
@@ -1248,3 +1314,49 @@ class Order(models.Model):
         """Namba halisi tu — si kitambulisho cha chat ya tovuti wala LID (tarakimu 15+)."""
         p = self.customer_phone or ''
         return p if p.lstrip('+').isdigit() and 9 <= len(p.lstrip('+')) <= 14 else ''
+
+
+# ─────────────────────────────────────────────
+# MIADI (kifurushi cha 10,000/=) — angalia `chatbot/appointments.py`
+# ─────────────────────────────────────────────
+class Appointment(models.Model):
+    STATUS_CHOICES = [
+        ('booked',    'Booked'),
+        ('done',      'Done'),
+        ('cancelled', 'Cancelled'),
+    ]
+    bot            = models.ForeignKey(BotConfig, on_delete=models.CASCADE, related_name='appointments')
+    conversation   = models.ForeignKey(Conversation, on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name='appointments')
+    customer_name  = models.CharField(max_length=120, blank=True)
+    customer_phone = models.CharField(max_length=40, blank=True)
+    service        = models.CharField(max_length=120, blank=True)
+    starts_at      = models.DateTimeField(db_index=True)
+    status         = models.CharField(max_length=12, choices=STATUS_CHOICES, default='booked')
+    notes          = models.CharField(max_length=300, blank=True)
+    reminded_at    = models.DateTimeField(null=True, blank=True,
+                                          help_text="Kumbusho la WhatsApp lilipotumwa")
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['starts_at']
+
+    def __str__(self):
+        return f"{self.customer_name or self.customer_phone} — {self.service} ({self.starts_at:%d/%m %H:%M})"
+
+
+# ─────────────────────────────────────────────
+# WAHUDUMU (kifurushi cha 10,000/=) — wanaingia kujibu wateja
+# ─────────────────────────────────────────────
+class TeamMember(models.Model):
+    client     = models.ForeignKey(ChatbotClient, on_delete=models.CASCADE, related_name='team')
+    user       = models.OneToOneField(User, on_delete=models.CASCADE, related_name='chatbot_team')
+    name       = models.CharField(max_length=120)
+    is_active  = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.name} ({self.client.business_name})"

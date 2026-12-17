@@ -1,10 +1,10 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+{% load static jb_i18n %}<!DOCTYPE html>
+<html lang="{% if jb_lang == 'sw' %}sw{% else %}en{% endif %}" data-theme="dark">
 <head>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Create your account — JamiiBot</title>
+<title>{% t "Create your account" %} — JamiiBot</title>
 <meta name="description" content="Create your JamiiBot account. Free for 7 days, no payment today.">
 {% include 'includes/seo_meta.html' with seo_title="Create your JamiiBot account — AI WhatsApp assistant, free for 7 days" seo_desc="Create your JamiiBot account. Free for 7 days, no payment today." %}
 <link rel="icon" type="image/png" href="{% static 'img/jamiibot-favicon.png' %}">
@@ -196,19 +196,32 @@ form{margin-top:20px;display:grid;gap:14px}
 .foot a:hover{text-decoration:underline}
 .tos{margin-top:12px;text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.6}
 .tos a{color:var(--ink2)}
+/* Lugha (EN/SW) na nchi */
+.lang{position:fixed;top:14px;right:14px;z-index:5;display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;background:rgba(4,16,31,.7);backdrop-filter:blur(8px)}
+.lang a{padding:6px 12px;font:700 12px var(--body);color:var(--ink3);text-decoration:none;letter-spacing:.04em}
+.lang a.on{background:var(--gold);color:#04101F}
+.f select{width:100%;height:56px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--ink);font:500 15px var(--body);padding:20px 16px 6px 46px;outline:none;appearance:none;-webkit-appearance:none}
+.f select option{background:#0C1B30;color:var(--ink)}
+.f select+label{top:8px;transform:none;font-size:11px;font-weight:600;color:var(--ink2)}
+.f select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,166,35,.14)}
+.cur{margin:-4px 0 0;font-size:12px;color:var(--ink3)}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i></i><i></i></div>
+<nav class="lang" aria-label="{% t "Language" %}">
+  <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang != 'sw' %}on{% endif %}" hreflang="en">EN</a>
+  <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang == 'sw' %}on{% endif %}" hreflang="sw">SW</a>
+</nav>
 
 <main class="split">
   <aside class="show" aria-label="About JamiiBot">
     <a href="/bot/" class="brand"><img src="{% static 'img/jamiibot-icon.png' %}" alt="" width="38" height="38">Jamii<b>Bot</b></a>
-    <h2>Your WhatsApp, answering customers <em>24/7.</em></h2>
-    <p>JamiiBot replies in Swahili and English, shares your prices and takes orders — while you run your business.</p>
+    <h2>{% t "Your WhatsApp, answering customers" %} <em>24/7.</em></h2>
+    <p>{% t "JamiiBot replies in Swahili and English, shares your prices and takes orders — while you run your business." %}</p>
     {% include 'chatbot/portal/_register_chat.html' %}
     {% include 'chatbot/portal/_register_perks.html' %}
-    <div class="trust"><span><i class="fas fa-circle-check"></i>7 days free</span><span><i class="fas fa-circle-check"></i>No card needed</span><span><i class="fas fa-circle-check"></i>Set up in 10 minutes</span></div>
+    <div class="trust"><span><i class="fas fa-circle-check"></i>{% t "7 days free" %}</span><span><i class="fas fa-circle-check"></i>{% t "No card needed" %}</span><span><i class="fas fa-circle-check"></i>{% t "Set up in 10 minutes" %}</span></div>
   </aside>
 
   <section class="formside">
@@ -225,8 +238,8 @@ form{margin-top:20px;display:grid;gap:14px}
         </span>
       </a>
       <div>
-        <h1 class="h">Create your account</h1>
-        <span class="pill"><span class="d"></span>Free for 7 days &middot; No payment today</span>
+        <h1 class="h">{% t "Create your account" %}</h1>
+        <span class="pill"><span class="d"></span>{% t "Free for 7 days · No payment today" %}</span>
       </div>
     </div>
 
@@ -243,40 +256,47 @@ form{margin-top:20px;display:grid;gap:14px}
     {% comment %} Wanaobonyeza "Start Free Trial" moja kwa moja hawaoni demo ya /bot/. Bila onyo hili, wanagundua kwenye hatua ya QR kwamba wanahitaji kifaa cha pili. {% endcomment %}
     <div class="notice">
       <i class="fas fa-mobile-screen-button"></i>
-      <span><strong>Utahitaji vifaa viwili kuunganisha WhatsApp:</strong> simu ya biashara (yenye WhatsApp) na kifaa kingine — kompyuta au simu nyingine — kuonyesha QR. <a href="/bot/#demo">Tazama demo ya sekunde 45 →</a></span>
+      {% if jb_lang == 'sw' %}<span><strong>Utahitaji vifaa viwili kuunganisha WhatsApp:</strong> simu ya biashara (yenye WhatsApp) na kifaa kingine — kompyuta au simu nyingine — kuonyesha QR. <a href="/bot/#demo">Tazama demo ya sekunde 45 →</a></span>{% else %}<span><strong>To connect WhatsApp you'll need two devices:</strong> your business phone (with WhatsApp) and another device — a computer or second phone — to show the QR code. <a href="/bot/#demo">Watch the 45-second demo →</a></span>{% endif %}
     </div>
     <div class="one">{% include 'includes/one_account_note.html' %}</div>
 
     <form method="post" id="regForm" novalidate>
       {% csrf_token %}
 
-      <div class="grp">You &amp; your business</div>
+      <div class="grp">{% t "You & your business" %}</div>
       <div class="two">
         <div class="f"><i class="fas fa-user ico"></i>
           <input id="full_name" type="text" name="full_name" placeholder="Juma Hassan" required autocomplete="name" value="{{ request.POST.full_name }}">
-          <label for="full_name">Your name</label></div>
+          <label for="full_name">{% t "Your name" %}</label></div>
         <div class="f"><i class="fas fa-store ico"></i>
           <input id="business_name" type="text" name="business_name" placeholder="JamiiBot" required autocomplete="organization" value="{{ request.POST.business_name }}">
-          <label for="business_name">Business name</label></div>
+          <label for="business_name">{% t "Business name" %}</label></div>
       </div>
 
       <div class="f"><i class="fas fa-envelope ico"></i>
         <input id="email" type="email" name="email" placeholder="you@example.com" required autocomplete="email" inputmode="email" value="{{ request.POST.email }}">
-        <label for="email">Email</label></div>
+        <label for="email">{% t "Email" %}</label></div>
+
+      <div class="f"><i class="fas fa-globe-africa ico"></i>
+        <select id="country" name="country" required>
+          {% for c in countries %}<option value="{{ c }}" {% if c == country %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        <label for="country">{% t "Country" %}</label></div>
+      <p class="cur" id="curNote" data-tz="{% t "Prices are shown in Tanzanian shillings." %}" data-usd="{% t "Prices are shown in US dollars and paid by card." %}"></p>
 
       <div class="f"><i class="fab fa-whatsapp ico" style="color:var(--wa)"></i>
         <input id="phone" type="tel" name="phone" placeholder="+255 7XX XXX XXX" autocomplete="tel" inputmode="tel" value="{{ request.POST.phone }}">
-        <label for="phone">WhatsApp number</label>
-        <span class="tag">Optional</span></div>
+        <label for="phone">{% t "WhatsApp number" %}</label>
+        <span class="tag">{% t "Optional" %}</span></div>
 
-      <div class="grp">Sign-in details</div>
+      <div class="grp">{% t "Sign-in details" %}</div>
       <div class="two">
         <div class="f"><i class="fas fa-at ico"></i>
           <input id="username" type="text" name="username" placeholder="juma123" required autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" value="{{ request.POST.username }}">
-          <label for="username">Username</label></div>
+          <label for="username">{% t "Username" %}</label></div>
         <div class="f eye-f"><i class="fas fa-lock ico"></i>
           <input id="password" type="password" name="password" placeholder="8+ characters" required minlength="8" autocomplete="new-password">
-          <label for="password">Password</label>
+          <label for="password">{% t "Password" %}</label>
           <button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false"><i class="fas fa-eye"></i></button></div>
       </div>
       <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -286,12 +306,12 @@ form{margin-top:20px;display:grid;gap:14px}
       {% endif %}
 
       <button type="submit" class="go" id="submitBtn">
-        <span>Start my free 7 days</span><i class="fas fa-arrow-right"></i>
+        <span>{% t "Start my free 7 days" %}</span><i class="fas fa-arrow-right"></i>
       </button>
     </form>
 
-    <p class="foot">Already have an account? <a href="/chatbot/login/">Sign in</a></p>
-    <p class="tos">By continuing you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+    <p class="foot">{% t "Already have an account?" %} <a href="/chatbot/login/">{% t "Sign in" %}</a></p>
+    <p class="tos">{% t "By continuing you agree to our" %} <a href="#">{% t "Terms" %}</a> {% t "and" %} <a href="#">{% t "Privacy Policy" %}</a>.</p>
   </div>
   </section>
 </main>
@@ -329,11 +349,16 @@ form{margin-top:20px;display:grid;gap:14px}
     });
     if(first){e.preventDefault();first.focus();return;}
     btn.disabled=true;
-    btn.innerHTML='<span class="spin"></span><span>Creating your account…</span>';
+    btn.innerHTML='<span class="spin"></span><span>{% t "Creating your account…" %}</span>';
   });
   form.querySelectorAll('input').forEach(function(el){
     el.addEventListener('input',function(){el.classList.remove('bad')});
   });
+
+  // Tanzania -> TZS; nchi nyingine -> dola (kadi kupitia Pesapal)
+  var country=document.getElementById('country'), note=document.getElementById('curNote');
+  function cur(){note.textContent=country.value==='Tanzania'?note.dataset.tz:note.dataset.usd;}
+  country.addEventListener('change',cur); cur();
 })();
 </script>
 <script src="{% static 'js/interaction.js' %}" defer></script>

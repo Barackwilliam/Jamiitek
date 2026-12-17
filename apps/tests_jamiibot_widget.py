@@ -105,8 +105,11 @@ class SaveSettingsTests(_WidgetMixin, TestCase):
 
     def test_branding_stays_on_during_trial(self):
         from apps.chatbot.models import BotSubscription, SubscriptionPlan
-        plan = SubscriptionPlan.objects.create(name='Test', slug='test-widget', price_tzs=15000, msg_limit=0)
-        sub = BotSubscription.objects.create(bot=self.bot, plan=plan, status='trial')
+        # Kifurushi cha kulipia (1,000 na kuendelea) kinaruhusu kuondoa "Powered by"
+        sub = BotSubscription.objects.get(bot=self.bot)
+        sub.plan = SubscriptionPlan.objects.get(slug='mwanzo')
+        sub.status = 'trial'
+        sub.save()
         self.save(hide_branding='1')
         self.bot.refresh_from_db()
         self.assertFalse(self.bot.widget_hide_branding)
@@ -167,10 +170,11 @@ class WidgetScriptTests(_WidgetMixin, TestCase):
 
     def test_branding_only_hidden_on_paid_plan(self):
         from apps.chatbot.models import BotSubscription, SubscriptionPlan
+        BotSubscription.objects.filter(bot=self.bot).delete()
         self.bot.widget_hide_branding = True
         self.bot.save()
         self.assertTrue(self.widget_cfg()['branding'])   # hakuna kifurushi
-        plan = SubscriptionPlan.objects.create(name='Test', slug='test-widget', price_tzs=15000, msg_limit=0)
+        plan = SubscriptionPlan.objects.get(slug='mwanzo')
         BotSubscription.objects.create(bot=self.bot, plan=plan, status='active')
         self.bot.refresh_from_db()
         self.assertFalse(self.widget_cfg()['branding'])

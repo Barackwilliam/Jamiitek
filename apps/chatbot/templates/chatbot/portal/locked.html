@@ -1,0 +1,18 @@
+{% extends 'chatbot/portal/base.html' %}
+{% load jb_i18n %}
+{% block title %}{{ feature_label }} — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}{{ feature_label }}{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }} / {{ feature_label }}{% endblock %}
+{% block content %}
+<div class="jt-card f1" style="max-width:560px;margin:30px auto;text-align:center">
+  <div class="jt-card-body" style="padding:34px 26px">
+    <div style="font-size:38px;margin-bottom:10px">🔒</div>
+    <div style="font-family:var(--head);font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">{{ feature_label }} — {% t "is on a higher plan" %}</div>
+    <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:20px">
+      {% if need_plan %}{% t "It comes with the plan" %} <strong>{% t need_plan.name %}</strong> ({{ need_price }} / {% t "month" %}) {% t "and every plan above it." %}{% else %}{% t "Choose a bigger plan to use it." %}{% endif %}
+      {% if current_plan %}{% t "Your plan now:" %} <strong>{% t current_plan.name %}</strong>.{% endif %}
+    </div>
+    <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-green" style="justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+  </div>
+</div>
+{% endblock %}

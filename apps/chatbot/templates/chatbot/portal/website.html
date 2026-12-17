@@ -214,9 +214,9 @@
       <form id="wsForm" data-jt-skip data-url="{% url 'chatbot_widget_settings' %}" novalidate>
         {% csrf_token %}
         <div class="set-row">
-          <span class="set-lbl">Colour</span>
-          <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.</p>
-          <div class="swatches">
+          <span class="set-lbl">Colour{% if not wset.can_color %}<span class="paid-tag">FROM TZS 1,000</span>{% endif %}</span>
+          <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.{% if not wset.can_color %} The Free plan uses JamiiBot green. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a>{% endif %}</p>
+          <div class="swatches"{% if not wset.can_color %} style="opacity:.45;pointer-events:none"{% endif %}>
             {% for c in swatches %}<button type="button" class="sw{% if c == wset.color %} on{% endif %}" data-c="{{ c }}" style="background:{{ c }}" aria-label="{{ c }}"></button>{% endfor %}
             <input type="color" class="sw-pick" name="color" value="{{ wset.color }}" aria-label="Custom colour">
           </div>
@@ -268,8 +268,8 @@
 
         <div class="set-row">
           <label class="chk{% if not wset.can_hide_branding %} disabled{% endif %}"><input type="checkbox" name="hide_branding" value="1" {% if wset.hide_branding and wset.can_hide_branding %}checked{% endif %} {% if not wset.can_hide_branding %}disabled{% endif %}>
-            <span>Hide “Powered by JamiiBot”<span class="paid-tag">PAID PLANS</span>
-            {% if not wset.can_hide_branding %}<br><span style="color:var(--text-3)">Available once your plan is paid. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a></span>{% endif %}</span></label>
+            <span>Hide “Powered by JamiiBot”<span class="paid-tag">FROM TZS 1,000</span>
+            {% if not wset.can_hide_branding %}<br><span style="color:var(--text-3)">Available on a paid plan from TZS 1,000 a month (not during the free trial). <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a></span>{% endif %}</span></label>
         </div>
 
         <div class="set-foot">
@@ -282,7 +282,7 @@
         <div class="pv-stage{% if wset.position == 'left' %} left{% endif %}" id="pvStage">
           <div class="pv-panel">
             <div class="pv-head" id="pvHead">
-              <div class="pv-av"></div>
+              <div class="pv-av"{% if wset.icon %} style="background-image:url('{{ wset.icon }}')"{% endif %}></div>
               <div><div class="pv-title">{{ bot.bot_name }}</div>
                 <div class="pv-status"><span class="pv-dot" id="pvDot"></span><span id="pvStatus"></span></div></div>
             </div>
@@ -294,11 +294,26 @@
             <div class="pv-rate" id="pvRate"></div>
             <div class="pv-brand" id="pvBrand"></div>
           </div>
-          <div class="pv-launch" id="pvLaunch"></div>
+          <div class="pv-launch" id="pvLaunch"{% if wset.icon %} style="background-image:url('{{ wset.icon }}')"{% endif %}></div>
         </div>
         <div class="pv-cap" id="pvCap">Preview</div>
       </div>
     </div>
+
+    <div class="set-row" id="iconRow" style="margin-top:18px">
+          <span class="set-lbl">Chat icon / logo{% if not wset.can_icon %}<span class="paid-tag">FROM TZS 1,000</span>{% endif %}</span>
+          <p class="set-hint">Shown on the chat button and at the top of the chat. A square PNG or JPG works best.{% if not wset.can_icon %} The Free plan shows the JamiiBot icon. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a>{% endif %}</p>
+          {% if wset.can_icon %}
+          <form method="post" action="{% url 'chatbot_widget_icon' %}" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            {% csrf_token %}
+            <img src="{% if wset.icon %}{{ wset.icon }}{% else %}/static/img/jamiibot-icon.png{% endif %}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff">
+            <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" required style="font-size:12.5px;color:var(--text-2)">
+            <button type="submit" class="copy-btn">Upload</button>
+            {% if wset.icon %}<button type="submit" name="remove" value="1" formnovalidate class="copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-2)">Use JamiiBot icon</button>{% endif %}
+          </form>
+          {% endif %}
+        </div>
+
   </div>
 
   <!-- WELCOME MESSAGES (triggers) -->

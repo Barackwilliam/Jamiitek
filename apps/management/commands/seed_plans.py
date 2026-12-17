@@ -1,45 +1,17 @@
 """
 python manage.py seed_plans
 
-Seeds 3 subscription plans into the database.
-Run once after deployment.
+Inaweka vifurushi 4 vya JamiiBot (Bure, Starter, Business, Pro) kwenye database.
+Orodha ni ile ile ya migration 0029 — chanzo kimoja cha bei, ili seed hii
+isirudishe bei za zamani (5,000 / 10,000 / 15,000) juu ya mpya.
 """
+import importlib
+
 from django.core.management.base import BaseCommand
 from apps.chatbot.models import SubscriptionPlan
 
 
-PLANS = [
-    {
-        'name':         'Starter',
-        'slug':         'basic',
-        'price_tzs':    5000,
-        'msg_limit':    5000,
-        'max_services': 5,
-        'features':     ['5,000 messages / month', 'Email support', 'Dashboard'],
-        'sort_order':   1,
-        'is_active':    True,
-    },
-    {
-        'name':         'Business',
-        'slug':         'pro',
-        'price_tzs':    10000,
-        'msg_limit':    10000,
-        'max_services': 20,
-        'features':     ['10,000 messages / month', 'WhatsApp support', 'Full analytics', 'Unlimited FAQs'],
-        'sort_order':   2,
-        'is_active':    True,
-    },
-    {
-        'name':         'Enterprise',
-        'slug':         'enterprise',
-        'price_tzs':    15000,
-        'msg_limit':    0,
-        'max_services': 50,
-        'features':     ['Unlimited messages', 'Priority support', 'Custom setup'],
-        'sort_order':   3,
-        'is_active':    True,
-    },
-]
+PLANS = importlib.import_module('apps.chatbot.migrations.0029_plan_prices_2027').PLANS
 
 
 class Command(BaseCommand):
@@ -65,6 +37,7 @@ class Command(BaseCommand):
             f'\nDone — {created} created, {updated} updated.'
         ))
         self.stdout.write('\nCurrent plans:')
+        SubscriptionPlan.objects.filter(slug='enterprise').update(is_active=False)
         for p in SubscriptionPlan.objects.order_by('sort_order'):
             limit = 'Unlimited' if p.is_unlimited else f'{p.msg_limit:,} msgs'
             self.stdout.write(f'  {p.sort_order}. {p.name:12} TZS {p.price_tzs:>8,}  {limit}')

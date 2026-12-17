@@ -16,6 +16,7 @@ RATIBA (kila kazi ina alama yake ya cache, hazitegemeani):
   | check_bot_sessions         | dakika 10   |
   | check_handoffs             | dakika 10   |
   | shop_reminders             | dakika 15   |
+  | booking_reminders          | dakika 15   |
   | wafanyakazi (timu ya AI)   | dakika 30   |
   | auto_suspend               | siku        |
   | renewal_invoices           | siku        |
@@ -71,6 +72,7 @@ SCHEDULE = {
     'check_bot_sessions':        ('jamiitek:task:bot_sessions',        10 * MINUTE),
     'check_handoffs':            ('jamiitek:task:handoffs',            10 * MINUTE),
     'shop_reminders':            ('jamiitek:task:shop_reminders',      15 * MINUTE),
+    'booking_reminders':         ('jamiitek:task:booking_reminders',   15 * MINUTE),
     'check_custom_domains':      ('jamiitek:task:custom_domains',      15 * MINUTE),
     'wafanyakazi':               ('jamiitek:task:wafanyakazi',         30 * MINUTE),
     'owner_notice_summary':      ('jamiitek:task:owner_notice_summary', 30 * MINUTE),
@@ -89,7 +91,7 @@ SCHEDULE = {
 }
 
 PERIODIC = ('sync_integrations', 'process_scheduled_actions', 'check_alerts',
-            'check_bot_sessions', 'check_handoffs', 'shop_reminders', 'check_custom_domains',
+            'check_bot_sessions', 'check_handoffs', 'shop_reminders', 'booking_reminders', 'check_custom_domains',
             'wafanyakazi', 'owner_notice_summary', 'activity_digest', 'renewal_fix')
 
 _thread_lock = threading.Lock()
@@ -179,6 +181,9 @@ def _run_periodic_in_background():
 
         # Duka la JamiiBot: oda zisizolipwa (mteja) na malipo yasiyothibitishwa (mmiliki)
         _run_command('shop_reminders', quiet=True)
+
+        # Miadi ya JamiiBot (saluni/kliniki): kumbusho kwa mteja kabla ya muda
+        _run_command('booking_reminders', quiet=True)
 
         # Domain za wateja zinazosubiri DNS/SSL. Mteja anapoweka DNS
         # usiku, website inakuwa Live bila mtu kubonyeza "Kagua".

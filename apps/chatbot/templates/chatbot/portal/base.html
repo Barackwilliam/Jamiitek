@@ -1,6 +1,6 @@
-{% load static %}
+{% load static jb_i18n %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{% if jb_lang == 'sw' %}sw{% else %}en{% endif %}">
 <head>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -77,6 +77,7 @@
     .sb-nav::-webkit-scrollbar{display:none}
     .sb-section{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text-3);letter-spacing:2.5px;text-transform:uppercase;padding:16px 18px 6px}
     .sb-link{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:1px 10px;border-radius:10px;color:var(--text-2);font-size:13.5px;font-weight:500;transition:background .15s cubic-bezier(.22,.61,.36,1),border-color .15s cubic-bezier(.22,.61,.36,1),color .15s cubic-bezier(.22,.61,.36,1);position:relative;cursor:pointer}
+    .sb-lock{margin-left:auto;font-size:10px;opacity:.55}
     .sb-count{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:99px;background:var(--gold);color:var(--bg);font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
     .sb-link i{width:16px;text-align:center;font-size:13px;flex-shrink:0}
     .sb-link:hover{color:var(--text);background:var(--card-s)}
@@ -229,77 +230,95 @@
     {% endwith %}
   </div>
   <nav class="sb-nav">
-    <div class="sb-section">Overview</div>
+    <div class="sb-section">{% t "Overview" %}</div>
     <a href="{% url 'chatbot_dashboard' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_dashboard' %}active{% endif %}">
-      <i class="fas fa-chart-pie"></i> Dashboard
+      <i class="fas fa-chart-pie"></i> {% t "Dashboard" %}
     </a>
 
-    {% with bot=portal_bot %}
+    {% with bot=portal_bot plan=portal_plan member=portal_is_member %}
     {% if bot %}
     <a href="{% url 'chatbot_conversations' %}" class="sb-link {% if 'conversations' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-comments"></i> Conversations
+      <i class="fas fa-comments"></i> {% t "Conversations" %}
     </a>
     <a href="{% url 'chatbot_visitors' %}" class="sb-link {% if 'visitor' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-eye"></i> Visitors
+      <i class="fas fa-eye"></i> {% t "Visitors" %} {% if 'visitors' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_tickets' %}" class="sb-link {% if 'ticket' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-ticket"></i> Tickets
+      <i class="fas fa-ticket"></i> {% t "Tickets" %} {% if 'tickets' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_contacts' %}" class="sb-link {% if 'contacts' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-address-book"></i> Contacts
+      <i class="fas fa-address-book"></i> {% t "Contacts" %} {% if 'contacts' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_deals' %}" class="sb-link {% if 'deal' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-handshake"></i> Deals
+      <i class="fas fa-handshake"></i> {% t "Deals" %} {% if 'deals' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_reports' %}" class="sb-link {% if 'reports' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-chart-column"></i> Reports
+      <i class="fas fa-chart-column"></i> {% t "Reports" %} {% if 'reports' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_connect' %}" class="sb-link {% if 'connect' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fab fa-whatsapp"></i> Connect WhatsApp
-      {% if bot.connection_status == 'connected' %}
+      <i class="fab fa-whatsapp"></i> {% t "Connect WhatsApp" %}
+      {% if 'whatsapp' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>
+      {% elif bot.connection_status == 'connected' %}
         <span style="margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green)"></span>
       {% else %}
         <span style="margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--yellow)"></span>
       {% endif %}
     </a>
     <a href="{% url 'chatbot_website' %}" class="sb-link {% if 'website' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-code"></i> Add to Website
+      <i class="fas fa-code"></i> {% t "Add to Website" %}
+    </a>
+    <a href="{% url 'chatbot_appointments' %}" class="sb-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-calendar-check"></i> {% t "Appointments" %} {% if 'appointments' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_knowledge' %}" class="sb-link {% if 'knowledge' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-graduation-cap"></i> Bot Knowledge
+      <i class="fas fa-graduation-cap"></i> {% t "Bot Knowledge" %}
     </a>
     <a href="{% url 'chatbot_shop' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_shop' %}active{% endif %}">
-      <i class="fas fa-store"></i> Products
+      <i class="fas fa-store"></i> {% t "Products" %} {% if 'catalog' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
     <a href="{% url 'chatbot_orders' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_orders' %}active{% endif %}">
-      <i class="fas fa-receipt"></i> Orders
+      <i class="fas fa-receipt"></i> {% t "Orders" %} {% if 'catalog' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
       {% with n=bot.open_orders_count %}{% if n %}<span class="sb-count">{{ n }}</span>{% endif %}{% endwith %}
     </a>
-    <div class="sb-section">Bot Settings</div>
+    {% if not member %}
+    <div class="sb-section">{% t "Bot Settings" %}</div>
     <a href="{% url 'chatbot_config' %}" class="sb-link {% if 'config' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-sliders"></i> Configure Bot
+      <i class="fas fa-sliders"></i> {% t "Configure Bot" %}
     </a>
     <a href="{% url 'chatbot_setup_wizard' %}?edit=1" class="sb-link {% if 'setup' in request.resolver_match.url_name %}active{% endif %}" style="{% if not 'setup' in request.resolver_match.url_name %}color:var(--text-2){% endif %}">
-      <i class="fas fa-wand-magic-sparkles"></i> Setup Wizard
+      <i class="fas fa-wand-magic-sparkles"></i> {% t "Setup Wizard" %}
     </a>
-    <div class="sb-section">Account</div>
+    <div class="sb-section">{% t "Account" %}</div>
+    <a href="{% url 'chatbot_bots' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_bots' %}active{% endif %}">
+      <i class="fas fa-robot"></i> {% t "My Bots" %} {% if not plan.multi_bot %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
+    </a>
+    <a href="{% url 'chatbot_team' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_team' %}active{% endif %}">
+      <i class="fas fa-user-group"></i> {% t "Team" %} {% if 'team' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
+    </a>
     <a href="{% url 'chatbot_billing' %}" class="sb-link {% if 'billing' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-credit-card"></i> Billing & Plan
+      <i class="fas fa-credit-card"></i> {% t "Billing & Plan" %}
     </a>
+    {% endif %}
     {% else %}
-    <div class="sb-section">Bot Setup</div>
+    <div class="sb-section">{% t "Bot Setup" %}</div>
     <a href="{% url 'chatbot_setup_wizard' %}" class="sb-link {% if 'setup' in request.resolver_match.url_name %}active{% endif %}" style="color:var(--yellow);background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);margin:0 10px;border-radius:10px">
-      <i class="fas fa-rocket"></i> Complete Setup
+      <i class="fas fa-rocket"></i> {% t "Complete Setup" %}
     </a>
-    <div class="sb-section">Account</div>
+    <div class="sb-section">{% t "Account" %}</div>
     <a href="{% url 'chatbot_billing' %}" class="sb-link {% if 'billing' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-credit-card"></i> Billing & Plan
+      <i class="fas fa-credit-card"></i> {% t "Billing & Plan" %}
     </a>
     {% endif %}
     {% endwith %}
 
+    <div class="sb-lang" style="display:flex;gap:6px;margin:10px 18px 4px;font-family:var(--mono);font-size:11px">
+      <i class="fas fa-language" style="color:var(--text-3);margin-top:3px"></i>
+      <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" style="font-weight:700;{% if jb_lang != 'sw' %}color:var(--gold){% else %}color:var(--text-3){% endif %}">EN</a>
+      <span style="color:var(--text-3)">/</span>
+      <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" style="font-weight:700;{% if jb_lang == 'sw' %}color:var(--gold){% else %}color:var(--text-3){% endif %}">SW</a>
+    </div>
     <a href="{% url 'chatbot_logout' %}" class="sb-link" style="color:rgba(239,68,68,.5)" onclick="return confirm('Sign out?')">
-      <i class="fas fa-power-off"></i> Sign Out
+      <i class="fas fa-power-off"></i> {% t "Sign Out" %}
     </a>
   </nav>
   <div class="sb-foot">

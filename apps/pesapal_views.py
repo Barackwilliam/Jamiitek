@@ -93,7 +93,7 @@ def _start(tx, request):
         # Mteja anaambiwa kwa lugha rahisi; JamiiTek inaarifiwa — mauzo yasipotee kimya kimya
         try:
             from .notify import notify
-            notify(f'⚠️ PESAPAL IMEKATAA MALIPO: {tx.get_purpose_display()} TZS {tx.amount:,.0f} '
+            notify(f'⚠️ PESAPAL IMEKATAA MALIPO: {tx.get_purpose_display()} {tx.currency} {tx.amount:,.0f} '
                    f'({tx.first_name} {tx.last_name} {tx.phone}). Sababu: {e}')
         except Exception:
             logger.exception('Pesapal: taarifa ya malipo yaliyokataliwa imeshindwa')
@@ -141,24 +141,56 @@ def _sync(tx):
 # ─────────────────────────────────────────────
 @login_required(login_url='chatbot_login')
 def pay_subscription(request):
+    """Kifurushi (kind=plan) au jumbe za ziada (kind=topup) — TZS au USD.
+
+    Sarafu ni ya mteja (`ChatbotClient.currency`): wa Tanzania analipa TZS
+    (M-Pesa, Airtel, kadi), wa nje analipa dola kwa kadi. Kiasi kinatoka
+    hapa kwenye server, si kwenye fomu.
+    """
     from apps.chatbot.models import SubscriptionPlan, BotSubscription
-    from apps.chatbot.views import _get_or_create_client
+    from apps.chatbot import account, plans
+    from apps.chatbot.billing import clean_months, currency_of, price_for, topup_price
 
     if request.method != 'POST':
         return redirect('chatbot_billing')
 
-    client = _get_or_create_client(request.user)
-    bot = client.bots.first()
+    client, bot = account.resolve(request)
     if not bot:
         messages.warning(request, 'Please complete your bot setup first.')
         return redirect('chatbot_setup_wizard')
+    # Bot zote za mteja zinalipiwa kwa kifurushi kimoja (bot ya kwanza)
+    bot = plans.primary_bot(client) or bot
+    currency = currency_of(client)
 
-    from apps.chatbot.billing import clean_months, price_for
+    payer = dict(
+        email=client.email or request.user.email,
+        phone=client.phone or '',
+        first_name=(client.full_name or '').split(' ')[0][:80],
+        last_name=' '.join((client.full_name or '').split(' ')[1:])[:80],
+    )
+
+    if request.POST.get('kind') == 'topup':
+        sub = plans.account_sub(bot)
+        try:
+            pack = int(request.POST.get('pack') or 0)
+        except ValueError:
+            pack = 0
+        amount = topup_price(pack, currency)
+        if not sub or amount is None:
+            messages.error(request, 'Choose how many messages to add.')
+            return redirect('chatbot_billing')
+        tx = PesapalTransaction(
+            purpose='chatbot_topup', target_id=str(sub.id), amount=amount, currency=currency,
+            months=1, description=f'{pack:,} extra messages — {bot.bot_name}', **payer)
+        return _start(tx, request)
+
     plan_id = request.POST.get('plan_id')
-    months = clean_months(request.POST.get('months', 1))
+    months = clean_months(request.POST.get('months', 1), currency)
     plan = SubscriptionPlan.objects.filter(id=plan_id, is_active=True).first() if str(plan_id or '').isdigit() else None
-    if not plan:
-        messages.error(request, 'Mpango uliochagua haupo.')
+    amount = price_for(plan, months, currency) if plan else 0
+    if not plan or amount <= 0:
+        # Kifurushi cha Bure hakilipiwi
+        messages.error(request, 'Choose a paid plan.')
         return redirect('chatbot_billing')
 
     sub = getattr(bot, 'subscription', None)
@@ -171,19 +203,15 @@ def pay_subscription(request):
         )
 
     # Punguzo sawa na linaloonyeshwa kwenye ukurasa (apps/chatbot/billing.py)
-    amount = price_for(plan, months)
     tx = PesapalTransaction(
         purpose='chatbot_subscription',
         target_id=str(sub.id),
         amount=amount,
-        currency='TZS',
+        currency=currency,
         months=months,
         plan_id=plan.pk,          # ili fulfill iweke mpango uliolipiwa
         description=f'{plan.name} — {bot.bot_name} ({months} mo)',
-        email=client.email or request.user.email,
-        phone=client.phone or '',
-        first_name=(client.full_name or '').split(' ')[0][:80],
-        last_name=' '.join((client.full_name or '').split(' ')[1:])[:80],
+        **payer,
     )
     return _start(tx, request)
 
@@ -344,7 +372,7 @@ def _continue_url(tx):
     """Wapi mteja aende baada ya status page."""
     if not tx:
         return '/'
-    if tx.purpose == 'chatbot_subscription':
+    if tx.purpose in ('chatbot_subscription', 'chatbot_topup'):
         return reverse('chatbot_billing')
     if tx.purpose == 'hosting_renewal':
         return reverse('portal_billing')
