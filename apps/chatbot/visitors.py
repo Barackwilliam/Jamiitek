@@ -141,11 +141,11 @@ def counts(bot, now=None):
     """Walio mtandaoni sasa na waliokuja leo (saa za Dar)."""
     now = now or timezone.now()
     start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
-    qs = bot.web_visitors
-    return {
-        'online': qs.filter(last_seen__gte=now - timedelta(seconds=ONLINE_SECONDS)).count(),
-        'today': qs.filter(last_seen__gte=start).count(),
-    }
+    from django.db.models import Count, Q
+    # Hesabu zote mbili kwa swali moja
+    return bot.web_visitors.aggregate(
+        online=Count('pk', filter=Q(last_seen__gte=now - timedelta(seconds=ONLINE_SECONDS))),
+        today=Count('pk', filter=Q(last_seen__gte=start)))
 
 
 def invite(bot, key, text):

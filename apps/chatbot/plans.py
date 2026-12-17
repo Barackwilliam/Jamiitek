@@ -170,7 +170,15 @@ def account_sub(bot):
         return memo['sub']
     sub = None
     client = getattr(bot, 'client', None)
-    if client is not None:
+    primary = getattr(bot, '_jb_primary', _MISS)
+    if primary is not _MISS:
+        # account.resolve imeshaleta bot ya kwanza na kifurushi (hakuna swali jipya)
+        if primary is not None and primary != bot.pk:
+            from .models import BotSubscription
+            sub = BotSubscription.objects.select_related('plan').filter(bot_id=primary).first()
+        else:
+            sub = getattr(bot, 'subscription', None)
+    elif client is not None:
         first = primary_bot(client)
         if first is not None:
             if first.pk != bot.pk:
