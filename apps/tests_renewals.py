@@ -318,3 +318,30 @@ class PhoneDigitsTest(TestCase):
         self.assertEqual(renewals.phone_digits('0712 345 678'), '255712345678')
         self.assertEqual(renewals.phone_digits('+255 712 345 678'), '255712345678')
         self.assertEqual(renewals.phone_digits('712345678'), '255712345678')
+
+
+@override_settings(MIDDLEWARE=NO_2FA, SITE_URL='https://www.jamiitek.com')
+class InvoiceEditPageTest(TestCase):
+    """Des 22 2026: /manage/invoices/<id>/edit/ ilitoa error 500 kwa kila ankara, na haikuwa na kinga ya staff."""
+
+    def setUp(self):
+        self.inv = Invoice.objects.create(client_name='Asha Ltd')
+        self.staff = User.objects.create_user('w2', password='x', is_staff=True)
+
+    def test_staff_can_open_a_new_invoice(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(f'/manage/invoices/{self.inv.pk}/edit/')
+        self.assertEqual(r.status_code, 200)
+
+    def test_new_invoice_button_lands_on_a_working_page(self):
+        self.client.force_login(self.staff)
+        r = self.client.post('/manage/invoices/new/', follow=True)
+        self.assertEqual(r.status_code, 200)
+
+    def test_visitors_cannot_open_or_change_invoices(self):
+        r = self.client.get(f'/manage/invoices/{self.inv.pk}/edit/')
+        self.assertIn(r.status_code, (302, 403))
+        r = self.client.post(f'/manage/invoices/{self.inv.pk}/edit/', {'client_name': 'Mtu mwingine'})
+        self.assertIn(r.status_code, (302, 403))
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.client_name, 'Asha Ltd')

@@ -384,7 +384,6 @@ def invoice_new(request):
     return redirect('invoice_edit', pk=inv.pk)
 
 
-@staff_member_required
 def _pay_ahead(inv):
     from apps.renewals import pay_ahead_options
     try:
@@ -393,6 +392,9 @@ def _pay_ahead(inv):
         return []
 
 
+# Des 22 2026: kinga ya staff ilikuwa imekaa juu ya _pay_ahead badala ya hapa, kwa
+# hiyo kila ankara ilitoa error 500 na ukurasa haukuwa na kinga ya login.
+@staff_member_required
 def invoice_edit(request, pk):
     inv = get_object_or_404(Invoice, pk=pk)
     if request.method == 'POST':
