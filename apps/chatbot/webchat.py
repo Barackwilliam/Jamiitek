@@ -616,6 +616,49 @@ def web_gone(request, bot_id):
     return _cors(HttpResponse(status=204), request)
 
 
+@csrf_exempt
+def web_clear(request, bot_id):
+    """
+    POST {visitor} — mgeni amefuta chat upande wake. Kidirisha kinaanza
+    chat mpya kwa kitambulisho kipya; hapa bot inarudi (kama ilikuwa
+    imesimama kumsubiri mtu), mmiliki anaona mstari unaosema mgeni
+    ameondoka, na mgeni wa zamani anaondoka kwenye orodha ya Visitors.
+    Mazungumzo yenyewe yanabaki kwa mmiliki: anayafuta kwenye dashboard.
+    """
+    if request.method == 'OPTIONS':
+        return _cors(HttpResponse(status=204), request)
+    if request.method != 'POST':
+        return _cors(JsonResponse({'ok': False}, status=405), request)
+    try:
+        bot = BotConfig.objects.get(id=bot_id)
+    except (BotConfig.DoesNotExist, ValueError, Exception):
+        return _cors(JsonResponse({'ok': False}, status=404), request)
+
+    from apps.turnstile import get_client_ip
+    from .ratelimit import _hit
+    ok, _ = _hit(f'chat:web:clear:{bot.id}:{get_client_ip(request) or "unknown"}', 10, 3600)
+    if not ok:
+        return _cors(JsonResponse({'ok': False}, status=429), request)
+    try:
+        data = json.loads(request.body[:500] or b'{}')
+    except (json.JSONDecodeError, ValueError):
+        return _cors(JsonResponse({'ok': False}, status=400), request)
+    raw = re.sub(r'[^a-zA-Z0-9]', '', str(data.get('visitor') or ''))
+    if len(raw) < 6:
+        return _cors(JsonResponse({'ok': False}, status=400), request)
+
+    key = _customer_key(raw)
+    conv = Conversation.objects.filter(bot=bot, customer_phone=key).first()
+    if conv:
+        conv.resume_bot()
+        Message.objects.create(conversation=conv, role='system',
+                               content='The visitor cleared this chat on their side and started a new one.')
+    bot.web_visitors.filter(key=key).delete()
+    from . import pulse
+    pulse.gone(bot.id, key)
+    return _cors(JsonResponse({'ok': True}), request)
+
+
 # ══════════════════════════════════════════════════════════════
 #  VIEW: mgeni anakadiria chat (👍 / 👎)
 # ══════════════════════════════════════════════════════════════
@@ -721,6 +764,7 @@ def web_widget_js(request, bot_id):
         'rateUrl':      f'{origin}/chatbot/web/{bot.id}/rate/',
         'seenUrl':      f'{origin}/chatbot/web/{bot.id}/seen/',
         'goneUrl':      f'{origin}/chatbot/web/{bot.id}/gone/',
+        'clearUrl':     f'{origin}/chatbot/web/{bot.id}/clear/',
         'triggers':     [] if direct else triggers.active(bot),
         'botName':      bot.bot_name or 'JamiiBot',
         'businessName': bot.business_name or '',
@@ -818,6 +862,8 @@ _WIDGET_JS = r"""
   var launcher = root.querySelector('.jt-launcher');
   var panel    = root.querySelector('.jt-panel');
   var closeBtn = root.querySelector('.jt-close');
+  var clearBtn = root.querySelector('.jt-clear');
+  var confirmBar = root.querySelector('.jt-confirm');
   var body     = root.querySelector('.jt-body');
   var form     = root.querySelector('.jt-form');
   var input    = root.querySelector('.jt-input');
@@ -829,6 +875,7 @@ _WIDGET_JS = r"""
   var teaser   = root.querySelector('.jt-teaser');
   var teaserTx = root.querySelector('.jt-teaser-tx');
   var teaserWho = root.querySelector('.jt-teaser-who');
+  var teaserAv  = root.querySelector('.jt-teaser-av');
 
   var opened = false, inited = false, busy = false, unread = 0, sentCount = 0;
   // Chat ya moja kwa moja: jibu la binadamu linafika kwa kuuliza server
@@ -838,6 +885,30 @@ _WIDGET_JS = r"""
   var pendingTrigger = '';
 
   launcher.addEventListener('click', function () { toggle(true); });
+
+  // ── Mgeni anafuta chat yake ────────────────────────────────
+  // Skrini inasafishwa na chat mpya inaanza kwa kitambulisho kipya, ili
+  // bot isikumbuke mazungumzo ya zamani. Mmiliki anabaki na nakala yake.
+  clearBtn.addEventListener('click', function () { confirmBar.hidden = !confirmBar.hidden; });
+  root.querySelector('.jt-c-no').addEventListener('click', function () { confirmBar.hidden = true; });
+  root.querySelector('.jt-c-yes').addEventListener('click', function () {
+    confirmBar.hidden = true;
+    var old = getVisitor();
+    if (old) {
+      try {
+        fetch(CFG.clearUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ visitor: old }), keepalive: true }).catch(function () {});
+      } catch (e) {}
+    }
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    body.innerHTML = '';
+    seen = {}; cursor = ''; lastKind = ''; joined = false; sentCount = 0;
+    handoff = false; live = false; setWaiting(false); setState({ handoff: false, live: false });
+    rateBar.hidden = true;
+    setVisitor(newVisitor());
+    inited = true;
+    initChat();
+  });
   closeBtn.addEventListener('click', function () { toggle(false); });
 
   form.addEventListener('submit', function (e) {
@@ -1034,7 +1105,9 @@ _WIDGET_JS = r"""
   // ── Salamu juu ya kitufe (ya kiotomatiki au ya mmiliki) ─────
   function showTeaser(text, human) {
     if (opened || CFG.direct) return;
-    teaserWho.textContent = human ? (CFG.businessName || tx('team', 'Timu yetu')) : CFG.botName;
+    teaserWho.textContent = human ? teamName() : CFG.botName;
+    teaserAv.className = 'jt-teaser-av' + (human ? ' team' : '');
+    teaserAv.innerHTML = human ? esc(initials(teamName())) : '<img src="' + esc(CFG.logo) + '" alt="">';
     teaserTx.textContent = text.length > 160 ? text.slice(0, 157) + '…' : text;
     teaser.hidden = false;
     if (!human) return;
@@ -1251,7 +1324,9 @@ _WIDGET_JS = r"""
       + '</button>'
       + '<div class="jt-teaser" hidden role="button" tabindex="0">'
       +   '<button type="button" class="jt-teaser-x" aria-label="' + esc(tx('close', 'Funga')) + '">&#10005;</button>'
-      +   '<span class="jt-teaser-who"></span><span class="jt-teaser-tx"></span>'
+      +   '<span class="jt-teaser-av"></span>'
+      +   '<span class="jt-teaser-body"><span class="jt-teaser-who"></span><span class="jt-teaser-tx"></span>'
+      +     '<span class="jt-teaser-go">' + esc(tx('reply', 'Jibu')) + ' &#8250;</span></span>'
       + '</div>'
       + '<div class="jt-panel" role="dialog" aria-label="Chat">'
       +   '<div class="jt-head">'
@@ -1260,8 +1335,12 @@ _WIDGET_JS = r"""
       +       '<div class="jt-title">' + esc(CFG.botName) + '</div>'
       +       '<div class="jt-status"><span class="jt-dot"></span><span class="jt-status-tx">' + esc(sub) + '</span></div>'
       +     '</div>'
+      +     '<button type="button" class="jt-clear" title="' + esc(tx('clear', 'Futa chat')) + '" aria-label="' + esc(tx('clear', 'Futa chat')) + '">' + ICON_TRASH() + '</button>'
       +     '<button class="jt-close" aria-label="' + esc(tx('close', 'Funga')) + '">&#10005;</button>'
       +   '</div>'
+      +   '<div class="jt-confirm" hidden role="alertdialog"><span>' + esc(tx('clear_q', 'Futa mazungumzo haya na uanze upya?')) + '</span>'
+      +     '<button type="button" class="jt-c-no">' + esc(tx('clear_no', 'Hapana')) + '</button>'
+      +     '<button type="button" class="jt-c-yes">' + esc(tx('clear_yes', 'Futa')) + '</button></div>'
       +   hours
       +   '<div class="jt-body"></div>'
       +   '<div class="jt-rate" hidden><span class="jt-rate-q">' + esc(tx('rate_q', 'Je, mazungumzo haya yamekusaidia?')) + '</span>'
@@ -1273,6 +1352,11 @@ _WIDGET_JS = r"""
       +   '</form>'
       +   brand
       + '</div>';
+  }
+
+  function ICON_TRASH() {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      + '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
   }
 
   function ICON_SEND() {
@@ -1309,6 +1393,13 @@ _WIDGET_JS = r"""
     + '.jt-dot{width:8px;height:8px;border-radius:50%;background:#00A884;display:inline-block}'
     + '.jt-close{background:none;border:none;color:#AEBAC1;font-size:17px;cursor:pointer;padding:6px;border-radius:8px}'
     + '.jt-close:hover{color:#E9EDEF;background:rgba(255,255,255,.08)}'
+    + '.jt-clear{background:none;border:none;color:inherit;opacity:.75;cursor:pointer;padding:6px;border-radius:8px;display:flex}'
+    + '.jt-clear:hover{opacity:1;background:rgba(0,0,0,.12)}'
+    + '.jt-confirm{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#2A1B1B;color:#F5D6D6;font-size:13px;flex:0 0 auto}'
+    + '.jt-confirm[hidden]{display:none}'
+    + '.jt-confirm span{flex:1}'
+    + '.jt-confirm button{border:none;border-radius:16px;padding:6px 13px;font-size:13px;font-weight:600;cursor:pointer}'
+    + '.jt-c-no{background:rgba(255,255,255,.12);color:inherit}.jt-c-yes{background:#E5484D;color:#fff}'
     // body — dark
     + '.jt-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 12px;'
     +   'display:flex;flex-direction:column;gap:2px;background:#0B141A;'
@@ -1398,7 +1489,11 @@ _WIDGET_JS = r"""
       + '.jt-brand{background:#fff;color:#98A4AE}.jt-brand:hover{color:#111B21}'
       + '.jt-hours{background:#FFF8E6;color:#7A5B00}'
       + '.jt-rate{background:#fff;color:#5B6B77;border-top:1px solid #E7EBF0}'
-      + '.jt-rate button{background:#F1F3F6;border-color:#E7EBF0}';
+      + '.jt-rate button{background:#F1F3F6;border-color:#E7EBF0}'
+      + '.jt-clear:hover{background:#F0F2F5}.jt-confirm{background:#FFF1F1;color:#7A1F1F}.jt-c-no{background:#fff;color:#5B6B77}'
+      + '.jt-teaser{background:#fff;color:#111B21;box-shadow:0 0 0 2px ' + c + ',0 14px 34px rgba(16,24,40,.30)}'
+      + '.jt-teaser-who{color:#54656F}.jt-teaser-x{color:#8696A0}.jt-teaser-x:hover{background:#F0F2F5;color:#111B21}'
+      + '.jt-teaser-av{box-shadow:0 1px 3px rgba(16,24,40,.18)}';
     if (CFG.style === 'royal') {
       var gold = 'linear-gradient(135deg,#D4AF37,#F5D77A)';
       return ''
@@ -1426,7 +1521,8 @@ _WIDGET_JS = r"""
       + '.jt-send,.jt-send:hover{background:' + gold + ';color:#0E1530}'
       + '.jt-callbtn{background:' + gold + ';color:#1B1606}'
       + '.jt-launcher{box-shadow:0 0 0 3px #D4AF37,0 6px 20px rgba(0,0,0,.4)}'
-      + '.jt-teaser{border-top-color:#D4AF37}'
+      + '.jt-teaser{background:#0E1530;color:#F3EBD3;box-shadow:0 0 0 2px #D4AF37,0 14px 34px rgba(0,0,0,.4)}'
+      + '.jt-teaser-who{color:#F5D77A}.jt-teaser-av.team,.jt-teaser-go{background:' + gold + ';color:#1B1606}'
       + '.jt-brand{background:#0B1128;color:#7D8597}.jt-brand:hover{color:#F3EBD3}.jt-brand b{color:#F5D77A}'
       + '.jt-hours{background:#141C3D;color:#B9B3A0}'
       + '.jt-rate{background:#0B1128;color:#B9B3A0;border-top-color:rgba(255,255,255,.06)}'
@@ -1457,19 +1553,29 @@ _WIDGET_JS = r"""
       + '.jt-rate button{background:#202C33;border:1px solid #2A3942;border-radius:18px;font-size:16px;'
       +   'padding:4px 12px;cursor:pointer;line-height:1.2}'
       + '.jt-rate button:hover{border-color:' + c + '}'
-      + '.jt-teaser{position:fixed;bottom:94px;right:20px;max-width:270px;background:#fff;color:#111B21;'
-      +   'border-radius:14px 14px 4px 14px;padding:10px 30px 11px 13px;font-size:14px;line-height:1.4;cursor:pointer;'
-      +   'box-shadow:0 6px 24px rgba(0,0,0,.22);border-top:3px solid ' + c + ';animation:jt-in .25s ease}'
+      // Salamu juu ya kitufe: kadi ya giza yenye pete ya rangi ya mmiliki, ili
+      // ionekane juu ya tovuti nyeupe na ya giza (Des 21: nyeupe ilipotea)
+      + '.jt-teaser{position:fixed;bottom:94px;right:20px;max-width:290px;display:flex;gap:10px;align-items:flex-start;'
+      +   'background:#1F2C34;color:#E9EDEF;border-radius:16px 16px 4px 16px;padding:12px 34px 12px 12px;font-size:14px;'
+      +   'line-height:1.4;cursor:pointer;box-shadow:0 0 0 2px ' + c + ',0 14px 34px rgba(0,0,0,.38);animation:jt-in .25s ease}'
       + '.jt-teaser[hidden]{display:none}'
-      + '.jt-teaser-who{display:block;font-size:12px;font-weight:700;color:#54656F;margin-bottom:2px}'
-      + '.jt-teaser-tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere}'
-      + '.jt-teaser-x{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;background:none;'
-      +   'color:#8696A0;font-size:13px;cursor:pointer;border-radius:50%}'
-      + '.jt-teaser-x:hover{background:#F0F2F5;color:#111B21}'
+      + '.jt-teaser:hover{transform:translateY(-2px);transition:transform .15s}'
+      + '.jt-teaser-av{width:34px;height:34px;border-radius:50%;flex:0 0 auto;overflow:hidden;background:#fff;display:flex;'
+      +   'align-items:center;justify-content:center;font-size:12px;font-weight:800}'
+      + '.jt-teaser-av img{width:100%;height:100%;object-fit:cover;display:block}'
+      + '.jt-teaser-av.team{background:' + c + ';color:' + ct + '}'
+      + '.jt-teaser-body{min-width:0;display:block}'
+      + '.jt-teaser-who{display:block;font-size:12.5px;font-weight:700;color:rgba(233,237,239,.72);margin-bottom:2px}'
+      + '.jt-teaser-tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}'
+      + '.jt-teaser-go{display:inline-block;margin-top:8px;background:' + c + ';color:' + ct + ';font-size:12.5px;font-weight:700;'
+      +   'padding:4px 12px;border-radius:12px}'
+      + '.jt-teaser-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border:none;background:none;'
+      +   'color:rgba(233,237,239,.6);font-size:13px;cursor:pointer;border-radius:50%}'
+      + '.jt-teaser-x:hover{background:rgba(255,255,255,.1);color:#fff}'
       + '@media(max-width:480px){.jt-teaser{bottom:88px;right:16px;max-width:calc(100vw - 32px)}}';
     if (CFG.position === 'left') {
       css += '.jt-wrap,.jt-launcher,.jt-panel,.jt-teaser{right:auto;left:20px}'
-           + '.jt-teaser{border-radius:14px 14px 14px 4px}'
+           + '.jt-teaser{border-radius:16px 16px 16px 4px}'
            + '.jt-panel{transform-origin:bottom left}'
            + '@media(max-width:480px){.jt-launcher,.jt-teaser{left:16px;right:auto}.jt-panel{left:0}}';
     }

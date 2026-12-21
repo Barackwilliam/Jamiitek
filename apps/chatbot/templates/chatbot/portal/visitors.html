@@ -39,6 +39,24 @@
 .vs-err{color:var(--red,var(--bad));font-size:12px;padding:0 20px 12px 44px}
 .vs-empty{padding:42px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:1.7}
 .vs-empty i{font-size:26px;color:var(--green);display:block;margin-bottom:10px}
+/* Kufuta wageni (mmiliki) */
+.vs-tools{display:flex;justify-content:flex-end;padding:10px 14px;border-bottom:1px solid var(--border)}
+.vs-check{display:none;width:24px;height:24px;border-radius:7px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);
+  align-items:center;justify-content:center;flex:0 0 auto;font-size:11px;color:transparent;margin-top:1px}
+.sel-mode .vs-check{display:flex}
+.sel-mode .vs-row{cursor:pointer;user-select:none}
+.sel-mode .vs-side,.sel-mode .vs-say{display:none}
+.vs-row.picked{background:color-mix(in srgb,var(--bad) 7%,transparent)}
+.vs-row.picked .vs-check{background:var(--bad);border-color:var(--bad);color:#fff}
+.sel-bar{position:sticky;bottom:12px;z-index:20;margin:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;
+  background:var(--panel,var(--card));border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sel-bar[hidden]{display:none}
+.sel-n{font-weight:700;color:var(--text);font-size:13px;margin-right:auto}
+.sel-q{flex-basis:100%;font-size:12.5px;color:var(--text2);line-height:1.5}
+.sel-q[hidden]{display:none}
+.sel-q label{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--text)}
+.btn-del{background:var(--bad);color:#fff;border:none}
+.btn-del:disabled{opacity:.45}
 @media(max-width:640px){.vs-row{flex-wrap:wrap}.vs-side{width:100%;justify-content:flex-start;padding-left:24px}
   .vs-say,.vs-err{padding-left:20px}}
 </style>
@@ -52,7 +70,24 @@
 
 <div class="vs-card">
   {% csrf_token %}
+  {% if not portal_is_member %}<div class="vs-tools"><button type="button" class="jt-btn btn-ghost btn-sm" id="selBtn"><i class="fas fa-check-square"></i> Select</button></div>{% endif %}
   <div class="vs-list">{% include 'chatbot/portal/_visitors_list.html' %}</div>
+  {% if not portal_is_member %}
+  <div class="sel-bar" id="selBar" hidden data-url="{% url 'chatbot_visitors_delete' %}">
+    <span class="sel-n" id="selN">0 selected</span>
+    <button type="button" class="jt-btn btn-ghost btn-sm" id="selAll">Select all</button>
+    <button type="button" class="jt-btn btn-sm btn-del" id="selDel" disabled><i class="fas fa-trash"></i> Delete</button>
+    <button type="button" class="jt-btn btn-ghost btn-sm" id="selCancel">Cancel</button>
+    <div class="sel-q" id="selQ" hidden>
+      <span id="selQt"></span>
+      <label><input type="checkbox" id="selChats"> Also delete their chats for good</label>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="jt-btn btn-sm btn-del" id="selYes"></button>
+        <button type="button" class="jt-btn btn-ghost btn-sm" id="selNo">Keep them</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
 <script>
@@ -60,11 +95,11 @@
   const card = document.querySelector('.vs-card');
   const list = card.querySelector('.vs-list');
   const csrf = card.querySelector('[name=csrfmiddlewaretoken]');
-  let typing = false;
+  let typing = false, selecting = false;
 
   function refresh() {
-    // Usibadilishe orodha mmiliki akiwa anaandika salamu
-    if (typing || document.hidden) return;
+    // Usibadilishe orodha mmiliki akiwa anaandika salamu au anachagua wa kufuta
+    if (typing || selecting || document.hidden) return;
     fetch('?partial=1', {credentials: 'same-origin', cache: 'no-store'})
       .then(r => r.ok ? r.text() : Promise.reject())
       .then(html => { if (!typing) list.innerHTML = html; })
@@ -74,6 +109,54 @@
   // Hesabu ya juu (kila sekunde, base.html) ikibadilika, orodha inasasishwa papo hapo
   document.addEventListener('jb:online', refresh);
 
+
+  // ── Kufuta wageni mmoja au wengi (mmiliki) ─────────────────
+  const selBtn = document.getElementById('selBtn'), bar = document.getElementById('selBar');
+  if (selBtn && bar) {
+    const n = document.getElementById('selN'), del = document.getElementById('selDel');
+    const q = document.getElementById('selQ'), qt = document.getElementById('selQt'), yes = document.getElementById('selYes');
+    const chats = document.getElementById('selChats');
+    const picked = () => list.querySelectorAll('.vs-row.picked');
+    function count() { const k = picked().length; n.textContent = k + ' selected'; del.disabled = !k; q.hidden = true; }
+    function mode(v) {
+      selecting = v; card.classList.toggle('sel-mode', v); bar.hidden = !v; selBtn.hidden = v;
+      if (!v) { list.querySelectorAll('.vs-row.picked').forEach(r => r.classList.remove('picked')); refresh(); }
+      count();
+    }
+    selBtn.addEventListener('click', () => mode(true));
+    document.getElementById('selCancel').addEventListener('click', () => mode(false));
+    document.getElementById('selNo').addEventListener('click', () => { q.hidden = true; });
+    document.getElementById('selAll').addEventListener('click', () => { list.querySelectorAll('.vs-row').forEach(r => r.classList.add('picked')); count(); });
+    list.addEventListener('click', e => {
+      if (!selecting) return;
+      const r = e.target.closest('.vs-row'); if (!r) return;
+      e.preventDefault(); e.stopPropagation();
+      r.classList.toggle('picked'); count();
+    }, true);
+    del.addEventListener('click', () => {
+      const k = picked().length; if (!k) return;
+      qt.textContent = (k === 1 ? 'Remove this visitor from the list?' : 'Remove these ' + k + ' visitors from the list?')
+        + ' Anyone still on your website comes back on their next page view.';
+      yes.textContent = k === 1 ? 'Yes, remove 1' : 'Yes, remove ' + k;
+      chats.checked = false; q.hidden = false;
+    });
+    yes.addEventListener('click', () => {
+      const fd = new FormData();
+      fd.append('csrfmiddlewaretoken', csrf ? csrf.value : '');
+      picked().forEach(r => fd.append('items', r.dataset.item));
+      if (chats.checked) fd.append('chats', '1');
+      yes.disabled = true; yes.textContent = 'Removing…';
+      fetch(bar.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.json().catch(() => ({ok: false})))
+        .then(d => {
+          yes.disabled = false;
+          if (!d.ok) { qt.textContent = d.error || 'Could not remove. Try again.'; return; }
+          picked().forEach(r => r.remove());
+          mode(false);
+        })
+        .catch(() => { yes.disabled = false; qt.textContent = 'No connection. Try again.'; });
+    });
+  }
   list.addEventListener('click', e => {
     const btn = e.target.closest('[data-say]');
     if (!btn) return;
