@@ -114,6 +114,14 @@ def chatbot_bots(request):
             account.select(request, bot)
             messages.success(request, _t(request, "New bot created. Set it up below."))
             return redirect('/chatbot/setup/?step=1&edit=1')
+        if action == 'delete':
+            bot = next((b for b in bots if str(b.pk) == request.POST.get('bot')), None)
+            err = _delete_bot(request, client, bot, bots, request.POST.get('confirm', ''))
+            if err:
+                messages.error(request, _t(request, err))
+            else:
+                messages.success(request, _t(request, "Bot deleted."))
+            return redirect('chatbot_bots')
         return redirect('chatbot_bots')
 
     # Bot ya kwanza yenye kifurushi, na idadi ya bot, kutoka kwenye orodha
@@ -128,6 +136,46 @@ def chatbot_bots(request):
         'can_add': bool(primary) and len(bots) < max_bots,
         'max_bots': max_bots,
     })
+
+
+def _delete_bot(request, client, bot, bots, typed):
+    """
+    Mmiliki anafuta bot yake (William Des 21 2026). Inarudisha kosa au ''.
+
+    Kinga: bot iwe ya akaunti hii (orodha `bots` ni ya `client` tu), jina
+    liandikwe sawa, na bot inayobeba kifurushi na historia ya malipo ya akaunti
+    (bot ya kwanza) haifutwi: kufuta subscription kungefuta malipo yake pia.
+    """
+    if bot is None:
+        return "That bot was not found."
+    if ' '.join((typed or '').split()).lower() != ' '.join((bot.bot_name or '').split()).lower():
+        return "Type the bot's name exactly to delete it."
+    if len(bots) < 2:
+        return "This is your only bot, so it can't be deleted."
+    if bot.pk == bot._jb_primary:
+        return "This bot carries your plan and payments, so it can't be deleted. You can delete your other bots."
+    from .models import SubscriptionPayment as Payment
+    if Payment.objects.filter(subscription__bot=bot).exists():
+        return "This bot has payment history, so it can't be deleted."
+    # WhatsApp ya bot hii inatenganishwa kwanza (isiendelee kupokea jumbe)
+    if bot.session_name and bot.connection_status not in ('disconnected', 'logged_out'):
+        try:
+            from . import bridge
+            bridge.logout_session(bot.session_name)
+        except Exception:
+            logger.warning('[%s] kutenganisha WhatsApp kabla ya kufuta kumeshindikana', bot.session_name)
+    name, pk = bot.bot_name, bot.pk
+    bot.delete()
+    logger.info('Mmiliki %s alifuta bot %s (%s)', client.pk, name, pk)
+    # Orodha ya bot za akaunti (pulse) na bot iliyochaguliwa
+    from django.core.cache import caches
+    try:
+        caches['fast'].delete(f'jb:bots:{client.pk}')
+    except Exception:
+        pass
+    if request.session.get(account.SESSION_BOT) == str(pk):
+        request.session.pop(account.SESSION_BOT, None)
+    return ''
 
 
 def _new_bot(client):
