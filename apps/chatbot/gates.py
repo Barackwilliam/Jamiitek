@@ -40,6 +40,7 @@ def locked(request, bot, feature):
         return JsonResponse({
             'ok': False, 'error': 'upgrade', 'feature': feature,
             'message': f"{label} needs the {need.name if need else 'a higher'} plan.",
+            'pay_url': f"/chatbot/billing/?need={feature}",
         }, status=403)
     from .billing import currency_of, money, monthly_price
     from .i18n import t as _t

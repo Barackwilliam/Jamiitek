@@ -114,6 +114,19 @@
 .pv-stage.st-royal .pv-b{border-radius:11px}
 .pv-stage.st-royal .pv-b.in{background:rgba(255,255,255,.07);color:#EDE8D8}
 .pv-stage.st-royal .pv-rate,.pv-stage.st-royal .pv-brand{background:#0B1128;color:#B9B3A0}
+.icon-pick{position:relative;overflow:hidden;cursor:pointer}
+.icon-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.icon-name{font-size:12.5px;color:var(--text-2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-l{width:26px;height:26px;border-radius:50%;display:inline-block}
+.lock-pay .swatches{display:flex;gap:6px;flex-wrap:wrap}
+.lock-pay{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-decoration:none;color:var(--text-2);font-size:13px;line-height:1.5;
+  padding:11px 12px;border:1.5px dashed color-mix(in srgb,var(--gold) 45%,transparent);border-radius:12px;transition:background .15s,transform .12s}
+.lock-pay:hover{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.lock-pay:active{transform:scale(.98)}
+.lock-row > span:nth-child(2){flex:1 1 200px}
+.lock-box{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
+.lock-go{margin-left:auto;background:var(--gold);color:var(--btn-ink,#1B1606);font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:9px;white-space:nowrap}
 /* live preview */
 .pv{position:sticky;top:16px}
 .pv-stage{position:relative;height:330px;border-radius:14px;border:1px solid var(--border);
@@ -249,11 +262,19 @@
 
         <div class="set-row">
           <span class="set-lbl">Colour{% if not wset.can_color %}<span class="paid-tag">FROM TZS 1,000</span>{% endif %}</span>
-          <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.{% if not wset.can_color %} The Free plan uses JamiiBot green. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a>{% endif %}</p>
-          <div class="swatches"{% if not wset.can_color %} style="opacity:.45;pointer-events:none"{% endif %}>
+          <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.{% if not wset.can_color %} The Free plan uses JamiiBot green.{% endif %}</p>
+          {% if wset.can_color %}
+          <div class="swatches">
             {% for c in swatches %}<button type="button" class="sw{% if c == wset.color %} on{% endif %}" data-c="{{ c }}" style="background:{{ c }}" aria-label="{{ c }}"></button>{% endfor %}
             <input type="color" class="sw-pick" name="color" value="{{ wset.color }}" aria-label="Custom colour">
           </div>
+          {% else %}
+          <a class="lock-pay" href="{% url 'chatbot_billing' %}?need=colors#payForm">
+            <span class="swatches" style="opacity:.5">{% for c in swatches %}<span class="sw-l" style="background:{{ c }}"></span>{% endfor %}</span>
+            <span class="lock-go"><i class="fas fa-lock"></i> Unlock colours · Pay</span>
+          </a>
+          <input type="hidden" name="color" value="{{ wset.color }}">
+          {% endif %}
         </div>
 
         <div class="set-row">
@@ -301,9 +322,17 @@
         </div>
 
         <div class="set-row">
-          <label class="chk{% if not wset.can_hide_branding %} disabled{% endif %}"><input type="checkbox" name="hide_branding" value="1" {% if wset.hide_branding and wset.can_hide_branding %}checked{% endif %} {% if not wset.can_hide_branding %}disabled{% endif %}>
-            <span>Hide “Powered by JamiiBot”<span class="paid-tag">FROM TZS 1,000</span>
-            {% if not wset.can_hide_branding %}<br><span style="color:var(--text-3)">Available on a paid plan from TZS 1,000 a month (not during the free trial). <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a></span>{% endif %}</span></label>
+          {% if wset.can_hide_branding %}
+          <label class="chk"><input type="checkbox" name="hide_branding" value="1" {% if wset.hide_branding %}checked{% endif %}>
+            <span>Hide “Powered by JamiiBot”</span></label>
+          {% else %}
+          <a class="lock-pay lock-row" href="{% url 'chatbot_billing' %}?need=hide_branding#payForm">
+            <span class="lock-box"><i class="fas fa-lock"></i></span>
+            <span><strong style="color:var(--text)">Hide “Powered by JamiiBot”</strong><span class="paid-tag">FROM TZS 1,000</span><br>
+              <span style="color:var(--text-3)">On a paid plan from TZS 1,000 a month (not during the free trial).</span></span>
+            <span class="lock-go">Pay to unlock</span>
+          </a>
+          {% endif %}
         </div>
 
         <div class="set-foot">
@@ -336,15 +365,35 @@
 
     <div class="set-row" id="iconRow" style="margin-top:18px">
           <span class="set-lbl">Chat icon / logo{% if not wset.can_icon %}<span class="paid-tag">FROM TZS 1,000</span>{% endif %}</span>
-          <p class="set-hint">Shown on the chat button and at the top of the chat. A square PNG or JPG works best.{% if not wset.can_icon %} The Free plan shows the JamiiBot icon. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a>{% endif %}</p>
+          <p class="set-hint">Shown on the chat button and at the top of the chat. A square PNG or JPG works best.{% if not wset.can_icon %} The Free plan shows the JamiiBot icon.{% endif %}</p>
           {% if wset.can_icon %}
           <form method="post" action="{% url 'chatbot_widget_icon' %}" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             {% csrf_token %}
             <img src="{% if wset.icon %}{{ wset.icon }}{% else %}/static/img/jamiibot-icon.png{% endif %}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff">
-            <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" required style="font-size:12.5px;color:var(--text-2)">
-            <button type="submit" class="copy-btn">Upload</button>
-            {% if wset.icon %}<button type="submit" name="remove" value="1" formnovalidate class="copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-2)">Use JamiiBot icon</button>{% endif %}
+            <label class="jt-btn btn-ghost btn-sm icon-pick"><i class="fas fa-image"></i>&nbsp; Choose image
+              <input type="file" name="icon" id="iconFile" accept="image/png,image/jpeg,image/webp" required></label>
+            <span class="icon-name" id="iconName">No image chosen</span>
+            <button type="submit" class="jt-btn btn-primary btn-sm" id="iconUp" disabled><i class="fas fa-upload"></i>&nbsp; Upload</button>
+            {% if wset.icon %}<button type="submit" name="remove" value="1" formnovalidate class="jt-btn btn-ghost btn-sm">Use JamiiBot icon</button>{% endif %}
+            <script>
+            (function(){
+              var f = document.getElementById('iconFile'), n = document.getElementById('iconName'), b = document.getElementById('iconUp');
+              if (!f) return;
+              f.addEventListener('change', function(){
+                var file = f.files && f.files[0];
+                n.textContent = file ? file.name : 'No image chosen';
+                b.disabled = !file;
+              });
+            })();
+            </script>
           </form>
+          {% else %}
+          <a class="lock-pay lock-row" href="{% url 'chatbot_billing' %}?need=custom_icon#payForm">
+            <span class="lock-box"><i class="fas fa-image"></i></span>
+            <span><strong style="color:var(--text)">Use your own logo on the chat</strong><br>
+              <span style="color:var(--text-3)">On a paid plan from TZS 1,000 a month.</span></span>
+            <span class="lock-go">Pay to unlock</span>
+          </a>
           {% endif %}
         </div>
 

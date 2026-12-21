@@ -455,3 +455,73 @@ class WidgetVersionTests(_VisitorMixin, TestCase):
         self.assertIn(f'dfcbfb100dbf.js?v={WIDGET_VERSION}', html)
         direct = self.client.get(f'/chatbot/c/{self.bot.id}/').content.decode()
         self.assertIn(f'&amp;v={WIDGET_VERSION}', direct)
+
+
+class ChatNotFlashTests(_VisitorMixin, TestCase):
+    """Des 22: kila ujumbe wa chat ulionekana kama kibao cha njano juu ya dashboard."""
+
+    def test_chat_messages_are_not_shown_as_notices(self):
+        from apps.chatbot.models import Conversation, Message
+        c = Conversation.objects.create(bot=self.bot, customer_phone='w7777gggg')
+        Message.objects.create(conversation=c, role='user', content='Nisaidie kujua huduma')
+        self.login()
+        html = self.client.get(f'/chatbot/conversations/{c.id}/').content.decode()
+        self.assertNotIn('class="jt-msgs"', html)
+        self.assertNotIn('[user] Nisaidie', html)
+        self.assertIn('Nisaidie kujua huduma', html)   # bado iko ndani ya chat
+
+
+class IconUploadButtonTests(_VisitorMixin, TestCase):
+    """Des 22: kitufe cha kupakia icon ya chat hakikuonekana."""
+
+    def test_upload_button_is_a_coloured_button(self):
+        from unittest import mock
+        self.login()
+        with mock.patch('apps.chatbot.widget_settings.can_icon', return_value=True):
+            html = self.client.get('/chatbot/website/').content.decode()
+        self.assertIn('id="iconUp"', html)
+        self.assertIn('class="jt-btn btn-primary btn-sm" id="iconUp"', html)
+        self.assertIn('Choose image', html)
+
+
+class PayToUnlockTests(_VisitorMixin, TestCase):
+    """William (Des 22): kugusa kitu cha kulipia kunafungua malipo moja kwa moja, kwa vitu vyote."""
+
+    def test_free_owner_sees_pay_links_on_add_to_website(self):
+        from unittest import mock
+        self.login()
+        with mock.patch('apps.chatbot.widget_settings.can_color', return_value=False), \
+             mock.patch('apps.chatbot.widget_settings.can_icon', return_value=False), \
+             mock.patch('apps.chatbot.widget_settings.can_hide_branding', return_value=False):
+            html = self.client.get('/chatbot/website/').content.decode()
+        for need in ('hide_branding', 'colors', 'custom_icon'):
+            self.assertIn(f'/chatbot/billing/?need={need}', html)
+        self.assertNotIn('name="hide_branding"', html)   # hakuna kisanduku kilichozimwa tena
+
+    def test_billing_opens_payment_for_the_needed_plan(self):
+        from apps.chatbot.models import SubscriptionPlan
+        from apps.chatbot import plans
+        self.login()
+        html = self.client.get('/chatbot/billing/?need=hide_branding').content.decode()
+        self.assertIn('id="needNote"', html)
+        need = plans.required_plan('hide_branding')
+        if need:
+            self.assertIn(f"selectPlan('{need.id}'", html)
+        # Kipengele kisichojulikana hakivunji ukurasa
+        html = self.client.get('/chatbot/billing/?need=nothing').content.decode()
+        self.assertNotIn('id="needNote"', html)
+
+    def test_locked_page_button_goes_to_payment(self):
+        from unittest import mock
+        self.login()
+        with mock.patch('apps.chatbot.plans.has', return_value=False):
+            html = self.client.get('/chatbot/visitors/').content.decode()
+        self.assertIn('/chatbot/billing/?need=visitors', html)
+
+    def test_locked_json_gives_pay_url(self):
+        from unittest import mock
+        self.login()
+        with mock.patch('apps.chatbot.plans.has', return_value=False):
+            r = self.client.post('/chatbot/visitors/delete/', {'items': ['x']})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.json()['pay_url'], '/chatbot/billing/?need=visitors')

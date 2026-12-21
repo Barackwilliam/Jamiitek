@@ -127,7 +127,7 @@
         </div>
         {% if conv.is_human_handoff %}<div style="margin-top:8px"><span class="jt-badge b-trial">HANDOFF</span></div>{% endif %}
       </div>
-      <div class="info-item"><span class="info-key">Messages</span><span class="info-val" style="color:var(--purple)">{{ messages|length }}</span></div>
+      <div class="info-item"><span class="info-key">Messages</span><span class="info-val" style="color:var(--purple)">{{ chat_messages|length }}</span></div>
       <div class="info-item"><span class="info-key">Started</span><span class="info-val">{{ conv.started_at|date:"d M Y" }}</span></div>
       <div class="info-item"><span class="info-key">Last Active</span><span class="info-val">{{ conv.last_message_at|date:"H:i d M"|default:"—" }}</span></div>
     </div>
@@ -182,7 +182,7 @@
       <div class="chat-av-sm">{{ conv.customer_name|first|upper|default:"?" }}</div>
       <div>
         <div class="chat-cname">{{ contact_display }}</div>
-        <div class="chat-cmeta">{% if is_web %}<i class="fas fa-globe" style="color:var(--cyan)"></i> Website chat{% else %}<i class="fab fa-whatsapp" style="color:#25d366"></i> {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}WhatsApp (LID){% else %}{{ conv.customer_phone }}{% endif %}{% endif %} · <span id="msgCount">{{ messages|length }}</span> messages</div>
+        <div class="chat-cmeta">{% if is_web %}<i class="fas fa-globe" style="color:var(--cyan)"></i> Website chat{% else %}<i class="fab fa-whatsapp" style="color:#25d366"></i> {% if wa_phone %}+{{ wa_phone }}{% elif is_lid %}WhatsApp (LID){% else %}{{ conv.customer_phone }}{% endif %}{% endif %} · <span id="msgCount">{{ chat_messages|length }}</span> messages</div>
       </div>
       <span style="margin-left:auto;display:flex;gap:6px">
         <span id="bannedBadge" class="jt-badge b-suspended" style="{% if not conv.is_banned %}display:none{% endif %}">BANNED</span>
@@ -202,7 +202,7 @@
     {% endif %}
     
     <div class="chat-body" id="chatBody">
-      {% for msg in messages %}
+      {% for msg in chat_messages %}
         {% if msg.role == 'system' %}
         <div class="date-sep"><span class="bubble system">{{ msg.content|truncatechars:100 }}</span></div>
         {% else %}

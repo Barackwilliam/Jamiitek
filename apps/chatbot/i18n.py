@@ -95,6 +95,11 @@ SW = {
     "You're on": 'Uko kwenye',
     'now.': 'sasa.',
     'See plans': 'Angalia vifurushi',
+    'To unlock': 'Ili kufungua',
+    'pay for the plan': 'lipia kifurushi',
+    'The payment form is open below.': 'Fomu ya malipo iko wazi hapa chini.',
+    'and unlock': 'na ufungue',
+    'Upgrade and pay': 'Panda kifurushi na ulipie',
     'Choose a bigger plan to use it.': 'Chagua kifurushi kikubwa zaidi kuitumia.',
     # ── Usajili na kuingia ──
     'Free plan': 'Kifurushi cha Bure',

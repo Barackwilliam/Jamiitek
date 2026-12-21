@@ -1259,7 +1259,9 @@ def chatbot_conversation_detail(request, conv_id):
     msgs = list(conv.messages.order_by('created_at'))
     return render(request, 'chatbot/portal/conversation_detail.html', {
         'client': client, 'bot': bot, 'conv': conv,
-        'messages': msgs,
+        # Si 'messages': jina hilo ni la taarifa za Django (base.html inazionyesha
+        # juu ya ukurasa), kwa hiyo kila ujumbe wa chat ulionekana kama kibao cha njano.
+        'chat_messages': msgs,
         'wa_phone': wa_phone,
         'is_lid': is_lid,
         'is_web': is_web,
@@ -1463,7 +1465,23 @@ def chatbot_billing(request):
         price = _billing.monthly_price(p, currency)
         p.shown_price = price
         p.shown_label = f"{price:,}"
+
+    # Mteja aligusa kitu cha kulipia (?need=hide_branding, colors, team, ...):
+    # kifurushi kinachokifungua kinachaguliwa na fomu ya malipo inafunguka
+    # papo hapo (William, Des 22: "kwa vitu vyote vinavyoitaji kulipia").
+    need = request.GET.get('need', '')
+    need_label, preselect = '', None
+    if need in plans.FEATURE_TIER:
+        need_label = _t(request, plans.FEATURE_LABELS.get(need, need))
+        tier = plans.FEATURE_TIER[need]
+        cur = sub.plan if sub else None
+        if cur is not None and cur.price_tzs and plans.tier_of(cur) >= tier:
+            preselect = cur          # kifurushi kinatosha, ila hakijalipiwa (majaribio)
+        else:
+            preselect = next((p for p in plan_list if p.shown_price and plans.tier_of(p) >= tier), None)
+        preselect = next((p for p in plan_list if preselect and p.pk == preselect.pk), None)
     return render(request, 'chatbot/portal/billing.html', {
+        'need': need if need_label else '', 'need_label': need_label, 'preselect': preselect,
         'client': client, 'bot': bot, 'sub': sub,
         'plans': plan_list, 'payments': payments,
         'currency': currency, 'usd': usd,

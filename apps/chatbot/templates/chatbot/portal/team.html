@@ -47,7 +47,7 @@
         </form>
         {% else %}
         <div class="hint mb-3">{% t "You've reached the number of agents on your plan." %}</div>
-        <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-ghost" style="width:100%;justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+        <a href="{% url 'chatbot_billing' %}?need=team" class="jt-btn btn-gold" style="width:100%;justify-content:center"><i class="fas fa-lock-open"></i> {% t "Upgrade and pay" %}</a>
         {% endif %}
       </div>
     </div>
