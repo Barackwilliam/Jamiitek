@@ -124,19 +124,29 @@ def event(bot_id, kind, data=None, quiet=False):
         return 0
 
 
-def snapshot(bot_id, since=0):
-    """Jibu la dashibodi: idadi online + matukio mapya baada ya `since`."""
-    bid = str(bot_id)
+def snapshot(bot_ids, since=0):
+    """
+    Jibu la dashibodi: idadi online + matukio mapya baada ya `since`, kwa bot
+    zote za akaunti (William Des 21 2026: tovuti yake inatumia bot moja na
+    dashibodi ilikuwa kwenye bot nyingine, ikaonyesha 0).
+    """
+    if isinstance(bot_ids, (str, bytes)) or not hasattr(bot_ids, '__iter__'):
+        bot_ids = [bot_ids]
+    bids = [str(b) for b in bot_ids]
+    count, q = 0, []
     with _lock:
-        box = _seen.get(bid) or {}
-        _prune(box)
-        count = len(box)
-        q = list(_events.get(bid) or ())
+        for bid in bids:
+            box = _seen.get(bid) or {}
+            _prune(box)
+            count += len(box)
+            q.extend(_events.get(bid) or ())
         seq = _seq[0]
-    if count == 0 and bid not in _warm and _now() - _started < ONLINE_SECONDS * 2:
-        _warm[bid] = _from_db(bid)
     if not count and _now() - _started < ONLINE_SECONDS * 2:
-        count = _warm.get(bid, 0)
+        for bid in bids:
+            if bid not in _warm:
+                _warm[bid] = _from_db(bid)
+        count = sum(_warm.get(b, 0) for b in bids)
+    q.sort(key=lambda e: e[0])
     news = [{'seq': s, 'kind': k, **d} for s, _t, k, d, quiet in q if s > since and not quiet]
     return {'online': count, 'seq': seq, 'events': news[-5:]}
 
@@ -157,28 +167,52 @@ def _from_db(bid):
 # Dashibodi inauliza kila sekunde. Tiketi iliyosainiwa (bot + muda) inaruhusu
 # ombi hilo bila kusoma session wala mtumiaji kwenye database.
 
-def _sig(bid, exp):
+def _sig(scope, exp):
     key = settings.SECRET_KEY.encode()
-    return hmac.new(key, f'pulse:{bid}:{exp}'.encode(), sha256).hexdigest()[:32]
+    return hmac.new(key, f'pulse:{scope}:{exp}'.encode(), sha256).hexdigest()[:32]
 
 
-def token(bot_id):
-    bid = str(bot_id)
-    remember(bid)
+def token(bot_ids):
+    """Tiketi ya bot moja au orodha ya bot (zote za akaunti)."""
+    if isinstance(bot_ids, (str, bytes)) or not hasattr(bot_ids, '__iter__'):
+        bot_ids = [bot_ids]
+    bids = [str(b) for b in bot_ids][:20]
+    for b in bids:
+        remember(b)
+    scope = ','.join(bids)
     exp = int(_now()) + TOKEN_TTL
-    return f'{bid}.{exp}.{_sig(bid, exp)}'
+    return f'{scope}.{exp}.{_sig(scope, exp)}'
 
 
 def check(tok):
-    """Bot id ya tiketi halali, au None."""
+    """Orodha ya bot ids za tiketi halali, au None."""
     try:
-        bid, exp, sig = str(tok).split('.')
+        scope, exp, sig = str(tok).split('.')
         exp = int(exp)
     except (ValueError, AttributeError):
         return None
-    if exp < _now() or not hmac.compare_digest(sig, _sig(bid, exp)):
+    if not scope or exp < _now() or not hmac.compare_digest(sig, _sig(scope, exp)):
         return None
-    return bid
+    return scope.split(',')
+
+
+def account_bots(client):
+    """Bot ids zote za akaunti, zimehifadhiwa sek 60 (dashibodi isiulize DB kila ukurasa)."""
+    if client is None:
+        return []
+    from django.core.cache import caches
+    try:
+        cache = caches['fast']
+    except Exception:
+        from django.core.cache import cache
+    key = f'jb:bots:{client.pk}'
+    ids = cache.get(key)
+    if ids is None:
+        from .models import BotConfig
+        ids = [str(b) for b in BotConfig.objects.filter(client=client).order_by('created_at')
+               .values_list('pk', flat=True)[:20]]
+        cache.set(key, ids, 60)
+    return ids
 
 
 def reset():
