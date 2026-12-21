@@ -12,6 +12,14 @@
 .bt-name{flex:1;min-width:160px;font-weight:700;color:var(--text)}
 .bt-name small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);font-weight:500}
 .hint{font-size:13px;color:var(--text-2);line-height:1.6}
+.bt-del{width:100%;margin-top:4px}
+.bt-del summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--bad);padding:6px 2px}
+.bt-del summary::-webkit-details-marker{display:none}
+.bt-del-box{margin-top:8px;padding:14px;border-radius:14px;background:var(--bad-soft);color:var(--ink)}
+.bt-del-box p{font-size:13.5px;margin:0 0 8px}
+.bt-del-box ul{font-size:13px;margin:0 0 12px;padding-left:18px;color:var(--ink2)}
+.bt-del-box .f-input{margin:6px 0 10px;background:var(--panel)}
+.bt-keep{font-size:12.5px;color:var(--ink3);width:100%}
 </style>
 {% endblock %}
 
@@ -27,6 +35,27 @@
       {% else %}
       <form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="bot" value="{{ b.pk }}">
         <button class="jt-btn btn-ghost btn-sm" name="action" value="switch">{% t "Manage" %}</button></form>
+      {% endif %}
+      {% if bots|length > 1 %}
+      {% if primary and b.pk == primary.pk %}
+      <div class="bt-keep"><i class="fas fa-lock"></i> {% t "This bot carries your plan and payments, so it can't be deleted." %}</div>
+      {% else %}
+      <details class="bt-del">
+        <summary><i class="fas fa-trash"></i> {% t "Delete bot" %}</summary>
+        <form method="post" class="bt-del-box" data-name="{{ b.bot_name }}">{% csrf_token %}
+          <input type="hidden" name="bot" value="{{ b.pk }}">
+          <p><b>{% t "This removes the bot and everything in it, for good:" %}</b></p>
+          <ul>
+            <li>{% t "All chats and messages, and the customers' details" %}</li>
+            <li>{% t "Knowledge, FAQs, products, orders, deals, tickets and bookings" %}</li>
+            <li>{% t "Its WhatsApp number is disconnected and its website chat code stops working" %}</li>
+          </ul>
+          <label class="f-label" for="del-{{ b.pk }}">{% t "Type the bot's name to confirm:" %} <b>{{ b.bot_name }}</b></label>
+          <input class="f-input" id="del-{{ b.pk }}" name="confirm" autocomplete="off" spellcheck="false">
+          <button class="jt-btn btn-red" name="action" value="delete" disabled><i class="fas fa-trash"></i> {% t "Delete this bot forever" %}</button>
+        </form>
+      </details>
+      {% endif %}
       {% endif %}
     </div>
     {% endfor %}
@@ -47,4 +76,15 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Kitufe cha kufuta kinafunguka tu jina likiandikwa sawa (seva inakagua tena) */
+document.querySelectorAll('.bt-del-box').forEach(function(f){
+  var want=(f.getAttribute('data-name')||'').trim().replace(/\s+/g,' ').toLowerCase(),
+      input=f.querySelector('[name=confirm]'), btn=f.querySelector('[value=delete]');
+  input.addEventListener('input',function(){btn.disabled=input.value.trim().replace(/\s+/g,' ').toLowerCase()!==want});
+});
+</script>
 {% endblock %}

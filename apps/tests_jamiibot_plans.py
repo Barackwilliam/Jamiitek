@@ -447,3 +447,66 @@ class LanguageCurrencyTest(TestCase):
         from apps.chatbot.i18n import currency_for_country
         self.assertEqual(currency_for_country('Tanzania'), 'TZS')
         self.assertEqual(currency_for_country('Nigeria'), 'USD')
+
+
+from apps.tests_jamiibot_brain import _BotMixin  # noqa: E402
+
+
+class DeleteBotTest(_BotMixin, TestCase):
+    """William (Des 21 2026): sehemu ya kufuta bot kwenye dashboard."""
+    def setUp(self):
+        from django.core.cache import caches
+        from apps.chatbot.models import BotConfig, BotSubscription, Conversation, Message, SubscriptionPlan
+        self.make_bot()
+        caches['fast'].clear()
+        self.extra = BotConfig.objects.create(client=self.bot.client, bot_name='Bot ya Majaribio',
+                                              business_name='Duka Bora', status='active', is_active=True)
+        BotSubscription.objects.create(bot=self.extra, plan=SubscriptionPlan.objects.get(slug='pro'), status='active')
+        c = Conversation.objects.create(bot=self.extra, customer_phone='255700111222')
+        Message.objects.create(conversation=c, role='user', content='Habari')
+        self.client.force_login(self.bot.client.user)
+
+    def post(self, bot, typed):
+        return self.client.post('/chatbot/bots/', {'action': 'delete', 'bot': str(bot.pk), 'confirm': typed})
+
+    def test_page_offers_delete_only_for_extra_bots(self):
+        html = self.client.get('/chatbot/bots/').content.decode()
+        self.assertIn(f'<input type="hidden" name="bot" value="{self.extra.pk}">', html)
+        self.assertEqual(html.count('value="delete"'), 1)
+        self.assertIn("carries your plan", html)
+
+    def test_wrong_name_deletes_nothing(self):
+        from apps.chatbot.models import BotConfig
+        self.post(self.extra, 'bot nyingine')
+        self.assertTrue(BotConfig.objects.filter(pk=self.extra.pk).exists())
+
+    def test_right_name_deletes_bot_and_its_data(self):
+        from apps.chatbot.models import BotConfig, Conversation
+        self.client.post('/chatbot/bots/', {'action': 'switch', 'bot': str(self.extra.pk)})
+        r = self.post(self.extra, '  bot ya  majaribio ')
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(BotConfig.objects.filter(pk=self.extra.pk).exists())
+        self.assertFalse(Conversation.objects.filter(bot_id=self.extra.pk).exists())
+        self.assertNotIn('jb_bot', self.client.session)
+        self.assertEqual(self.client.get('/chatbot/dashboard/').status_code, 200)
+
+    def test_main_bot_and_other_accounts_are_safe(self):
+        from django.contrib.auth.models import User
+        from apps.chatbot.models import BotConfig, ChatbotClient
+        self.post(self.bot, self.bot.bot_name)
+        self.assertTrue(BotConfig.objects.filter(pk=self.bot.pk).exists())
+        u = User.objects.create_user('mwingine', 'm@x.com', 'x')
+        other = BotConfig.objects.create(client=ChatbotClient.objects.create(user=u, full_name='M', business_name='M',
+                                                                            email='m@x.com'),
+                                         bot_name='Wao', business_name='M', status='active', is_active=True)
+        self.post(other, 'Wao')
+        self.assertTrue(BotConfig.objects.filter(pk=other.pk).exists())
+
+    def test_agent_cannot_delete(self):
+        from django.contrib.auth.models import User
+        from apps.chatbot.models import BotConfig, TeamMember
+        u = User.objects.create_user('mhudumu', 'h@x.com', 'x')
+        TeamMember.objects.create(client=self.bot.client, user=u, name='Mhudumu', is_active=True)
+        self.client.force_login(u)
+        self.post(self.extra, 'Bot ya Majaribio')
+        self.assertTrue(BotConfig.objects.filter(pk=self.extra.pk).exists())
