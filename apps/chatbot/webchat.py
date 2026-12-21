@@ -26,6 +26,7 @@ Mtembeleaji akihitaji binadamu:
   3. Mmiliki anaweza kumjibu hapa hapa — dashboard au `jibu` kwa WhatsApp.
      Kidirisha kinachukua jibu kwa `web_poll` (angalia `livechat.py`).
 """
+import hashlib
 import json
 import logging
 import re
@@ -719,7 +720,7 @@ def web_direct(request, bot_id):
         'bot': bot,
         'lang': ws.lang(bot),
         'color': ws.color(bot),
-        'widget_src': f'/chatbot/widget/{bot.id}.js?direct=1',
+        'widget_src': f'/chatbot/widget/{bot.id}.js?direct=1&v={WIDGET_VERSION}',
     })
     resp['X-Robots-Tag'] = 'noindex'
     return resp
@@ -785,9 +786,17 @@ def web_widget_js(request, bot_id):
     }
 
     js = _WIDGET_JS.replace('__CONFIG__', json.dumps(cfg))
-    resp = HttpResponse(js, content_type='application/javascript; charset=utf-8')
-    # Saa za kazi zikiwashwa, hali ya "online/offline" inabadilika — cache fupi
-    resp['Cache-Control'] = 'public, max-age=60' if ws.hours(bot)['on'] else 'public, max-age=300'
+    # ETag: kivinjari kinauliza kila dakika "kuna jipya?" na seva inajibu
+    # 304 (bila mwili) kama hakuna. Toleo jipya la kidirisha au mpangilio
+    # mpya wa mmiliki unawafikia wageni ndani ya dakika moja (Des 21: simu
+    # ya William ilibaki na toleo la zamani).
+    etag = '"' + hashlib.sha1(js.encode('utf-8')).hexdigest()[:16] + '"'
+    if etag in (request.META.get('HTTP_IF_NONE_MATCH') or ''):
+        resp = HttpResponse(status=304)
+    else:
+        resp = HttpResponse(js, content_type='application/javascript; charset=utf-8')
+    resp['ETag'] = etag
+    resp['Cache-Control'] = 'public, max-age=60'
     resp['Access-Control-Allow-Origin'] = '*'
     return resp
 
@@ -1589,3 +1598,8 @@ _WIDGET_JS = r"""
   }
 })();
 """
+
+# Toleo la kidirisha: linabadilika kila msimbo wa JS ukibadilika. Kurasa zetu
+# (jamiitek.com, kiungo cha chat) zinaweka ?v= hii ili simu zisibaki na toleo la zamani.
+WIDGET_VERSION = hashlib.sha1(_WIDGET_JS.encode('utf-8')).hexdigest()[:10]
+
