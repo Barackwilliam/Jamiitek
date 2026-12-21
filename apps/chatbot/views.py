@@ -1860,7 +1860,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
 
         if bot.collect_name and not conv.customer_name:
             # Ask for name
-            ask_name_msg = "Kwa njia, nikuite nani? 😊"
+            ask_name_msg = bot.ask_name_msg
             _send_and_save(wa, conv, from_phone, ask_name_msg)
             _set_conv_state(conv, 'collect_name')
         elif bot.collect_phone and not conv.metadata.get('phone_collected'):
