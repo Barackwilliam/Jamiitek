@@ -42,92 +42,7 @@
     @font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url("{% static 'fonts/inter-500.woff2' %}") format('woff2')}
     @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url("{% static 'fonts/inter-600.woff2' %}") format('woff2')}
 
-    /* ── MANDHARI ────────────────────────────────────────────────────
-       Royal ni ya kawaida (kama hakuna cookie). Kila mandhari ina vigezo
-       vile vile; maandishi yote yamepimwa: angalau 4.5:1 juu ya rangi zake. */
-    html{
-      color-scheme:dark;
-      --gold-grad:linear-gradient(120deg,#C99320 0%,#F9DF8A 28%,#E3B446 52%,#B8811A 78%,#EFC761 100%);
-      --bg:#0A1938; --panel:#0F2350; --panel2:#152D64; --line:#1D3874; --line2:#2A4888;
-      --ink:#F6F1E4; --ink2:#C8D1E8; --ink3:#9CAED6;
-      --acc:#F0C04F; --acc2:#FFD676; --on-acc:#1A1203; --acc-soft:rgba(240,192,79,.15); --acc-weak:#5F7FD6;
-      --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.13); --on-ok:#062A1B;
-      --warn:#FFB65C; --warn-soft:rgba(255,182,92,.15); --bad:#FF7A7A; --bad-soft:rgba(255,122,122,.15);
-      --hero:linear-gradient(135deg,#1F46A8 0%,#13337F 55%,#0C255F 100%); --hero-c:#13337F;
-      --hero-glow:rgba(240,192,79,.32); --hero-edge:rgba(240,192,79,.35);
-      --btn-bg:var(--gold-grad); --btn-ink:#1A1203;
-      --btn-glow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(110,70,0,.35),0 8px 22px -8px rgba(240,192,79,.7);
-      --hb-bg:var(--gold-grad); --hb-ink:#1A1203; --bar1:#F0C04F; --bar2:#5F7FD6;
-      --sh1:0 1px 2px rgba(0,0,0,.35); --sh2:0 18px 40px -14px rgba(0,0,0,.7); --scrim:rgba(2,6,18,.6);
-    }
-    html[data-skin=ivory]{
-      color-scheme:light;
-      --bg:#FAF8F3; --panel:#FFFFFF; --panel2:#F5F0E5; --line:#ECE4D2; --line2:#DCD1B8;
-      --ink:#16130D; --ink2:#4C4535; --ink3:#6B624F;
-      --acc:#8C6100; --acc2:#6F4D00; --on-acc:#FFFFFF; --acc-soft:#FAF0D6; --acc-weak:#E9D9A8;
-      --ok:#0A774C; --ok-soft:#E5F6EE; --on-ok:#FFFFFF;
-      --warn:#A14A06; --warn-soft:#FFF1DE; --bad:#C8261B; --bad-soft:#FDE8E6;
-      --hero:linear-gradient(135deg,#221D13 0%,#17130C 60%,#0F0D08 100%); --hero-c:#1A160E;
-      --hero-glow:rgba(233,188,76,.34); --hero-edge:rgba(233,188,76,.4);
-      --btn-glow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(110,70,0,.3),0 8px 20px -8px rgba(201,147,32,.65);
-      --bar1:#D4A22B; --bar2:#EADCB2;
-      --sh1:0 1px 2px rgba(60,45,10,.06); --sh2:0 16px 36px -14px rgba(60,45,10,.28); --scrim:rgba(22,19,13,.45);
-    }
-    html[data-skin=onyx]{
-      color-scheme:dark;
-      --bg:#09090A; --panel:#131315; --panel2:#1B1B1E; --line:#25252A; --line2:#323238;
-      --ink:#F6F1E4; --ink2:#C4BCAA; --ink3:#9A927F;
-      --acc:#E9BA4B; --acc2:#F7CE6C; --on-acc:#14100A; --acc-soft:rgba(233,186,75,.12); --acc-weak:#5C513A;
-      --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.11); --on-ok:#062A1B;
-      --warn:#FFB65C; --warn-soft:rgba(255,182,92,.13); --bad:#FF7A7A; --bad-soft:rgba(255,122,122,.13);
-      --hero:linear-gradient(135deg,#221E15 0%,#141310 55%,#0B0B0A 100%); --hero-c:#161511;
-      --hero-glow:rgba(233,186,75,.3); --hero-edge:rgba(233,186,75,.38);
-      --btn-glow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(110,70,0,.35),0 8px 24px -8px rgba(233,186,75,.6);
-      --bar1:#E9BA4B; --bar2:#5C513A;
-      --sh1:0 1px 2px rgba(0,0,0,.5); --sh2:0 18px 40px -14px rgba(0,0,0,.85); --scrim:rgba(0,0,0,.66);
-    }
-    html[data-skin=cobalt]{
-      color-scheme:light;
-      --bg:#F5F5F3; --panel:#FFFFFF; --panel2:#F0F0ED; --line:#E4E4DF; --line2:#D6D6D0;
-      --ink:#0E0F13; --ink2:#464B57; --ink3:#626776;
-      --acc:#2D5BFF; --acc2:#1F45D6; --on-acc:#FFFFFF; --acc-soft:#EEF2FF; --acc-weak:#A9BBFF;
-      --ok:#0A774C; --ok-soft:#E5F6EE; --on-ok:#FFFFFF;
-      --warn:#A14A06; --warn-soft:#FFF1DE; --bad:#C8261B; --bad-soft:#FDE8E6;
-      --hero:#2D5BFF; --hero-c:#2D5BFF; --hero-glow:rgba(255,255,255,.08); --hero-edge:transparent;
-      --btn-bg:#2D5BFF; --btn-ink:#FFFFFF; --btn-glow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px -8px #2D5BFF;
-      --hb-bg:#FFFFFF; --hb-ink:#1D3FD0; --bar1:#2D5BFF; --bar2:#A9BBFF;
-      --sh1:0 1px 2px rgba(14,15,19,.05),0 1px 1px rgba(14,15,19,.03); --sh2:0 12px 32px -12px rgba(14,15,19,.22); --scrim:rgba(8,9,12,.45);
-    }
-    @media (prefers-color-scheme:dark){html[data-skin=cobalt]{
-      color-scheme:dark;
-      --bg:#0B0C0F; --panel:#14161B; --panel2:#1B1E24; --line:#252830; --line2:#30343D;
-      --ink:#F2F3F5; --ink2:#B4BAC6; --ink3:#959CAB;
-      --acc:#7C95FF; --acc2:#9DAEFF; --on-acc:#0A0C14; --acc-soft:#1B2340; --acc-weak:#34437E;
-      --ok:#43D69A; --ok-soft:#10291F; --on-ok:#062A1B; --warn:#F6B444; --warn-soft:#2C2111; --bad:#FF7A70; --bad-soft:#2E1513;
-      --hero:#2447E0; --hero-c:#2447E0; --btn-bg:#7C95FF; --btn-ink:#0A0C14; --bar1:#7C95FF; --bar2:#34437E;
-      --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 18px 40px -14px rgba(0,0,0,.7); --scrim:rgba(0,0,0,.6);
-    }}
-
-    /* Majina ya zamani — kurasa zote zinayatumia */
-    html{
-      --bg2:var(--panel2); --panel-2:var(--panel2); --card:var(--panel); --card-s:var(--panel2);
-      --border:var(--line); --border-2:var(--line2); --border-s:color-mix(in srgb,var(--acc) 45%,transparent);
-      --gold:var(--acc); --gold-2:var(--acc2); --gold-d:var(--acc-soft);
-      --purple:var(--acc); --purple-d:var(--acc-soft); --cyan:var(--acc); --cyan-d:var(--acc-soft); --blue:var(--acc); --blue-d:var(--acc-soft);
-      --green:var(--ok); --green-d:var(--ok-soft); --wa:#25D366;
-      --yellow:var(--warn); --yellow-d:var(--warn-soft); --orange:var(--warn); --orange-d:var(--warn-soft);
-      --red:var(--bad); --red-d:var(--bad-soft);
-      --text:var(--ink); --text-2:var(--ink2); --text-3:var(--ink3); --text2:var(--ink2); --text3:var(--ink3); --bg-2:var(--panel2);
-      --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-      --head:'Jakarta','Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-      --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-      --shadow:var(--sh1); --jt-ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
-      --sb:264px; --sbw:264px; --top:64px; --navh:0px; --tabs:66px; --r:12px; --r-lg:18px; --rb:12px;
-    }
-
-    /* ── MIUNDO ──────────────────────────────────────────────────────── */
-    html[data-design=pro]{--sbw:0px; --navh:52px; --r:8px; --r-lg:12px; --rb:8px; --head:'Inter',system-ui,sans-serif}
-    html[data-design=bold]{--sbw:108px; --r:16px; --r-lg:26px; --rb:999px}
+{% include 'chatbot/portal/_look_vars.css' %}
 
     *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
     html{-webkit-text-size-adjust:100%;background:var(--bg)}
@@ -321,47 +236,7 @@
     @keyframes jtPop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
     @keyframes jtSpin{to{transform:rotate(360deg)}}
 
-    /* ── MUONEKANO (chagua muundo na mandhari) ──────────────────────── */
-    .jb-look{position:fixed;inset:0;z-index:1100;display:none}
-    .jb-look.show{display:block}
-    .jb-look-bg{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .25s}
-    .jb-look.in .jb-look-bg{opacity:1}
-    .jb-look-p{position:absolute;left:50%;top:50%;width:min(560px,94vw);max-height:90vh;overflow-y:auto;padding:22px;border-radius:24px;background:var(--panel);color:var(--ink);
-      border:1px solid var(--line);box-shadow:var(--sh2);transform:translate(-50%,-46%) scale(.97);opacity:0;transition:transform .32s var(--jt-ease),opacity .22s}
-    .jb-look.in .jb-look-p{transform:translate(-50%,-50%);opacity:1}
-    .jb-look h3{font:800 18px/1.2 var(--head);margin-bottom:4px;padding-right:44px}
-    .jb-look p.sd{font-size:13.5px;color:var(--ink3);margin-bottom:12px}
-    .jb-look h4{font:700 14.5px/1.2 var(--head);margin:18px 0 10px}
-    .jb-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:grid;place-items:center}
-    .jb-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .jb-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-    .jb-card{text-align:left;border-radius:16px;padding:8px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;
-      transition:border-color .25s,transform .16s var(--jt-ease),box-shadow .25s}
-    .jb-card:active{transform:scale(.96)}
-    .jb-card.on{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
-    .jb-card b{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 4px 2px;font-size:14px}
-    .jb-card b i{color:var(--acc);font-size:13px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .3s var(--spring)}
-    .jb-card.on b i{opacity:1;transform:none}
-    .jb-card small{display:block;padding:0 4px 4px;font-size:12.5px;line-height:1.35;color:var(--ink3)}
-    .dz{display:grid;gap:4px;height:78px;padding:7px;border-radius:11px;background:var(--bg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
-    .dz i{display:block;border-radius:4px;background:var(--line2)}
-    .dz.studio{grid-template-columns:22% 1fr 1fr;grid-template-rows:1fr 1fr}
-    .dz.studio .a{grid-row:1/3;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}
-    .dz.studio .b,.dz.bold .b{grid-column:2/4;background:var(--bar1)}
-    .dz.pro{grid-template-rows:9px 7px 1fr 1fr 1fr;gap:3px;border-radius:6px}
-    .dz.pro i{border-radius:2px}.dz.pro .a{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}.dz.pro .b{background:var(--bar1);width:62%}
-    .dz.bold{grid-template-columns:15% 1fr 1fr;grid-template-rows:1fr 1fr;gap:5px;border-radius:16px}
-    .dz.bold i{border-radius:10px}.dz.bold .a{grid-row:1/3;border-radius:999px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}
-    .sk{height:70px;border-radius:11px;padding:9px;display:grid;grid-template-rows:auto 1fr auto;gap:6px;overflow:hidden}
-    .sk span{display:block;border-radius:6px}
-    .sk .s1{height:18px}.sk .s2{height:7px;width:70%;opacity:.5}.sk .s3{width:56px;height:16px}
-    @media (max-width:560px){
-      .jb-look-p{left:0;right:0;top:auto;bottom:0;width:auto;max-height:88vh;border-radius:26px 26px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));transform:translateY(100%);opacity:1}
-      .jb-look.in .jb-look-p{transform:none}
-      .jb-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .jb-look-p::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto 12px}
-    }
-
+{% include 'chatbot/portal/_look_picker.css' %}
     /* ── PAPO HAPO: wageni online na matangazo (pulse.py) ───────────── */
     .tb-on{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:700;
       background:var(--panel);border:1px solid var(--line);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -638,27 +513,7 @@
 <div class="jb-toasts" id="jbToasts" aria-live="polite"></div>
 <script type="application/json" id="jbWords">{"msg":"{% t "New message" %}","handoff":"{% t "needs you" %}","order":"{% t "New order" %}","reply":"{% t "Reply" %}","view":"{% t "View" %}","web":"{% t "Website visitor" %}","cust":"{% t "Customer" %}"}</script>
 
-{# ── Muonekano: muundo (3) na mandhari (4). Chaguo linabaki kwenye cookie jb_look. ── #}
-<div class="jb-look" id="jbLook" role="dialog" aria-modal="true" aria-labelledby="jbLookT">
-  <div class="jb-look-bg" data-jb-close></div>
-  <div class="jb-look-p">
-    <button type="button" class="jb-x" data-jb-close aria-label="{% t "Close" %}"><i class="fas fa-xmark"></i></button>
-    <h3 id="jbLookT">{% t "Design" %}</h3>
-    <p class="sd">{% t "Pick the layout that suits you. This device remembers it." %}</p>
-    <div class="jb-grid3">
-      <button type="button" class="jb-card" data-design="studio"><span class="dz studio"><i class="a"></i><i class="b"></i><i></i><i></i></span><b>Studio<i class="fas fa-check"></i></b><small>{% t "Side menu and roomy cards" %}</small></button>
-      <button type="button" class="jb-card" data-design="pro"><span class="dz pro"><i class="a"></i><i class="b"></i><i></i><i></i><i></i></span><b>Pro<i class="fas fa-check"></i></b><small>{% t "Top menu, more on one screen" %}</small></button>
-      <button type="button" class="jb-card" data-design="bold"><span class="dz bold"><i class="a"></i><i class="b"></i><i></i><i></i></span><b>Bold<i class="fas fa-check"></i></b><small>{% t "Big, round and easy to tap" %}</small></button>
-    </div>
-    <h4>{% t "Theme" %}</h4>
-    <div class="jb-grid4">
-      <button type="button" class="jb-card" data-skin="royal"><span class="sk" style="background:#0A1938"><span class="s1" style="background:linear-gradient(135deg,#1F46A8,#0C255F)"></span><span class="s2" style="background:#F6F1E4"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Royal Gold<i class="fas fa-check"></i></b></button>
-      <button type="button" class="jb-card" data-skin="ivory"><span class="sk" style="background:#FAF8F3;box-shadow:inset 0 0 0 1px #ECE4D2"><span class="s1" style="background:linear-gradient(135deg,#221D13,#0F0D08)"></span><span class="s2" style="background:#16130D"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Ivory Gold<i class="fas fa-check"></i></b></button>
-      <button type="button" class="jb-card" data-skin="onyx"><span class="sk" style="background:#09090A"><span class="s1" style="background:linear-gradient(135deg,#221E15,#0B0B0A)"></span><span class="s2" style="background:#F6F1E4"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Onyx Gold<i class="fas fa-check"></i></b></button>
-      <button type="button" class="jb-card" data-skin="cobalt"><span class="sk" style="background:#F5F5F3;box-shadow:inset 0 0 0 1px #E4E4DF"><span class="s1" style="background:#2D5BFF"></span><span class="s2" style="background:#0E0F13"></span><span class="s3" style="background:#2D5BFF"></span></span><b>Cobalt<i class="fas fa-check"></i></b></button>
-    </div>
-  </div>
-</div>
+{% include 'chatbot/portal/_look_picker.html' %}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js" defer></script>
 <script>
@@ -747,34 +602,6 @@ setTimeout(function(){document.querySelectorAll('.jt-msg').forEach(function(m){m
   window.jbEnhance=enhance;
   document.addEventListener('DOMContentLoaded',function(){enhance(document)});
   document.addEventListener('jt:page',function(){enhance(document.querySelector('.jt-main'))});
-
-  /* ── Muonekano: muundo na mandhari ──────────────────────────────── */
-  var H=document.documentElement, box=document.getElementById('jbLook');
-  var BAR={royal:'#0A1938',ivory:'#FAF8F3',onyx:'#09090A',cobalt:'#F5F5F3'};
-  function mark(){
-    box.querySelectorAll('[data-design]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-design')===H.getAttribute('data-design'))});
-    box.querySelectorAll('[data-skin]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-skin')===H.getAttribute('data-skin'))});
-  }
-  function save(){
-    var v=H.getAttribute('data-design')+'.'+H.getAttribute('data-skin');
-    document.cookie='jb_look='+v+';path=/;max-age=31536000;samesite=lax';
-    var m=document.getElementById('jbBar'); if(m)m.setAttribute('content',BAR[H.getAttribute('data-skin')]||'#0A1938');
-  }
-  function set(attr,val){
-    if(H.getAttribute(attr)===val)return;
-    var go=function(){H.setAttribute(attr,val);mark();save()};
-    if(document.startViewTransition&&!reduce())document.startViewTransition(go); else go();
-  }
-  function open(){mark();box.classList.add('show');requestAnimationFrame(function(){requestAnimationFrame(function(){box.classList.add('in')})})}
-  function close(){box.classList.remove('in');setTimeout(function(){if(!box.classList.contains('in'))box.classList.remove('show')},reduce()?0:300)}
-  document.addEventListener('click',function(e){
-    if(e.target.closest('[data-jb-look]')){open();return}
-    if(!box.contains(e.target))return;
-    if(e.target.closest('[data-jb-close]')){close();return}
-    var d=e.target.closest('button[data-design]'); if(d){set('data-design',d.getAttribute('data-design'));return}
-    var s=e.target.closest('button[data-skin]'); if(s){set('data-skin',s.getAttribute('data-skin'))}
-  });
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('show'))close()});
 
   /* ── PAPO HAPO (pulse.py): wageni online na matangazo ──────────────
      Inauliza /chatbot/live/ kila sekunde ukurasa ukiwa mbele (kila sek 5

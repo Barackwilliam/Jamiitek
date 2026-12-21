@@ -1,101 +1,120 @@
-{% load static jt_contact %}<!DOCTYPE html>
-<html lang="en">
+{% load static jt_contact jb_i18n %}<!DOCTYPE html>
+<html lang="{% if jb_lang == 'sw' %}sw{% else %}en{% endif %}" data-skin="{{ jb_look.skin }}" data-design="{{ jb_look.design }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04101F">
+<meta name="theme-color" content="{{ jb_look.bar }}" id="jbBar">
 <meta name="robots" content="noindex">
-<title>Set up your bot · JamiiBot</title>
+<title>{% t "Set up your bot" %} · JamiiBot</title>
 <link rel="icon" type="image/png" href="{% static 'img/jamiibot-favicon.png' %}">
+<link rel="preload" href="{% static 'fonts/inter-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'fonts/plus-jakarta.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% comment %}
   Wizard ya JamiiBot: hatua 3 (Biashara, Bidhaa, Kuanza).
+  MUONEKANO (Des 22 2026, William: "Setup wizard uliisahau kabisa"):
+    - Inafuata muundo (Studio/Pro/Bold) na mandhari (Royal/Ivory/Onyx/Cobalt)
+      aliyochagua kwenye dashibodi: vigezo vile vile (_look_vars.css) na
+      kitufe kile kile cha "Look" (_look_picker.html), cookie `jb_look`.
+    - Lugha EN/SW kama dashibodi ({% templatetag openblock %} t {% templatetag closeblock %}, apps/chatbot/i18n.py).
+    - Vitufe vinaonekana vimeguswa papo hapo (.jt-pressed + wimbi la rangi).
   KASI (Des 16 2026, lengo la William: fomu ionekane chini ya 0.4s):
-    - CSS yote iko hapa ndani, hakuna faili la CSS la kusubiri kabla ya kuchora.
+    - CSS yote iko hapa ndani, hakuna faili la CSS wala Font Awesome la kusubiri.
     - Fonts ni swap: maandishi yanaonekana mara moja kwa font ya simu.
     - Hatua zote 3 ziko kwenye HTML hii. JS inabadilisha hatua papo hapo na
       kuhifadhi kwa fetch nyuma (view inajibu JSON kwa kichwa X-JT-Wizard).
       Bila JS, fomu zinatumwa kawaida kama zamani.
     - Hakuna swali la database kabla ya ukurasa (apps/chatbot/wizard_state.py).
     - Kitufe kinaonyesha data-jt-wait ("Saving…") na hakitumi mara mbili (PR #150).
-  UI ni Kiingereza; mifano ya mazungumzo ya WhatsApp inafuata lugha aliyochagua.
 {% endcomment %}
 <style>
-@font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url("{% static 'fonts/sora-700.woff2' %}") format('woff2')}
-@font-face{font-family:'Sora';font-weight:800;font-display:swap;src:url("{% static 'fonts/sora-800.woff2' %}") format('woff2')}
+@font-face{font-family:'Jakarta';font-weight:600 800;font-display:swap;src:url("{% static 'fonts/plus-jakarta.woff2' %}") format('woff2')}
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url("{% static 'fonts/inter-400.woff2' %}") format('woff2')}
 @font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url("{% static 'fonts/inter-500.woff2' %}") format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url("{% static 'fonts/inter-600.woff2' %}") format('woff2')}
-:root{
-  --bg:#04101F;--panel:#0A1B31;--field:#081628;
-  --gold:#F5A623;--gold2:#FFC456;--goldsoft:rgba(245,166,35,.14);--goldline:rgba(245,166,35,.45);
-  --ok:#22C55E;--wa:#25D366;--bad:#F06A60;--badsoft:rgba(240,106,96,.12);
-  --ink:#F3F6FA;--ink2:rgba(243,246,250,.74);--ink3:rgba(243,246,250,.5);
-  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
-  --head:'Sora',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --ease:cubic-bezier(.22,.61,.36,1);
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%}
-body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);
-  -webkit-font-smoothing:antialiased;
-  background-image:radial-gradient(70% 40% at 15% -5%,rgba(245,166,35,.09),transparent 60%),
-                   radial-gradient(60% 40% at 105% 10%,rgba(37,211,102,.06),transparent 60%)}
+{% include 'chatbot/portal/_look_vars.css' %}
+html{--line-soft:color-mix(in srgb,var(--ink) 9%,transparent);--wa:#25D366;--ease:cubic-bezier(.22,.61,.36,1)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
 button,input,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{flex:none}
+
+/* Mguso unaoonekana papo hapo (sawa na dashibodi) */
+button,a,summary,label,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.cta,.add-btn,.chip,.seg label,.tlink,.tb-look,.tb-lang,.back,.item-x,.jb-card{position:relative;overflow:hidden;isolation:isolate}
+.jt-pressed{transform:scale(.965)!important;transition:transform 60ms ease!important}
+.jb-rip{position:absolute;z-index:-1;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:jbRip .55s var(--jt-ease) forwards;pointer-events:none}
+@keyframes jbRip{to{transform:scale(1);opacity:0}}
 
 /* Kichwa */
-.top{position:sticky;top:0;z-index:30;background:rgba(4,16,31,.9);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1120px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px/1 var(--head);letter-spacing:-.3px}
-.brand img{width:32px;height:32px;border-radius:9px;display:block}
-.brand b{color:var(--gold);font-weight:800}
-.top-r{margin-left:auto;display:flex;align-items:center;gap:4px}
-.tlink{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;font-size:13px;
-  color:var(--ink2);text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap}
-.tlink svg{width:15px;height:15px}
-@media(hover:hover){.tlink:hover{color:var(--ink);background:rgba(255,255,255,.05)}}
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1160px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px/1 var(--head);letter-spacing:-.3px;color:var(--ink)}
+.brand img{width:34px;height:34px;border-radius:10px;display:block;box-shadow:var(--sh1)}
+.brand b{color:var(--acc);font-weight:800}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.tlink,.tb-look,.tb-lang{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border-radius:var(--rb);font-size:13px;font-weight:600;
+  color:var(--ink2);text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;border:1px solid transparent;background:none;
+  transition:background .18s,color .18s,border-color .18s}
+.tb-look,.tb-lang{border-color:var(--line);background:var(--panel)}
+.tb-lang{min-width:44px;justify-content:center;font:800 12.5px/1 var(--head);letter-spacing:.5px;color:var(--acc)}
+.tlink svg,.tb-look svg{width:16px;height:16px}
+@media(hover:hover){.tlink:hover,.tb-look:hover,.tb-lang:hover{color:var(--ink);background:var(--panel2);border-color:var(--line2)}}
 .apps{position:relative}
 .apps summary::-webkit-details-marker{display:none}
 .apps-p{position:absolute;right:0;top:calc(100% + 8px);width:256px;padding:12px;border-radius:14px;
-  background:#0b1424;border:1px solid var(--line2);box-shadow:0 20px 50px rgba(0,0,0,.6)}
-@media(max-width:520px){.tlink .lbl{display:none}}
+  background:#0b1424;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+@media(max-width:640px){.tlink .lbl,.tb-look .lbl{display:none}.tlink,.tb-look{padding:0 10px}}
 
 /* Mpangilio */
-.wrap{max-width:1120px;margin:0 auto;padding:26px 18px 80px;display:grid;gap:40px;align-items:start}
-@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 360px;padding-top:40px}}
-.main{max-width:620px;width:100%}
+.page{max-width:1160px;margin:0 auto;padding:22px 18px 90px}
+.wrap{display:grid;gap:28px;align-items:start;margin-top:22px}
+@media(min-width:980px){.page{padding-top:30px}.wrap{grid-template-columns:minmax(0,1fr) 340px;gap:32px}}
 
-/* Hatua */
-.steps{display:flex;list-style:none;margin-bottom:28px}
-.steps li{flex:1;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink3);font-weight:500}
+/* Bango la juu: hatua na kichwa cha hatua */
+.hero{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:26px 28px 24px;background:var(--hero);color:#F8F5EC;
+  box-shadow:var(--sh2),inset 0 0 0 1px var(--hero-edge);isolation:isolate}
+.hero::before{content:"";position:absolute;inset:auto -10% -60% 40%;height:160%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,var(--hero-glow),transparent 70%);animation:glow 9s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
+@keyframes glow{to{transform:translate(-14%,-8%) scale(1.1)}}
+.hero-t{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font:700 11.5px/1 var(--body);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.78);margin-bottom:10px}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--hb-bg);box-shadow:0 0 10px var(--hero-glow)}
+.hero h1{font:800 clamp(24px,4.6vw,34px)/1.12 var(--head);letter-spacing:-.8px;color:#fff;margin-bottom:8px}
+.lead{color:rgba(255,255,255,.8);font-size:15px;max-width:56ch}
+.trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;list-style:none}
+.trust li{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.trust svg{width:14px;height:14px;color:#7CF0B5}
+
+.steps{display:flex;list-style:none;min-width:260px;flex:0 1 380px}
+.steps li{flex:1;display:flex;align-items:center;gap:9px;font-size:13px;color:rgba(255,255,255,.62);font-weight:600}
 .steps li:last-child{flex:0 0 auto}
-.steps li:not(:last-child)::after{content:'';flex:1;height:2px;margin:0 10px;border-radius:2px;background:var(--line2)}
-.steps li.done:not(:last-child)::after{background:var(--ok)}
-.steps .n{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
-  font:700 12.5px/1 var(--head);border:1.5px solid var(--line2);color:var(--ink3);transition:all .2s var(--ease)}
-.steps li.on{color:var(--ink);font-weight:600}
-.steps li.on .n{background:var(--gold);border-color:var(--gold);color:#1a1100;box-shadow:0 0 0 4px var(--goldsoft)}
-.steps li.done{color:var(--ink2)}
-.steps li.done .n{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5);font-size:0}
-.steps li.done .n::before{content:'';width:9px;height:5px;border:2px solid #86EFAC;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.steps li:not(:last-child)::after{content:'';flex:1;height:3px;margin:0 10px;border-radius:3px;background:rgba(255,255,255,.18);
+  background-image:linear-gradient(90deg,var(--hb-bg),var(--hb-bg));background-repeat:no-repeat;background-size:0 100%;transition:background-size .5s var(--ease)}
+.steps li.done:not(:last-child)::after{background-size:100% 100%}
+.steps .n{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font:800 12.5px/1 var(--head);border:1.5px solid rgba(255,255,255,.32);color:rgba(255,255,255,.75);transition:all .3s var(--spring)}
+.steps li.on{color:#fff}
+.steps li.on .n{background:var(--hb-bg);border-color:transparent;color:var(--hb-ink);transform:scale(1.08);box-shadow:0 0 0 5px rgba(255,255,255,.12),0 6px 18px -6px var(--hero-glow)}
+.steps li.done{color:rgba(255,255,255,.85)}
+.steps li.done .n{background:rgba(124,240,181,.18);border-color:rgba(124,240,181,.55);font-size:0}
+.steps li.done .n::before{content:'';width:9px;height:5px;border:2px solid #7CF0B5;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .steps .t{white-space:nowrap}
-@media(max-width:520px){.steps li:not(.on) .t{display:none}}
-
-.kicker{font:600 12px/1 var(--body);letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
-h1{font:800 clamp(25px,5.4vw,34px)/1.15 var(--head);letter-spacing:-.8px;margin-bottom:10px}
-.lead{color:var(--ink2);font-size:15.5px;max-width:54ch;margin-bottom:18px}
-.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:24px;font-size:13px;color:var(--ink2);list-style:none}
-.trust li{display:flex;align-items:center;gap:7px}
-.trust svg{width:15px;height:15px;color:var(--ok);flex:none}
+@media(max-width:560px){.hero{padding:20px 18px 18px;border-radius:var(--r)}.steps{flex-basis:100%;min-width:0}.steps li:not(.on) .t{display:none}}
 
 /* Kadi na fomu */
-.card{background:linear-gradient(180deg,var(--panel),#091829);border:1px solid var(--line);border-radius:18px;
-  padding:26px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px rgba(0,0,0,.35)}
-@media(max-width:560px){.wrap{padding:18px 14px 60px}.card{padding:20px 16px;border-radius:16px}}
-.sec{font:700 12px/1 var(--body);letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin:6px 0 16px;display:flex;align-items:center;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;box-shadow:var(--sh2)}
+@media(max-width:560px){.page{padding:14px 12px 70px}.card{padding:20px 16px}}
+.sec{font:700 11.5px/1 var(--body);letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:8px 0 16px;display:flex;align-items:center;gap:10px}
 .sec::after{content:'';flex:1;height:1px;background:var(--line)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}}
@@ -105,112 +124,124 @@ label{font-weight:600;font-size:14px;color:var(--ink)}
 .opt{font-size:12px;color:var(--ink3);font-weight:500}
 .count{margin-left:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
 .hint{font-size:12.5px;color:var(--ink3);margin-top:7px;line-height:1.5}
-input[type=text],input[type=tel],textarea{display:block;width:100%;background:var(--field);border:1.5px solid var(--line2);
-  border-radius:11px;padding:12px 14px;font-size:16px;line-height:1.4;color:var(--ink);
+input[type=text],input[type=tel],textarea{display:block;width:100%;background:var(--panel2);border:1.5px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;font-size:16px;line-height:1.4;color:var(--ink);
   transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background .15s}
-input::placeholder,textarea::placeholder{color:rgba(243,246,250,.32)}
-input:hover,textarea:hover{border-color:rgba(255,255,255,.24)}
-input:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--goldsoft);background:#0a1a2f}
-textarea{min-height:112px;resize:vertical;line-height:1.6}
-.bad input,.bad textarea{border-color:var(--bad)!important;box-shadow:0 0 0 4px var(--badsoft)!important}
-.err{display:none;align-items:flex-start;gap:7px;font-size:13px;color:#FFB0A8;margin-top:7px}
-.err::before{content:'!';flex:none;width:16px;height:16px;border-radius:50%;background:var(--bad);color:#1a0402;
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--ink3) 70%,transparent)}
+@media(hover:hover){input:hover,textarea:hover{border-color:var(--line2)}}
+input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft);background:var(--panel)}
+textarea{min-height:116px;resize:vertical;line-height:1.6}
+.bad input,.bad textarea{border-color:var(--bad)!important;box-shadow:0 0 0 4px var(--bad-soft)!important}
+.err{display:none;align-items:flex-start;gap:7px;font-size:13px;color:var(--bad);margin-top:7px}
+.err::before{content:'!';flex:none;width:16px;height:16px;border-radius:50%;background:var(--bad);color:var(--panel);
   font:800 11px/16px var(--body);text-align:center;margin-top:1px}
-.bad .err{display:flex}
+.bad .err{display:flex;animation:shake .32s var(--ease)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
 .chips span{font-size:12px;color:var(--ink3);margin-right:2px}
-.chip{border:1px solid var(--line2);background:rgba(255,255,255,.03);border-radius:999px;padding:6px 12px;
-  font-size:12.5px;color:var(--ink2);cursor:pointer;transition:all .15s var(--ease)}
-@media(hover:hover){.chip:hover{border-color:var(--goldline);color:var(--ink)}}
-.chip:active{transform:scale(.97)}
+.chip{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:7px 13px;
+  font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all .18s var(--ease)}
+@media(hover:hover){.chip:hover{border-color:var(--acc);color:var(--ink);transform:translateY(-1px)}}
+.chip.used{border-color:var(--acc);background:var(--acc-soft);color:var(--ink)}
 
-/* Lugha na mtindo: vitufe vya kuchagua badala ya dropdown */
+/* Lugha na mtindo */
 fieldset{border:0;min-width:0}
 legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label{display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;border:1.5px solid var(--line2);
-  font-size:13.5px;font-weight:500;color:var(--ink2);cursor:pointer;transition:all .15s var(--ease);background:var(--field)}
-.seg input:checked+label{border-color:var(--gold);background:var(--goldsoft);color:var(--ink);font-weight:600}
-.seg input:focus-visible+label{outline:2px solid var(--gold);outline-offset:2px}
-@media(hover:hover){.seg label:hover{border-color:rgba(255,255,255,.3)}}
+.seg label{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:var(--rb);border:1.5px solid var(--line);
+  font-size:13.5px;font-weight:500;color:var(--ink2);cursor:pointer;transition:all .18s var(--ease);background:var(--panel2)}
+.seg label::before{content:'';width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line2);transition:all .25s var(--spring)}
+.seg input:checked+label{border-color:var(--acc);background:var(--acc-soft);color:var(--ink);font-weight:600}
+.seg input:checked+label::before{background:var(--acc);border-color:var(--acc);transform:scale(1.15)}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+@media(hover:hover){.seg label:hover{border-color:var(--line2);color:var(--ink)}}
 
 /* Vitufe */
 .bar{display:flex;align-items:center;gap:12px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .cta{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;
-  padding:0 26px;border:0;border-radius:12px;cursor:pointer;background:var(--gold);color:#1a1100;
-  font:700 15.5px/1 var(--head);letter-spacing:-.1px;box-shadow:0 10px 28px rgba(245,166,35,.25);
-  transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .15s}
-.cta svg{width:17px;height:17px;transition:transform .15s var(--ease)}
-@media(hover:hover){.cta:hover{background:var(--gold2);box-shadow:0 14px 34px rgba(245,166,35,.34)}.cta:hover svg{transform:translateX(3px)}}
-.cta:active{transform:scale(.98)}
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px;font-weight:500;text-decoration:none;
-  padding:10px 4px;background:none;border:0;cursor:pointer}
-.back svg{width:16px;height:16px}
-@media(hover:hover){.back:hover{color:var(--ink)}}
-.busy{pointer-events:none;cursor:progress;opacity:.85}
+  padding:0 26px;border:0;border-radius:var(--rb);cursor:pointer;background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);
+  font:700 15.5px/1 var(--head);letter-spacing:-.1px;box-shadow:var(--btn-glow);
+  transition:transform .14s var(--jt-ease),box-shadow .2s var(--jt-ease),background-position .5s var(--jt-ease)}
+.cta svg{width:17px;height:17px;transition:transform .2s var(--jt-ease)}
+@media(hover:hover){.cta:hover{background-position:100% 0;transform:translateY(-1px)}.cta:hover svg{transform:translateX(3px)}}
+html:not([data-skin=cobalt]) .cta::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%)}
+html:not([data-skin=cobalt]) .cta:hover::after,html:not([data-skin=cobalt]) .cta.jt-pressed::after{animation:jbSheen .8s var(--jt-ease)}
+.cta.jt-pressed{box-shadow:var(--btn-glow),0 0 0 4px var(--acc-soft)}
+@keyframes jbSheen{to{transform:translateX(120%)}}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px;font-weight:600;text-decoration:none;
+  min-height:44px;padding:0 12px;border-radius:var(--rb);background:none;border:0;cursor:pointer;transition:background .18s,color .18s}
+.back svg{width:16px;height:16px;transition:transform .2s var(--jt-ease)}
+@media(hover:hover){.back:hover{color:var(--ink);background:var(--panel2)}.back:hover svg{transform:translateX(-3px)}}
+.busy{pointer-events:none;cursor:progress;opacity:.88}
 .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .6s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:560px){.bar{flex-direction:column-reverse;align-items:stretch}.cta{width:100%;margin-left:0}.back{justify-content:center}}
 
 /* Ujumbe */
-.note{display:flex;gap:11px;padding:13px 15px;border-radius:12px;font-size:13.5px;line-height:1.55;margin-bottom:18px;
-  background:rgba(255,255,255,.035);border:1px solid var(--line);color:var(--ink2)}
-.note svg{flex:none;width:18px;height:18px;color:var(--gold);margin-top:1px}
+.note{display:flex;gap:11px;padding:13px 15px;border-radius:var(--r);font-size:13.5px;line-height:1.55;margin-bottom:18px;
+  background:var(--acc-soft);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);color:var(--ink2)}
+.note svg{width:18px;height:18px;color:var(--acc);margin-top:1px}
 .note b{color:var(--ink)}
-.flash{padding:12px 15px;border-radius:12px;font-size:14px;margin-bottom:20px;border:1px solid}
-.flash.ok{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);color:#A7F3C4}
-.flash.bad{background:var(--badsoft);border-color:rgba(240,106,96,.35);color:#FFC2BB}
+.flash{padding:12px 15px;border-radius:var(--r);font-size:14px;margin-bottom:18px;border:1px solid}
+.flash.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ink)}
+.flash.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--ink)}
 
 /* Hatua 2: bidhaa */
 .items{list-style:none;display:grid;gap:9px;margin-bottom:16px}
-.item{display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line2)}
-.item-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--goldsoft);
-  color:var(--gold);font:800 15px/1 var(--head);text-transform:uppercase}
+.item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r);background:var(--panel2);border:1px solid var(--line);animation:pop .3s var(--spring) both}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.item-ic{flex:none;width:38px;height:38px;border-radius:var(--r);display:grid;place-items:center;background:var(--btn-bg);background-size:220% 100%;
+  color:var(--btn-ink);font:800 15px/1 var(--head);text-transform:uppercase;box-shadow:var(--btn-glow)}
 .item-b{flex:1;min-width:0}
 .item-n{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item-d{font-size:13px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item-p{flex:none;font-weight:600;font-size:13.5px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
-.item-x{flex:none;width:34px;height:34px;border-radius:9px;border:0;background:none;color:var(--ink3);cursor:pointer;display:grid;place-items:center}
+.item-p{flex:none;font-weight:700;font-size:13.5px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item-x{flex:none;width:36px;height:36px;border-radius:var(--rb);border:0;background:none;color:var(--ink3);cursor:pointer;display:grid;place-items:center;transition:all .18s}
 .item-x svg{width:16px;height:16px}
-@media(hover:hover){.item-x:hover{background:var(--badsoft);color:var(--bad)}}
+@media(hover:hover){.item-x:hover{background:var(--bad-soft);color:var(--bad)}}
 @media(max-width:420px){.item{flex-wrap:wrap}.item-p{order:3;margin-left:52px}}
-.empty{text-align:center;padding:22px 14px;border:1.5px dashed var(--line2);border-radius:12px;color:var(--ink3);font-size:13.5px;margin-bottom:16px}
-.add{padding:18px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.empty{text-align:center;padding:22px 14px;border:1.5px dashed var(--line2);border-radius:var(--r);color:var(--ink3);font-size:13.5px;margin-bottom:16px}
+.add{padding:18px;border-radius:var(--r-lg);background:var(--panel2);border:1px solid var(--line)}
 .add .field{margin-bottom:14px}
-.add-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:11px;cursor:pointer;
-  border:1.5px solid var(--goldline);background:var(--goldsoft);color:var(--gold2);font-weight:600;font-size:14px}
-.add-btn svg{width:16px;height:16px}
-@media(hover:hover){.add-btn:hover{background:rgba(245,166,35,.22)}}
+.add input[type=text]{background:var(--panel)}
+.add-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:var(--rb);cursor:pointer;
+  border:1.5px solid var(--acc);background:var(--acc-soft);color:var(--ink);font-weight:700;font-size:14px;transition:all .18s var(--ease)}
+.add-btn svg{width:16px;height:16px;color:var(--acc)}
+@media(hover:hover){.add-btn:hover{background:var(--acc);color:var(--on-acc)}.add-btn:hover svg{color:var(--on-acc)}}
 
 /* Hatua 3: muhtasari */
-.sum{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:18px}
-.sum-r{display:flex;gap:14px;padding:13px 16px;font-size:14px;border-top:1px solid var(--line)}
+.sum{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-bottom:18px}
+.sum-r{display:flex;align-items:center;gap:14px;padding:14px 16px;font-size:14px;border-top:1px solid var(--line)}
 .sum-r:first-child{border-top:0}
 .sum-k{flex:0 0 100px;color:var(--ink3)}
-.sum-v{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
-.sum-e{flex:none;font-size:13px;color:var(--gold);text-decoration:none}
-.perks{border-radius:14px;padding:18px;background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02));border:1px solid rgba(34,197,94,.22)}
+.sum-v{flex:1;min-width:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.sum-e{flex:none;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none;padding:6px 10px;border-radius:var(--rb)}
+@media(hover:hover){.sum-e:hover{background:var(--acc-soft)}}
+.perks{border-radius:var(--r-lg);padding:18px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
 .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;
-  background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.32);color:#86EFAC;margin-bottom:12px}
-.badge i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);margin-bottom:12px}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:live 1.8s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
 .perks ul{list-style:none;display:grid;gap:9px;margin-bottom:14px}
 .perks li{display:flex;gap:10px;font-size:14px;color:var(--ink2)}
-.perks li svg{flex:none;width:16px;height:16px;color:var(--ok);margin-top:2px}
-.perks p{font-size:13.5px;color:var(--ink2);padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.perks li svg{width:16px;height:16px;color:var(--ok);margin-top:2px}
+.perks p{font-size:13.5px;color:var(--ink2);padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ok) 22%,transparent)}
 .perks p b{color:var(--ink)}
 
-/* Hakikisho la WhatsApp (kompyuta tu) */
+/* Hakikisho la WhatsApp */
 .side{display:none}
-@media(min-width:960px){.side{display:block;position:sticky;top:92px}}
-.side-h{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.side-h i{width:7px;height:7px;border-radius:50%;background:var(--wa);box-shadow:0 0 8px var(--wa)}
-.phone{border-radius:24px;overflow:hidden;border:1px solid var(--line2);background:#0B141A;box-shadow:0 30px 70px rgba(0,0,0,.5)}
-.ph-top{display:flex;align-items:center;gap:11px;padding:13px 15px;background:#1F2C34}
-.ph-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1100;font:800 15px/1 var(--head);flex:none}
+@media(min-width:980px){.side{display:block;position:sticky;top:84px}}
+.side-h{font-size:11.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.side-h i{width:7px;height:7px;border-radius:50%;background:var(--wa);animation:live 1.8s ease-out infinite}
+.phone{border-radius:30px;padding:9px;background:linear-gradient(160deg,#2B2F36,#111317);box-shadow:var(--sh2),inset 0 0 0 1px rgba(255,255,255,.08)}
+.phone-in{border-radius:22px;overflow:hidden;background:#0B141A}
+.ph-top{display:flex;align-items:center;gap:11px;padding:14px 15px;background:#1F2C34;color:#E9EDEF}
+.ph-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);font:800 15px/1 var(--head);flex:none}
 .ph-n{font-weight:600;font-size:14.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph-s{font-size:12px;color:#8FA3AE}
-.ph-body{padding:16px 12px 18px;display:grid;gap:8px;min-height:330px;align-content:start;
+.ph-body{padding:16px 12px 18px;display:grid;gap:8px;min-height:340px;align-content:start;
   background:#0B141A radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/16px 16px}
 .b{max-width:86%;padding:8px 11px 7px;border-radius:9px;font-size:13.5px;line-height:1.45;color:#E9EDEF;overflow-wrap:anywhere}
 .b small{display:block;text-align:right;font-size:10.5px;color:rgba(233,237,239,.55);margin-top:3px}
@@ -219,36 +250,81 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
 .side-f{font-size:12.5px;color:var(--ink3);margin-top:12px;line-height:1.5}
 
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:calc(100% - 28px);
-  padding:12px 16px;border-radius:12px;background:#2A1414;border:1px solid rgba(240,106,96,.45);color:#FFD0CA;font-size:14px;
-  box-shadow:0 14px 40px rgba(0,0,0,.5)}
-.pane{animation:in .22s var(--ease) both}
-@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.pane,.spin{animation:none}*{transition:none!important}}
+  padding:12px 16px;border-radius:var(--r);background:var(--panel);border:1px solid var(--bad);color:var(--ink);font-size:14px;
+  box-shadow:var(--sh2);animation:pop .3s var(--spring)}
+.pane{animation:in .28s var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Miundo */
+html[data-design=pro] .card{padding:20px;box-shadow:var(--sh1)}
+html[data-design=pro] .hero{padding:20px 22px}
+html[data-design=pro] .cta{min-height:44px;font-size:14.5px}
+html[data-design=bold] .cta{min-height:56px;padding:0 32px;font-size:16.5px}
+html[data-design=bold] .card{padding:30px}
+html[data-design=bold] input[type=text],html[data-design=bold] input[type=tel]{padding:14px 18px;border-radius:999px}
+html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
+@media(max-width:560px){html[data-design=bold] .card{padding:22px 16px}}
+
+{% include 'chatbot/portal/_look_picker.css' %}
+@media(prefers-reduced-motion:reduce){.pane,.spin,.hero::before,.item,.badge i,.side-h i{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="top-in">
-    <a href="/" class="brand"><img src="{% static 'img/jamiibot-icon.webp' %}" width="32" height="32" alt="">Jamii<b>Bot</b></a>
+    <a href="{% url 'chatbot_dashboard' %}" class="brand"><img src="{% static 'img/jamiibot-icon.webp' %}" width="34" height="34" alt="">Jamii<b>Bot</b></a>
     <div class="top-r">
       <a class="tlink" href="https://wa.me/{% contact 'wa' %}?text=Habari%2C%20naomba%20msaada%20kuanzisha%20JamiiBot" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span class="lbl">Need help?</span></a>
-      <details class="apps"><summary class="tlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="lbl">Apps</span></summary>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span class="lbl">{% t "Need help?" %}</span></a>
+      <details class="apps"><summary class="tlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="lbl">{% t "Apps" %}</span></summary>
         <div class="apps-p">{% include 'includes/app_switcher.html' with current='bot' flat=1 %}</div></details>
-      <a class="tlink" href="{% url 'chatbot_logout' %}">Sign out</a>
+      <button type="button" class="tb-look" data-jb-look aria-label="{% t "Look" %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><span class="lbl">{% t "Look" %}</span></button>
+      {% if jb_lang == 'sw' %}
+      <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" class="tb-lang" title="English" aria-label="Switch to English">SW</a>
+      {% else %}
+      <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" class="tb-lang" title="Kiswahili" aria-label="Badili kuwa Kiswahili">EN</a>
+      {% endif %}
+      <a class="tlink" href="{% url 'chatbot_logout' %}">{% t "Sign out" %}</a>
     </div>
   </div>
 </header>
 
+<div class="page">
+<section class="hero" aria-labelledby="h1">
+  <div class="hero-t">
+    <div>
+      <div data-pane="1"{% if step != 1 %} hidden{% endif %}>
+        <p class="kicker"><i></i>{% t "Step 1 of 3" %}</p>
+        <h1 id="h1">{% t "Tell us about your business" %}</h1>
+        <p class="lead">{% t "Your bot learns from this to answer customers on WhatsApp, day and night." %}</p>
+        <ul class="trust">
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Free plan" %}</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "No payment today" %}</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Change anything later" %}</li>
+        </ul>
+      </div>
+      <div data-pane="2"{% if step != 2 %} hidden{% endif %}>
+        <p class="kicker"><i></i>{% t "Step 2 of 3" %}</p>
+        <h1>{% t "What do you sell?" %}</h1>
+        <p class="lead">{% t "Add your main products or services with prices, so your bot can answer “bei gani?” correctly." %}</p>
+      </div>
+      <div data-pane="3"{% if step != 3 %} hidden{% endif %}>
+        <p class="kicker"><i></i>{% t "Step 3 of 3" %}</p>
+        <h1>{% t "Your bot is ready to launch" %}</h1>
+        <p class="lead">{% t "Next you'll link your WhatsApp by scanning a QR code. It takes about 30 seconds." %}</p>
+      </div>
+    </div>
+    <ol class="steps" aria-label="{% t "Setup progress" %}">
+      <li data-s="1" class="{% if step == 1 %}on{% else %}done{% endif %}"><span class="n">1</span><span class="t">{% t "Business" %}</span></li>
+      <li data-s="2" class="{% if step == 2 %}on{% elif step == 3 %}done{% endif %}"><span class="n">2</span><span class="t">{% t "Products" %}</span></li>
+      <li data-s="3" class="{% if step == 3 %}on{% endif %}"><span class="n">3</span><span class="t">{% t "Launch" %}</span></li>
+    </ol>
+  </div>
+</section>
+
 <div class="wrap">
 <main class="main" id="wz" data-step="{{ step }}" data-has-bot="{% if bot.id %}1{% endif %}" data-edit="{% if editing %}1{% endif %}">
-
-  <ol class="steps" aria-label="Setup progress">
-    <li data-s="1" class="{% if step == 1 %}on{% else %}done{% endif %}"><span class="n">1</span><span class="t">Business</span></li>
-    <li data-s="2" class="{% if step == 2 %}on{% elif step == 3 %}done{% endif %}"><span class="n">2</span><span class="t">Products</span></li>
-    <li data-s="3" class="{% if step == 3 %}on{% endif %}"><span class="n">3</span><span class="t">Launch</span></li>
-  </ol>
 
   {% for m in messages %}
     <div class="flash {% if m.tags == 'error' %}bad{% else %}ok{% endif %}" role="status">{{ m }}</div>
@@ -256,96 +332,83 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
 
   {# ─────────── HATUA 1: Biashara ─────────── #}
   <section class="pane" data-pane="1"{% if step != 1 %} hidden{% endif %}>
-    <p class="kicker">Step 1 of 3</p>
-    <h1>Tell us about your business</h1>
-    <p class="lead">Your bot learns from this to answer customers on WhatsApp, day and night.</p>
-    <ul class="trust">
-      <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Free plan</li>
-      <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>No payment today</li>
-      <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Change anything later</li>
-    </ul>
-
     <form method="post" class="card" id="f1" novalidate>
       {% csrf_token %}
       <input type="hidden" name="action" value="save_step1">
 
       <div class="grid2">
         <div class="field{% if errors.business_name %} bad{% endif %}">
-          <div class="lbl-row"><label for="bz">Business name</label></div>
+          <div class="lbl-row"><label for="bz">{% t "Business name" %}</label></div>
           <input type="text" id="bz" name="business_name" required maxlength="200" autocomplete="organization"
-                 value="{{ bot.business_name|default:'' }}" placeholder="e.g. Duka la Juma">
-          <p class="err">{{ errors.business_name|default:"Enter your business name." }}</p>
+                 value="{{ bot.business_name|default:'' }}" placeholder="{% t "e.g. Duka la Juma" %}">
+          <p class="err">{% if errors.business_name %}{{ errors.business_name }}{% else %}{% t "Enter your business name." %}{% endif %}</p>
         </div>
         <div class="field{% if errors.bot_name %} bad{% endif %}">
-          <div class="lbl-row"><label for="bn">Bot name</label></div>
+          <div class="lbl-row"><label for="bn">{% t "Bot name" %}</label></div>
           <input type="text" id="bn" name="bot_name" required maxlength="100" autocomplete="off"
-                 value="{{ bot.bot_name|default:'' }}" placeholder="e.g. Amina">
-          <p class="err">{{ errors.bot_name|default:"Give your bot a name." }}</p>
+                 value="{{ bot.bot_name|default:'' }}" placeholder="{% t "e.g. Amina" %}">
+          <p class="err">{% if errors.bot_name %}{{ errors.bot_name }}{% else %}{% t "Give your bot a name." %}{% endif %}</p>
         </div>
       </div>
 
       <div class="field{% if errors.description %} bad{% endif %}">
-        <div class="lbl-row"><label for="ds">What does your business do?</label><span class="count" id="dsc" aria-live="polite"></span></div>
+        <div class="lbl-row"><label for="ds">{% t "What does your business do?" %}</label><span class="count" id="dsc" aria-live="polite"></span></div>
         <textarea id="ds" name="description" required maxlength="4000" rows="4"
-          placeholder="e.g. We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver in Dar es Salaam. Open Monday to Saturday, 8am to 6pm.">{{ bot.description|default:'' }}</textarea>
-        <p class="err">{{ errors.description|default:"Tell the bot what your business does." }}</p>
-        <p class="hint">Write it the way you'd explain it to a new customer: what you sell, where you are, and your hours.</p>
-        <div class="chips"><span>Start from an example:</span>
-          <button type="button" class="chip" data-ex="We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver anywhere in Dar es Salaam. Open Monday to Saturday, 8am to 6pm.">Hardware shop</button>
-          <button type="button" class="chip" data-ex="Beauty salon in Sinza offering braids, haircuts, manicure and pedicure. Walk-ins are welcome and you can book on WhatsApp. Open every day, 9am to 8pm.">Salon</button>
-          <button type="button" class="chip" data-ex="Restaurant in Mikocheni serving pilau, chips, grilled chicken and fresh juice. We deliver nearby. Open every day, 10am to 10pm.">Restaurant</button>
-          <button type="button" class="chip" data-ex="We sell women's clothes and shoes online and deliver across Tanzania. Customers pay by M-Pesa or cash on delivery.">Online shop</button>
+          placeholder="{% t "e.g. We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}">{{ bot.description|default:'' }}</textarea>
+        <p class="err">{% if errors.description %}{{ errors.description }}{% else %}{% t "Tell the bot what your business does." %}{% endif %}</p>
+        <p class="hint">{% t "Write it the way you'd explain it to a new customer: what you sell, where you are, and your hours." %}</p>
+        <div class="chips"><span>{% t "Start from an example:" %}</span>
+          <button type="button" class="chip" data-ex="{% t "We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver anywhere in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}">{% t "Hardware shop" %}</button>
+          <button type="button" class="chip" data-ex="{% t "Beauty salon in Sinza offering braids, haircuts, manicure and pedicure. Walk-ins are welcome and you can book on WhatsApp. Open every day, 9am to 8pm." %}">{% t "Salon" %}</button>
+          <button type="button" class="chip" data-ex="{% t "Restaurant in Mikocheni serving pilau, chips, grilled chicken and fresh juice. We deliver nearby. Open every day, 10am to 10pm." %}">{% t "Restaurant" %}</button>
+          <button type="button" class="chip" data-ex="{% t "We sell women's clothes and shoes online and deliver across Tanzania. Customers pay by M-Pesa or cash on delivery." %}">{% t "Online shop" %}</button>
         </div>
       </div>
 
       <div class="field{% if errors.whatsapp_number %} bad{% endif %}">
-        <div class="lbl-row"><label for="wa">Business WhatsApp number</label><span class="opt">Optional</span></div>
+        <div class="lbl-row"><label for="wa">{% t "Business WhatsApp number" %}</label><span class="opt">{% t "Optional" %}</span></div>
         <input type="tel" id="wa" name="whatsapp_number" maxlength="20" inputmode="tel" autocomplete="tel"
                value="{{ bot.whatsapp_number|default:'' }}" placeholder="+255 7XX XXX XXX">
-        <p class="err">{{ errors.whatsapp_number|default:"This WhatsApp number doesn't look right. Example: +255 712 345 678" }}</p>
-        <p class="hint">The bot shares this when a customer wants to talk to a person. Leave it empty and the bot won't give out a number.</p>
+        <p class="err">{% if errors.whatsapp_number %}{{ errors.whatsapp_number }}{% else %}{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}{% endif %}</p>
+        <p class="hint">{% t "The bot shares this when a customer wants to talk to a person. Leave it empty and the bot won't give out a number." %}</p>
       </div>
 
-      <p class="sec">How the bot talks</p>
+      <p class="sec">{% t "How the bot talks" %}</p>
       <div class="grid2">
         <fieldset class="field">
-          <legend>Language</legend>
+          <legend>{% t "Language" %}</legend>
           <div class="seg">
             {% with l=bot.language|default:'sw+en' %}
-            <input type="radio" id="l1" name="language" value="sw+en"{% if l == 'sw+en' %} checked{% endif %}><label for="l1">Swahili + English</label>
-            <input type="radio" id="l2" name="language" value="sw"{% if l == 'sw' %} checked{% endif %}><label for="l2">Swahili</label>
-            <input type="radio" id="l3" name="language" value="en"{% if l == 'en' %} checked{% endif %}><label for="l3">English</label>
+            <input type="radio" id="l1" name="language" value="sw+en"{% if l == 'sw+en' %} checked{% endif %}><label for="l1">{% t "Swahili + English" %}</label>
+            <input type="radio" id="l2" name="language" value="sw"{% if l == 'sw' %} checked{% endif %}><label for="l2">{% t "Swahili" %}</label>
+            <input type="radio" id="l3" name="language" value="en"{% if l == 'en' %} checked{% endif %}><label for="l3">{% t "English" %}</label>
             {% endwith %}
           </div>
         </fieldset>
         <fieldset class="field">
-          <legend>Tone</legend>
+          <legend>{% t "Tone" %}</legend>
           <div class="seg">
             {% with t=bot.tone|default:'friendly' %}
-            <input type="radio" id="t1" name="tone" value="friendly"{% if t == 'friendly' %} checked{% endif %}><label for="t1">Friendly</label>
-            <input type="radio" id="t2" name="tone" value="professional"{% if t == 'professional' %} checked{% endif %}><label for="t2">Professional</label>
-            <input type="radio" id="t3" name="tone" value="casual"{% if t == 'casual' %} checked{% endif %}><label for="t3">Casual</label>
-            <input type="radio" id="t4" name="tone" value="formal"{% if t == 'formal' %} checked{% endif %}><label for="t4">Very formal</label>
+            <input type="radio" id="t1" name="tone" value="friendly"{% if t == 'friendly' %} checked{% endif %}><label for="t1">{% t "Friendly" %}</label>
+            <input type="radio" id="t2" name="tone" value="professional"{% if t == 'professional' %} checked{% endif %}><label for="t2">{% t "Professional" %}</label>
+            <input type="radio" id="t3" name="tone" value="casual"{% if t == 'casual' %} checked{% endif %}><label for="t3">{% t "Casual" %}</label>
+            <input type="radio" id="t4" name="tone" value="formal"{% if t == 'formal' %} checked{% endif %}><label for="t4">{% t "Very formal" %}</label>
             {% endwith %}
           </div>
         </fieldset>
       </div>
 
       <div class="bar">
-        <button type="submit" class="cta" data-jt-wait="Saving…">Continue <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+        <button type="submit" class="cta" data-jt-wait="{% t "Saving…" %}">{% t "Continue" %} <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
       </div>
     </form>
   </section>
 
   {# ─────────── HATUA 2: Bidhaa ─────────── #}
   <section class="pane" data-pane="2"{% if step != 2 %} hidden{% endif %}>
-    <p class="kicker">Step 2 of 3</p>
-    <h1>What do you sell?</h1>
-    <p class="lead">Add your main products or services with prices, so your bot can answer “bei gani?” correctly.</p>
-
     <div class="card">
       <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1"/></svg>
-        <span><b>Three or four is enough to start.</b> You can add more, or upload a price list, after you've seen your bot reply.</span></div>
+        <span><b>{% t "Three or four is enough to start." %}</b> {% t "You can add more, or upload a price list, after you've seen your bot reply." %}</span></div>
 
       <ul class="items" id="items">
         {% for s in services %}
@@ -355,101 +418,122 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
           {% if s.price %}<span class="item-p">{{ s.price }}</span>{% endif %}
           <form method="post">{% csrf_token %}
             <input type="hidden" name="action" value="delete_service"><input type="hidden" name="service_id" value="{{ s.id }}">
-            <button type="submit" class="item-x" aria-label="Remove {{ s.name }}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+            <button type="submit" class="item-x" aria-label="{% t "Remove" %} {{ s.name }}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
           </form>
         </li>
         {% endfor %}
       </ul>
-      <p class="empty" id="empty"{% if services %} hidden{% endif %}>No products yet. Add your first one below.</p>
+      <p class="empty" id="empty"{% if services %} hidden{% endif %}>{% t "No products yet. Add your first one below." %}</p>
 
       <form method="post" class="add" id="f2" novalidate>
         {% csrf_token %}
         <input type="hidden" name="action" value="add_service">
         <div class="grid2">
           <div class="field{% if errors.service_name %} bad{% endif %}">
-            <div class="lbl-row"><label for="sn">Product or service</label></div>
-            <input type="text" id="sn" name="service_name" required maxlength="150" placeholder="e.g. Saruji Twiga">
-            <p class="err">{{ errors.service_name|default:"Enter the product or service name." }}</p>
+            <div class="lbl-row"><label for="sn">{% t "Product or service" %}</label></div>
+            <input type="text" id="sn" name="service_name" required maxlength="150" placeholder="{% t "e.g. Saruji Twiga" %}">
+            <p class="err">{% if errors.service_name %}{{ errors.service_name }}{% else %}{% t "Enter the product or service name." %}{% endif %}</p>
           </div>
           <div class="field">
-            <div class="lbl-row"><label for="sp">Price</label><span class="opt">Optional</span></div>
-            <input type="text" id="sp" name="service_price" maxlength="100" placeholder="e.g. TZS 18,000">
+            <div class="lbl-row"><label for="sp">{% t "Price" %}</label><span class="opt">{% t "Optional" %}</span></div>
+            <input type="text" id="sp" name="service_price" maxlength="100" placeholder="{% t "e.g. TZS 18,000" %}">
           </div>
         </div>
         <div class="field{% if errors.service_desc %} bad{% endif %}">
-          <div class="lbl-row"><label for="sd">Short detail</label></div>
-          <input type="text" id="sd" name="service_desc" required placeholder="e.g. 50 kg bag, delivery available">
-          <p class="err">{{ errors.service_desc|default:"Add a short detail, for example the size or what's included." }}</p>
+          <div class="lbl-row"><label for="sd">{% t "Short detail" %}</label></div>
+          <input type="text" id="sd" name="service_desc" required placeholder="{% t "e.g. 50 kg bag, delivery available" %}">
+          <p class="err">{% if errors.service_desc %}{{ errors.service_desc }}{% else %}{% t "Add a short detail, for example the size or what's included." %}{% endif %}</p>
         </div>
-        <button type="submit" class="add-btn" data-jt-wait="Adding…"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add to list</button>
+        <button type="submit" class="add-btn" data-jt-wait="{% t "Adding…" %}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>{% t "Add to list" %}</button>
       </form>
 
       <form method="post" class="bar" id="f2n">
         {% csrf_token %}
         <input type="hidden" name="action" value="next_step2">
-        <a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>Back</a>
-        <button type="submit" class="cta" data-jt-wait="One moment…"><span id="nx">{% if services %}Continue{% else %}Skip for now{% endif %}</span> <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+        <a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>{% t "Back" %}</a>
+        <button type="submit" class="cta" data-jt-wait="{% t "One moment…" %}"><span id="nx">{% if services %}{% t "Continue" %}{% else %}{% t "Skip for now" %}{% endif %}</span> <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
       </form>
     </div>
   </section>
 
   {# ─────────── HATUA 3: Kuanza ─────────── #}
   <section class="pane" data-pane="3"{% if step != 3 %} hidden{% endif %}>
-    <p class="kicker">Step 3 of 3</p>
-    <h1>Your bot is ready to launch</h1>
-    <p class="lead">Next you'll link your WhatsApp by scanning a QR code. It takes about 30 seconds.</p>
-
     <form method="post" class="card" id="f3">
       {% csrf_token %}
       <input type="hidden" name="action" value="deploy">
 
       <div class="sum">
-        <div class="sum-r"><span class="sum-k">Business</span><span class="sum-v" data-sum="business_name">{{ bot.business_name }}</span><a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="1">Edit</a></div>
-        <div class="sum-r"><span class="sum-k">Bot name</span><span class="sum-v" data-sum="bot_name">{{ bot.bot_name }}</span></div>
-        <div class="sum-r"><span class="sum-k">Products</span><span class="sum-v" data-sum="count">{% with n=services|length %}{% if n %}{{ n }} added{% else %}None yet, you can add them later{% endif %}{% endwith %}</span><a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="2">Edit</a></div>
+        <div class="sum-r"><span class="sum-k">{% t "Business" %}</span><span class="sum-v" data-sum="business_name">{{ bot.business_name }}</span><a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="1">{% t "Edit" %}</a></div>
+        <div class="sum-r"><span class="sum-k">{% t "Bot name" %}</span><span class="sum-v" data-sum="bot_name">{{ bot.bot_name }}</span></div>
+        <div class="sum-r"><span class="sum-k">{% t "Products" %}</span><span class="sum-v" data-sum="count">{% with n=services|length %}{% if n %}{{ n }} {% t "added" %}{% else %}{% t "None yet, you can add them later" %}{% endif %}{% endwith %}</span><a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="2">{% t "Edit" %}</a></div>
       </div>
 
       <div class="perks">
-        <span class="badge"><i></i>Free plan</span>
+        <span class="badge"><i></i>{% t "Free plan" %}</span>
         <ul>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>AI replies in Swahili and English</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>A chat box for your website</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Hands the chat to you when a customer needs a person</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Learns from the questions your customers ask</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "AI replies in Swahili and English" %}</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "A chat box for your website" %}</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Hands the chat to you when a customer needs a person" %}</li>
+          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Learns from the questions your customers ask" %}</li>
         </ul>
-        <p><b>No payment today.</b> You start on the Free plan (250 messages a month on your website chat). Upgrade any time for WhatsApp and more messages.</p>
+        <p><b>{% t "No payment today." %}</b> {% t "You start on the Free plan (250 messages a month on your website chat). Upgrade any time for WhatsApp and more messages." %}</p>
       </div>
 
       <div class="bar">
-        <a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="2"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>Back</a>
-        <button type="submit" class="cta" data-jt-wait="Launching your bot…">Launch my bot <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+        <a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="2"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>{% t "Back" %}</a>
+        <button type="submit" class="cta" data-jt-wait="{% t "Launching your bot…" %}">{% t "Launch my bot" %} <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
       </div>
     </form>
   </section>
 </main>
 
-<aside class="side" aria-label="Live preview">
-  <p class="side-h"><i></i>Live preview</p>
-  <div class="phone" aria-hidden="true">
-    <div class="ph-top"><span class="ph-av" id="pav">J</span><div style="min-width:0"><div class="ph-n" id="pn">Your bot</div><div class="ph-s">online</div></div></div>
+<aside class="side" aria-label="{% t "Live preview" %}">
+  <p class="side-h"><i></i>{% t "Live preview" %}</p>
+  <div class="phone" aria-hidden="true"><div class="phone-in">
+    <div class="ph-top"><span class="ph-av" id="pav">J</span><div style="min-width:0"><div class="ph-n" id="pn">{% t "Your bot" %}</div><div class="ph-s">online</div></div></div>
     <div class="ph-body" id="pb"></div>
-  </div>
-  <p class="side-f">This is how customers see your bot on WhatsApp. It updates as you type.</p>
+  </div></div>
+  <p class="side-f">{% t "This is how customers see your bot on WhatsApp. It updates as you type." %}</p>
 </aside>
 </div>
+</div>
 
+{% include 'chatbot/portal/_look_picker.html' %}
+<div id="wzWords" hidden data-your-bot="{% t "Your bot" %}" data-your-biz="{% t "your business" %}" data-cont="{% t "Continue" %}" data-skip="{% t "Skip for now" %}" data-added="{% t "added" %}" data-none="{% t "None yet, you can add them later" %}" data-remove="{% t "Remove" %}" data-wait="{% t "Please wait…" %}" data-few="{% t "characters · a little more helps" %}" data-chars="{% t "characters" %}" data-e-biz="{% t "Enter your business name." %}" data-e-bot="{% t "Give your bot a name." %}" data-e-desc="{% t "Tell the bot what your business does." %}" data-e-wa="{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}" data-e-sn="{% t "Enter the product or service name." %}" data-e-sd="{% t "Add a short detail, for example the size or what's included." %}" data-net="{% t "We couldn't reach the server. Check your internet and try again." %}" data-expired="{% t "Your session has expired. Please refresh the page and try again." %}" data-oops="{% t "Something went wrong. Please try again." %}"></div>
 <script>
+/* Mguso unaoonekana papo hapo, kama dashibodi: .jt-pressed (0ms, angalau 150ms) na wimbi la rangi. */
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
+  var SEL='.cta,.add-btn,.chip,.seg label,.tlink,.tb-look,.tb-lang,.back,.item-x,.sum-e,.jb-card,.jb-x';
+  var down=[],t0=0;
+  function release(){var wait=Math.max(0,150-(Date.now()-t0)),els=down;down=[];
+    setTimeout(function(){els.forEach(function(el){el.classList.remove('jt-pressed')})},wait)}
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    var el=e.target.closest&&e.target.closest(SEL); if(!el||el.disabled)return;
+    t0=Date.now();el.classList.add('jt-pressed');down.push(el);
+    try{if(e.pointerType!=='mouse'&&navigator.vibrate)navigator.vibrate(6)}catch(_){}
+    if(RM&&RM.matches)return;
+    var r=el.getBoundingClientRect(),s=Math.max(r.width,r.height)*2.2,i=document.createElement('i');
+    i.className='jb-rip';i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';
+    el.appendChild(i);setTimeout(function(){i.remove()},600);
+  },{passive:true});
+  ['pointerup','pointercancel','dragstart'].forEach(function(ev){document.addEventListener(ev,release,{passive:true})});
+})();
+
 /* Hatua zinabadilika papo hapo; kuhifadhi kunafanyika kwa fetch nyuma (view inajibu JSON).
    Maombi yanapangwa mstari mmoja (q), kwa hiyo bidhaa haiwezi kutangulia bot kuhifadhiwa,
    na "Launch" inasubiri yote yamalizike. Kitufe hakitumi mara mbili. */
 (function(){
   var wz=document.getElementById('wz');
   var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var W=($('#wzWords')||{}).dataset||{};
+  var SW=document.documentElement.lang==='sw';
   function busy(btn,on){
     if(!btn) return;
     if(on){if(btn._h===undefined)btn._h=btn.innerHTML;if(btn.offsetWidth)btn.style.minWidth=btn.offsetWidth+'px';
       btn.classList.add('busy');btn.setAttribute('aria-busy','true');
-      btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+(btn.getAttribute('data-jt-wait')||'Please wait…');}
+      btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+(btn.getAttribute('data-jt-wait')||W.wait||'Please wait…');}
     else if(btn._h!==undefined){btn.innerHTML=btn._h;btn._h=undefined;btn.classList.remove('busy');btn.removeAttribute('aria-busy');btn.style.minWidth=''}
   }
   addEventListener('pageshow',function(e){if(e.persisted){$$('form[data-sent]').forEach(function(f){f.removeAttribute('data-sent')});$$('.busy').forEach(function(b){busy(b,false)})}});
@@ -494,16 +578,15 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
       .catch(function(){return {ok:false,net:true}});
     return q;
   }
-  function failMsg(d){return d.net?"We couldn't reach the server. Check your internet and try again.":
-    (d.status===403?"Your session has expired. Please refresh the page and try again.":"Something went wrong. Please try again.")}
+  function failMsg(d){return d.net?W.net:(d.status===403?W.expired:W.oops)}
 
   /* Hatua 1 */
   function check1(){var m={};
-    if(!f1.business_name.value.trim()) m.business_name='Enter your business name.';
-    if(!f1.bot_name.value.trim()) m.bot_name='Give your bot a name.';
-    if(!f1.description.value.trim()) m.description='Tell the bot what your business does.';
+    if(!f1.business_name.value.trim()) m.business_name=W.eBiz;
+    if(!f1.bot_name.value.trim()) m.bot_name=W.eBot;
+    if(!f1.description.value.trim()) m.description=W.eDesc;
     var w=f1.whatsapp_number.value.replace(/\D/g,'');
-    if(f1.whatsapp_number.value.trim()&&(w.length<7||w.length>15)) m.whatsapp_number="This WhatsApp number doesn't look right. Example: +255 712 345 678";
+    if(f1.whatsapp_number.value.trim()&&(w.length<7||w.length>15)) m.whatsapp_number=W.eWa;
     return m}
   f1.addEventListener('submit',function(e){
     e.preventDefault(); if(f1.hasAttribute('data-sent')||!errs(f1,check1())) return;
@@ -516,23 +599,24 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
   });
   $$('input,textarea',f1).forEach(function(el){el.addEventListener('input',function(){var f=el.closest('.field');if(f)f.classList.remove('bad');preview();count()})});
   $$('.seg input',f1).forEach(function(el){el.addEventListener('change',preview)});
-  function count(){var n=ds.value.trim().length;dsc.textContent=n?(n<60?n+' characters · a little more helps':n+' characters'):''}
+  function count(){var n=ds.value.trim().length;dsc.textContent=n?(n<60?n+' '+W.few:n+' '+W.chars):''}
   count();
   $$('.chip').forEach(function(c){c.addEventListener('click',function(){ds.value=c.getAttribute('data-ex');ds.focus();
+    $$('.chip').forEach(function(x){x.classList.toggle('used',x===c)});
     ds.setSelectionRange(ds.value.length,ds.value.length);ds.closest('.field').classList.remove('bad');count();preview()})});
 
   /* Hatua 2 */
   function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
-  function refresh2(){var n=$$('.item:not([hidden])',items).length;empty.hidden=n>0;nx.textContent=n?'Continue':'Skip for now';
-    var c=$('[data-sum=count]');if(c)c.textContent=n?n+' added':'None yet, you can add them later'}
+  function refresh2(){var n=$$('.item:not([hidden])',items).length;empty.hidden=n>0;nx.textContent=n?W.cont:W.skip;
+    var c=$('[data-sum=count]');if(c)c.textContent=n?n+' '+W.added:W.none}
   function itemHtml(s){return '<span class="item-ic" aria-hidden="true">'+esc((s.name||'?').charAt(0))+'</span><div class="item-b"><div class="item-n">'+esc(s.name)+
     '</div><div class="item-d">'+esc(s.description)+'</div></div>'+(s.price?'<span class="item-p">'+esc(s.price)+'</span>':'')+
     '<form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="'+esc(tok)+'"><input type="hidden" name="action" value="delete_service"><input type="hidden" name="service_id" value="'+esc(s.id||'')+
-    '"><button type="submit" class="item-x" aria-label="Remove '+esc(s.name)+'"'+(s.id?'':' disabled')+'><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></form>'}
+    '"><button type="submit" class="item-x" aria-label="'+esc(W.remove+' '+s.name)+'"'+(s.id?'':' disabled')+'><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></form>'}
   f2.addEventListener('submit',function(e){
     e.preventDefault();
-    var m={}; if(!f2.service_name.value.trim()) m.service_name='Enter the product or service name.';
-    if(!f2.service_desc.value.trim()) m.service_desc="Add a short detail, for example the size or what's included.";
+    var m={}; if(!f2.service_name.value.trim()) m.service_name=W.eSn;
+    if(!f2.service_desc.value.trim()) m.service_desc=W.eSd;
     if(!errs(f2,m)) return;
     var s={name:f2.service_name.value.trim(),description:f2.service_desc.value.trim(),price:f2.service_price.value.trim()};
     var li=document.createElement('li');li.className='item';li.style.opacity='.6';li.innerHTML=itemHtml(s);items.appendChild(li);refresh2();preview();
@@ -557,10 +641,11 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
 
   $$('[data-go]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();show(+a.getAttribute('data-go'))})});
 
-  /* Hakikisho la WhatsApp */
+  /* Hakikisho la WhatsApp: mifano inafuata lugha ya bot, si ya dashibodi */
   function bub(t,out){return '<div class="b '+(out?'out':'in')+'">'+esc(t)+'<small>'+(out?'10:42 ✓✓':'10:42')+'</small></div>'}
+  var last='';
   function preview(){
-    var bn=f1.bot_name.value.trim()||'Your bot', biz=f1.business_name.value.trim()||'your business', d=ds.value.trim();
+    var bn=f1.bot_name.value.trim()||W.yourBot, biz=f1.business_name.value.trim()||W.yourBiz, d=ds.value.trim();
     var lang=(f1.querySelector('[name=language]:checked')||{}).value||'sw+en', en=lang==='en';
     $('#pn').textContent=bn; $('#pav').textContent=bn.charAt(0).toUpperCase();
     $$('[data-sum=bot_name]').forEach(function(x){x.textContent=bn}); $$('[data-sum=business_name]').forEach(function(x){x.textContent=biz});
@@ -569,7 +654,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
     if(it){var n=it.querySelector('.item-n').textContent,p=it.querySelector('.item-p');
       h+=bub(en?'How much is '+n+'?':n+' ni bei gani?',false)+bub(p?(en?n+' is '+p.textContent+'. Would you like to order?':n+' ni '+p.textContent+'. Ungependa kuagiza?'):(en?'Let me check the price of '+n+' for you.':'Ngoja nikuangalizie bei ya '+n+'.'),true)}
     else if(d){h+=bub(en?'What do you offer?':'Mnauza nini?',false)+bub(d.length>220?d.slice(0,217)+'…':d,true)}
-    pb.innerHTML=h;
+    if(h!==last){pb.innerHTML=h;last=h}
   }
   show(step,false);
 })();

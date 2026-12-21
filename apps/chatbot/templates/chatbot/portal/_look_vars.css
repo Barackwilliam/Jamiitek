@@ -1,0 +1,87 @@
+{# Mandhari 4 na miundo 3 ya JamiiBot (vigezo vya CSS). Inatumiwa na base.html na wizard.html. #}
+    /* ── MANDHARI ────────────────────────────────────────────────────
+       Royal ni ya kawaida (kama hakuna cookie). Kila mandhari ina vigezo
+       vile vile; maandishi yote yamepimwa: angalau 4.5:1 juu ya rangi zake. */
+    html{
+      color-scheme:dark;
+      --gold-grad:linear-gradient(120deg,#C99320 0%,#F9DF8A 28%,#E3B446 52%,#B8811A 78%,#EFC761 100%);
+      --bg:#0A1938; --panel:#0F2350; --panel2:#152D64; --line:#1D3874; --line2:#2A4888;
+      --ink:#F6F1E4; --ink2:#C8D1E8; --ink3:#9CAED6;
+      --acc:#F0C04F; --acc2:#FFD676; --on-acc:#1A1203; --acc-soft:rgba(240,192,79,.15); --acc-weak:#5F7FD6;
+      --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.13); --on-ok:#062A1B;
+      --warn:#FFB65C; --warn-soft:rgba(255,182,92,.15); --bad:#FF7A7A; --bad-soft:rgba(255,122,122,.15);
+      --hero:linear-gradient(135deg,#1F46A8 0%,#13337F 55%,#0C255F 100%); --hero-c:#13337F;
+      --hero-glow:rgba(240,192,79,.32); --hero-edge:rgba(240,192,79,.35);
+      --btn-bg:var(--gold-grad); --btn-ink:#1A1203;
+      --btn-glow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(110,70,0,.35),0 8px 22px -8px rgba(240,192,79,.7);
+      --hb-bg:var(--gold-grad); --hb-ink:#1A1203; --bar1:#F0C04F; --bar2:#5F7FD6;
+      --sh1:0 1px 2px rgba(0,0,0,.35); --sh2:0 18px 40px -14px rgba(0,0,0,.7); --scrim:rgba(2,6,18,.6);
+    }
+    html[data-skin=ivory]{
+      color-scheme:light;
+      --bg:#FAF8F3; --panel:#FFFFFF; --panel2:#F5F0E5; --line:#ECE4D2; --line2:#DCD1B8;
+      --ink:#16130D; --ink2:#4C4535; --ink3:#6B624F;
+      --acc:#8C6100; --acc2:#6F4D00; --on-acc:#FFFFFF; --acc-soft:#FAF0D6; --acc-weak:#E9D9A8;
+      --ok:#0A774C; --ok-soft:#E5F6EE; --on-ok:#FFFFFF;
+      --warn:#A14A06; --warn-soft:#FFF1DE; --bad:#C8261B; --bad-soft:#FDE8E6;
+      --hero:linear-gradient(135deg,#221D13 0%,#17130C 60%,#0F0D08 100%); --hero-c:#1A160E;
+      --hero-glow:rgba(233,188,76,.34); --hero-edge:rgba(233,188,76,.4);
+      --btn-glow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(110,70,0,.3),0 8px 20px -8px rgba(201,147,32,.65);
+      --bar1:#D4A22B; --bar2:#EADCB2;
+      --sh1:0 1px 2px rgba(60,45,10,.06); --sh2:0 16px 36px -14px rgba(60,45,10,.28); --scrim:rgba(22,19,13,.45);
+    }
+    html[data-skin=onyx]{
+      color-scheme:dark;
+      --bg:#09090A; --panel:#131315; --panel2:#1B1B1E; --line:#25252A; --line2:#323238;
+      --ink:#F6F1E4; --ink2:#C4BCAA; --ink3:#9A927F;
+      --acc:#E9BA4B; --acc2:#F7CE6C; --on-acc:#14100A; --acc-soft:rgba(233,186,75,.12); --acc-weak:#5C513A;
+      --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.11); --on-ok:#062A1B;
+      --warn:#FFB65C; --warn-soft:rgba(255,182,92,.13); --bad:#FF7A7A; --bad-soft:rgba(255,122,122,.13);
+      --hero:linear-gradient(135deg,#221E15 0%,#141310 55%,#0B0B0A 100%); --hero-c:#161511;
+      --hero-glow:rgba(233,186,75,.3); --hero-edge:rgba(233,186,75,.38);
+      --btn-glow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(110,70,0,.35),0 8px 24px -8px rgba(233,186,75,.6);
+      --bar1:#E9BA4B; --bar2:#5C513A;
+      --sh1:0 1px 2px rgba(0,0,0,.5); --sh2:0 18px 40px -14px rgba(0,0,0,.85); --scrim:rgba(0,0,0,.66);
+    }
+    html[data-skin=cobalt]{
+      color-scheme:light;
+      --bg:#F5F5F3; --panel:#FFFFFF; --panel2:#F0F0ED; --line:#E4E4DF; --line2:#D6D6D0;
+      --ink:#0E0F13; --ink2:#464B57; --ink3:#626776;
+      --acc:#2D5BFF; --acc2:#1F45D6; --on-acc:#FFFFFF; --acc-soft:#EEF2FF; --acc-weak:#A9BBFF;
+      --ok:#0A774C; --ok-soft:#E5F6EE; --on-ok:#FFFFFF;
+      --warn:#A14A06; --warn-soft:#FFF1DE; --bad:#C8261B; --bad-soft:#FDE8E6;
+      --hero:#2D5BFF; --hero-c:#2D5BFF; --hero-glow:rgba(255,255,255,.08); --hero-edge:transparent;
+      --btn-bg:#2D5BFF; --btn-ink:#FFFFFF; --btn-glow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px -8px #2D5BFF;
+      --hb-bg:#FFFFFF; --hb-ink:#1D3FD0; --bar1:#2D5BFF; --bar2:#A9BBFF;
+      --sh1:0 1px 2px rgba(14,15,19,.05),0 1px 1px rgba(14,15,19,.03); --sh2:0 12px 32px -12px rgba(14,15,19,.22); --scrim:rgba(8,9,12,.45);
+    }
+    @media (prefers-color-scheme:dark){html[data-skin=cobalt]{
+      color-scheme:dark;
+      --bg:#0B0C0F; --panel:#14161B; --panel2:#1B1E24; --line:#252830; --line2:#30343D;
+      --ink:#F2F3F5; --ink2:#B4BAC6; --ink3:#959CAB;
+      --acc:#7C95FF; --acc2:#9DAEFF; --on-acc:#0A0C14; --acc-soft:#1B2340; --acc-weak:#34437E;
+      --ok:#43D69A; --ok-soft:#10291F; --on-ok:#062A1B; --warn:#F6B444; --warn-soft:#2C2111; --bad:#FF7A70; --bad-soft:#2E1513;
+      --hero:#2447E0; --hero-c:#2447E0; --btn-bg:#7C95FF; --btn-ink:#0A0C14; --bar1:#7C95FF; --bar2:#34437E;
+      --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 18px 40px -14px rgba(0,0,0,.7); --scrim:rgba(0,0,0,.6);
+    }}
+
+    /* Majina ya zamani — kurasa zote zinayatumia */
+    html{
+      --bg2:var(--panel2); --panel-2:var(--panel2); --card:var(--panel); --card-s:var(--panel2);
+      --border:var(--line); --border-2:var(--line2); --border-s:color-mix(in srgb,var(--acc) 45%,transparent);
+      --gold:var(--acc); --gold-2:var(--acc2); --gold-d:var(--acc-soft);
+      --purple:var(--acc); --purple-d:var(--acc-soft); --cyan:var(--acc); --cyan-d:var(--acc-soft); --blue:var(--acc); --blue-d:var(--acc-soft);
+      --green:var(--ok); --green-d:var(--ok-soft); --wa:#25D366;
+      --yellow:var(--warn); --yellow-d:var(--warn-soft); --orange:var(--warn); --orange-d:var(--warn-soft);
+      --red:var(--bad); --red-d:var(--bad-soft);
+      --text:var(--ink); --text-2:var(--ink2); --text-3:var(--ink3); --text2:var(--ink2); --text3:var(--ink3); --bg-2:var(--panel2);
+      --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+      --head:'Jakarta','Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --shadow:var(--sh1); --jt-ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+      --sb:264px; --sbw:264px; --top:64px; --navh:0px; --tabs:66px; --r:12px; --r-lg:18px; --rb:12px;
+    }
+
+    /* ── MIUNDO ──────────────────────────────────────────────────────── */
+    html[data-design=pro]{--sbw:0px; --navh:52px; --r:8px; --r-lg:12px; --rb:8px; --head:'Inter',system-ui,sans-serif}
+    html[data-design=bold]{--sbw:108px; --r:16px; --r-lg:26px; --rb:999px}

@@ -1,0 +1,55 @@
+{% load jb_i18n %}{# ── Muonekano: muundo (3) na mandhari (4). Chaguo linabaki kwenye cookie jb_look. ── #}
+<div class="jb-look" id="jbLook" role="dialog" aria-modal="true" aria-labelledby="jbLookT">
+  <div class="jb-look-bg" data-jb-close></div>
+  <div class="jb-look-p">
+    <button type="button" class="jb-x" data-jb-close aria-label="{% t "Close" %}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    <h3 id="jbLookT">{% t "Design" %}</h3>
+    <p class="sd">{% t "Pick the layout that suits you. This device remembers it." %}</p>
+    <div class="jb-grid3">
+      <button type="button" class="jb-card" data-design="studio"><span class="dz studio"><i class="a"></i><i class="b"></i><i></i><i></i></span><b>Studio<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b><small>{% t "Side menu and roomy cards" %}</small></button>
+      <button type="button" class="jb-card" data-design="pro"><span class="dz pro"><i class="a"></i><i class="b"></i><i></i><i></i><i></i></span><b>Pro<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b><small>{% t "Top menu, more on one screen" %}</small></button>
+      <button type="button" class="jb-card" data-design="bold"><span class="dz bold"><i class="a"></i><i class="b"></i><i></i><i></i></span><b>Bold<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b><small>{% t "Big, round and easy to tap" %}</small></button>
+    </div>
+    <h4>{% t "Theme" %}</h4>
+    <div class="jb-grid4">
+      <button type="button" class="jb-card" data-skin="royal"><span class="sk" style="background:#0A1938"><span class="s1" style="background:linear-gradient(135deg,#1F46A8,#0C255F)"></span><span class="s2" style="background:#F6F1E4"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Royal Gold<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b></button>
+      <button type="button" class="jb-card" data-skin="ivory"><span class="sk" style="background:#FAF8F3;box-shadow:inset 0 0 0 1px #ECE4D2"><span class="s1" style="background:linear-gradient(135deg,#221D13,#0F0D08)"></span><span class="s2" style="background:#16130D"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Ivory Gold<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b></button>
+      <button type="button" class="jb-card" data-skin="onyx"><span class="sk" style="background:#09090A"><span class="s1" style="background:linear-gradient(135deg,#221E15,#0B0B0A)"></span><span class="s2" style="background:#F6F1E4"></span><span class="s3" style="background:linear-gradient(120deg,#C99320,#F9DF8A,#E3B446)"></span></span><b>Onyx Gold<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b></button>
+      <button type="button" class="jb-card" data-skin="cobalt"><span class="sk" style="background:#F5F5F3;box-shadow:inset 0 0 0 1px #E4E4DF"><span class="s1" style="background:#2D5BFF"></span><span class="s2" style="background:#0E0F13"></span><span class="s3" style="background:#2D5BFF"></span></span><b>Cobalt<i aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i></b></button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  /* ── Muonekano: muundo na mandhari ──────────────────────────────── */
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
+  function reduce(){return !!(RM&&RM.matches)}
+  var H=document.documentElement, box=document.getElementById('jbLook');
+  var BAR={royal:'#0A1938',ivory:'#FAF8F3',onyx:'#09090A',cobalt:'#F5F5F3'};
+  function mark(){
+    box.querySelectorAll('[data-design]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-design')===H.getAttribute('data-design'))});
+    box.querySelectorAll('[data-skin]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-skin')===H.getAttribute('data-skin'))});
+  }
+  function save(){
+    var v=H.getAttribute('data-design')+'.'+H.getAttribute('data-skin');
+    document.cookie='jb_look='+v+';path=/;max-age=31536000;samesite=lax';
+    var m=document.getElementById('jbBar'); if(m)m.setAttribute('content',BAR[H.getAttribute('data-skin')]||'#0A1938');
+  }
+  function set(attr,val){
+    if(H.getAttribute(attr)===val)return;
+    var go=function(){H.setAttribute(attr,val);mark();save()};
+    if(document.startViewTransition&&!reduce())document.startViewTransition(go); else go();
+  }
+  function open(){mark();box.classList.add('show');requestAnimationFrame(function(){requestAnimationFrame(function(){box.classList.add('in')})})}
+  function close(){box.classList.remove('in');setTimeout(function(){if(!box.classList.contains('in'))box.classList.remove('show')},reduce()?0:300)}
+  document.addEventListener('click',function(e){
+    if(e.target.closest('[data-jb-look]')){open();return}
+    if(!box.contains(e.target))return;
+    if(e.target.closest('[data-jb-close]')){close();return}
+    var d=e.target.closest('button[data-design]'); if(d){set('data-design',d.getAttribute('data-design'));return}
+    var s=e.target.closest('button[data-skin]'); if(s){set('data-skin',s.getAttribute('data-skin'))}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('show'))close()});
+
+})();
+</script>

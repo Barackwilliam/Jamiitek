@@ -397,6 +397,109 @@ SW = {
     'Website chat': 'Chat ya tovuti',
     'Get the code': 'Pata msimbo',
     'Questions without an answer': 'Maswali yasiyo na jibu',
+    # ── Hatua za kuanza (wizard, Des 22) ──
+    'Set up your bot': 'Anzisha bot yako',
+    'Apps': 'Programu',
+    'Step 1 of 3': 'Hatua 1 kati ya 3',
+    'Step 2 of 3': 'Hatua 2 kati ya 3',
+    'Step 3 of 3': 'Hatua 3 kati ya 3',
+    'Tell us about your business': 'Tueleze kuhusu biashara yako',
+    'Your bot learns from this to answer customers on WhatsApp, day and night.':
+        'Bot yako inajifunza kutokana na haya ili kujibu wateja WhatsApp, mchana na usiku.',
+    'No payment today': 'Hakuna malipo leo',
+    'Change anything later': 'Badilisha chochote baadaye',
+    'What do you sell?': 'Unauza nini?',
+    'Add your main products or services with prices, so your bot can answer “bei gani?” correctly.':
+        'Weka bidhaa au huduma zako kuu na bei zake, ili bot yako ijibu “bei gani?” kwa usahihi.',
+    'Your bot is ready to launch': 'Bot yako iko tayari kuanza',
+    "Next you'll link your WhatsApp by scanning a QR code. It takes about 30 seconds.":
+        'Hatua inayofuata ni kuunganisha WhatsApp yako kwa kuskani QR code. Inachukua kama sekunde 30.',
+    'Setup progress': 'Maendeleo ya kuanzisha',
+    'Business': 'Biashara',
+    'Launch': 'Anza',
+    'e.g. Duka la Juma': 'mf. Duka la Juma',
+    'Enter your business name.': 'Andika jina la biashara yako.',
+    'Bot name': 'Jina la bot',
+    'e.g. Amina': 'mf. Amina',
+    'Give your bot a name.': 'Ipe bot yako jina.',
+    'What does your business do?': 'Biashara yako inafanya nini?',
+    'e.g. We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver in Dar es Salaam. Open Monday to Saturday, 8am to 6pm.':
+        'mf. Tunauza vifaa vya ujenzi Kariakoo: saruji, nondo na mabati. Tunaleta popote Dar es Salaam. Tuko wazi Jumatatu hadi Jumamosi, saa 2 asubuhi hadi saa 12 jioni.',
+    'Tell the bot what your business does.': 'Ieleze bot biashara yako inafanya nini.',
+    "Write it the way you'd explain it to a new customer: what you sell, where you are, and your hours.":
+        'Andika kama unavyomweleza mteja mpya: unauza nini, uko wapi, na saa zako za kazi.',
+    'Start from an example:': 'Anza na mfano:',
+    'We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver anywhere in Dar es Salaam. Open Monday to Saturday, 8am to 6pm.':
+        'Tunauza vifaa vya ujenzi Kariakoo: saruji, nondo na mabati. Tunaleta popote Dar es Salaam. Tuko wazi Jumatatu hadi Jumamosi, saa 2 asubuhi hadi saa 12 jioni.',
+    'Hardware shop': 'Duka la vifaa',
+    'Beauty salon in Sinza offering braids, haircuts, manicure and pedicure. Walk-ins are welcome and you can book on WhatsApp. Open every day, 9am to 8pm.':
+        'Saluni ya urembo Sinza: kusuka, kunyoa, manicure na pedicure. Unaweza kuja moja kwa moja au kuweka miadi WhatsApp. Tuko wazi kila siku, saa 3 asubuhi hadi saa 2 usiku.',
+    'Salon': 'Saluni',
+    'Restaurant in Mikocheni serving pilau, chips, grilled chicken and fresh juice. We deliver nearby. Open every day, 10am to 10pm.':
+        'Mgahawa Mikocheni: pilau, chipsi, kuku wa kuchoma na juisi fresh. Tunaleta maeneo ya karibu. Tuko wazi kila siku, saa 4 asubuhi hadi saa 4 usiku.',
+    'Restaurant': 'Mgahawa',
+    "We sell women's clothes and shoes online and deliver across Tanzania. Customers pay by M-Pesa or cash on delivery.":
+        'Tunauza nguo na viatu vya wanawake mtandaoni na kuleta popote Tanzania. Wateja wanalipa kwa M-Pesa au wakipokea mzigo.',
+    'Online shop': 'Duka la mtandaoni',
+    'Business WhatsApp number': 'Namba ya WhatsApp ya biashara',
+    "This WhatsApp number doesn't look right. Example: +255 712 345 678":
+        'Namba hii ya WhatsApp haionekani sawa. Mfano: +255 712 345 678',
+    "The bot shares this when a customer wants to talk to a person. Leave it empty and the bot won't give out a number.":
+        'Bot inaitoa mteja akitaka kuongea na mtu. Ukiiacha wazi, bot haitatoa namba yoyote.',
+    'How the bot talks': 'Jinsi bot inavyoongea',
+    'Swahili + English': 'Kiswahili + Kiingereza',
+    'Swahili': 'Kiswahili',
+    'English': 'Kiingereza',
+    'Tone': 'Mtindo',
+    'Friendly': 'Kirafiki',
+    'Professional': 'Kitaalamu',
+    'Casual': 'Kawaida',
+    'Very formal': 'Rasmi sana',
+    'Saving…': 'Inahifadhi…',
+    'Continue': 'Endelea',
+    'Three or four is enough to start.': 'Tatu au nne zinatosha kuanza.',
+    "You can add more, or upload a price list, after you've seen your bot reply.":
+        'Unaweza kuongeza zaidi, au kupakia orodha ya bei, baada ya kuona bot yako ikijibu.',
+    'Remove': 'Ondoa',
+    'No products yet. Add your first one below.': 'Bado hakuna bidhaa. Weka ya kwanza hapa chini.',
+    'Product or service': 'Bidhaa au huduma',
+    'e.g. Saruji Twiga': 'mf. Saruji Twiga',
+    'Enter the product or service name.': 'Andika jina la bidhaa au huduma.',
+    'Price': 'Bei',
+    'e.g. TZS 18,000': 'mf. TZS 18,000',
+    'Short detail': 'Maelezo mafupi',
+    'e.g. 50 kg bag, delivery available': 'mf. mfuko wa kilo 50, tunaleta',
+    "Add a short detail, for example the size or what's included.":
+        'Weka maelezo mafupi, mfano ukubwa au kilichomo.',
+    'Adding…': 'Inaongeza…',
+    'Add to list': 'Ongeza kwenye orodha',
+    'Back': 'Rudi',
+    'One moment…': 'Subiri kidogo…',
+    'Skip for now': 'Ruka kwa sasa',
+    'Edit': 'Hariri',
+    'added': 'zimewekwa',
+    'None yet, you can add them later': 'Bado hakuna, unaweza kuziweka baadaye',
+    'AI replies in Swahili and English': 'Majibu ya AI kwa Kiswahili na Kiingereza',
+    'A chat box for your website': 'Kisanduku cha chat kwa tovuti yako',
+    'Hands the chat to you when a customer needs a person': 'Inakupa chat mteja akihitaji kuongea na mtu',
+    'Learns from the questions your customers ask': 'Inajifunza kutokana na maswali ya wateja wako',
+    'No payment today.': 'Hakuna malipo leo.',
+    'You start on the Free plan (250 messages a month on your website chat). Upgrade any time for WhatsApp and more messages.':
+        'Unaanza na kifurushi cha Bure (jumbe 250 kwa mwezi kwenye chat ya tovuti). Panda kifurushi wakati wowote upate WhatsApp na jumbe zaidi.',
+    'Launching your bot…': 'Inaanzisha bot yako…',
+    'Launch my bot': 'Anzisha bot yangu',
+    'Live preview': 'Muonekano wa moja kwa moja',
+    'This is how customers see your bot on WhatsApp. It updates as you type.':
+        'Hivi ndivyo wateja wanavyoiona bot yako WhatsApp. Inabadilika unapoandika.',
+    'your business': 'biashara yako',
+    'Please wait…': 'Tafadhali subiri…',
+    'characters · a little more helps': 'herufi · ongeza kidogo zaidi',
+    'characters': 'herufi',
+    "We couldn't reach the server. Check your internet and try again.":
+        'Hatukuweza kufikia seva. Angalia intaneti yako kisha ujaribu tena.',
+    'Your session has expired. Please refresh the page and try again.':
+        'Muda wako wa kuingia umeisha. Pakia ukurasa upya kisha ujaribu tena.',
+    'Something went wrong. Please try again.': 'Kuna tatizo limetokea. Tafadhali jaribu tena.',
 }
 
 
