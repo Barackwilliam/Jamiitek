@@ -122,7 +122,7 @@ class FastNavigationTests(_Portal, TestCase):
         for url in ('/chatbot/conversations/', '/chatbot/dashboard/'):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                self.assertIn(f'/chatbot/conversations/{self.last_conv.id}/" class="conv-item"', html)
+                self.assertRegex(html, rf'/chatbot/conversations/{self.last_conv.id}/" class="conv-item[" ]')
                 self.assertIn('data-jt-modal', html)
 
     def test_script_keeps_special_pages_as_full_loads(self):
@@ -145,8 +145,11 @@ class GunicornTests(TestCase):
 # Dec 17: Render ilionyesha dashboard 1.4–1.7s (maswali 9–10) na ripoti 2.2–2.4s
 # (maswali 14–15). Kila swali ni ~0.15s kwenda Supabase, kwa hiyo kila ukurasa
 # una kikomo chake hapa.
-BUDGET = {'/chatbot/dashboard/': 3, '/chatbot/reports/': 5, '/chatbot/conversations/': 4,
-          '/chatbot/visitors/': 3, '/chatbot/billing/': 3, 'CONV': 4, 'MSGS': 3}
+BUDGET = {'/chatbot/dashboard/': 3, '/chatbot/reports/': 5, '/chatbot/conversations/': 3,
+          '/chatbot/visitors/': 3, '/chatbot/billing/': 3, 'CONV': 3, 'MSGS': 3,
+          # Des 21 2026: kila swali ~0.2s hewani, kwa hiyo 3 ndio kikomo cha < 0.8s
+          '/chatbot/contacts/': 2, '/chatbot/bots/': 2, '/chatbot/knowledge/': 3,
+          '/chatbot/tickets/': 3}
 
 
 class UnderPointEightTests(_Portal, TestCase):

@@ -279,6 +279,7 @@
     document.title = doc.title;
     replaceInner('.jt-topbar', doc);
     replaceInner('#jtSb', doc);
+    replaceInner('#jtTabs', doc);   // vichupo vya chini (simu)
     var css = swapRange('jtCssA', 'jtCssB', doc);
     main.innerHTML = nm.innerHTML;
     var js = swapRange('jtJsA', 'jtJsB', doc);
@@ -301,6 +302,8 @@
       window.jt.progress.done();
       if (el) window.jt.done(el);
     }
+    // base.html inaondoa hali ya "inapakia" (sehemu kuu iliyofifia)
+    document.dispatchEvent(new CustomEvent('jt:done'));
   }
 
   // Fomu iliyorudi bila kubadilisha ukurasa (mtandao ulikatika) inaachiwa
@@ -461,6 +464,9 @@
     var s = e.submitter || null;
     var t = formTarget(form, s);
     if (!t) return;
+    // interaction.js inatofautisha "jt-fast imechukua fomu" na
+    // "confirm() imeghairiwa" (zote mbili ni defaultPrevented)
+    e._jtFast = true;
     e.preventDefault();
     var fd;
     try { fd = new FormData(form, s); } catch (_) {

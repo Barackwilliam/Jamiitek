@@ -60,7 +60,7 @@ def _tel(digits):
     return '+' + digits
 
 
-def contacts(bot, q='', tag='', channel='', limit=LIST_LIMIT):
+def contacts(bot, q='', tag='', channel='', limit=LIST_LIMIT, totals=False):
     """
     Orodha ya wateja: mazungumzo moja = mteja mmoja (kwa sasa mgeni wa tovuti
     na mteja wa WhatsApp hawaunganishwi hata kama ni mtu mmoja; hatuna njia
@@ -68,8 +68,15 @@ def contacts(bot, q='', tag='', channel='', limit=LIST_LIMIT):
 
     Kila safu inapata: `channel`, `ref`, `display_name`, `phone`, `tel`,
     `email`, `n_tickets`, `n_orders`, `spent`, `n_deals`.
+
+    Yote kwa swali MOJA la database: hesabu na jina/namba/email kutoka kwenye
+    ticket na oda ni subquery ndani ya SELECT ile ile (awali maswali 3, kila
+    moja ~0.2s kutoka Oregon hadi Stockholm). `totals=True` inaongeza hesabu
+    za vichujio (wote / tovuti / waliozuiwa) kwenye kila safu, `_t_*`.
     """
-    from .models import Order, Ticket
+    from django.db.models import OuterRef, Subquery
+    from .models import Deal, Order, Ticket
+    from .onetrip import count, total
 
     qs = bot.conversations.all()
     q = (q or '').strip()[:80]
@@ -85,9 +92,27 @@ def contacts(bot, q='', tag='', channel='', limit=LIST_LIMIT):
     elif channel == 'banned':
         qs = qs.filter(is_banned=True)
 
-    qs = qs.annotate(n_tickets=Count('tickets', distinct=True),
-                     n_orders=Count('orders', distinct=True),
-                     n_deals=Count('deals', distinct=True)).order_by('-last_message_at')
+    tickets = Ticket.objects.filter(conversation=OuterRef('pk'))
+    orders = Order.objects.filter(conversation=OuterRef('pk'))
+
+    def latest(rel, field):
+        # Thamani ya mwisho isiyo tupu (ticket/oda ya karibuni yenye kitu)
+        return Subquery(rel.exclude(**{field: ''}).exclude(**{f'{field}__isnull': True})
+                        .order_by('-created_at').values(field)[:1])
+
+    qs = qs.annotate(
+        n_tickets=count(tickets), n_orders=count(orders),
+        n_deals=count(Deal.objects.filter(conversation=OuterRef('pk'))),
+        _tk_name=latest(tickets, 'name'), _tk_phone=latest(tickets, 'phone'),
+        _tk_email=latest(tickets, 'email'),
+        _od_name=latest(orders, 'customer_name'), _od_phone=latest(orders, 'customer_phone'),
+        _od_spent=total(orders.filter(status__in=('paid', 'delivered')), 'total'),
+    ).order_by('-last_message_at')
+    if totals:
+        every = bot.conversations.all()
+        qs = qs.annotate(_t_total=count(every),
+                         _t_web=count(every.filter(customer_phone__startswith='w')),
+                         _t_banned=count(every.filter(is_banned=True)))
 
     tag = (tag or '').strip().lower()
     if tag:
@@ -95,42 +120,19 @@ def contacts(bot, q='', tag='', channel='', limit=LIST_LIMIT):
     else:
         rows = list(qs[:limit])
 
-    ids = [c.id for c in rows]
-    # Ticket ya karibuni yenye namba/email, kwa kila mteja (swali moja)
-    tk = {}
-    for t in (Ticket.objects.filter(conversation_id__in=ids)
-              .order_by('created_at').values('conversation_id', 'name', 'phone', 'email')):
-        cur = tk.setdefault(t['conversation_id'], {})
-        for k in ('name', 'phone', 'email'):
-            if t[k]:
-                cur[k] = t[k]
-    # Oda: jina, namba na kiasi kilicholipwa (swali moja)
-    od = {}
-    for o in (Order.objects.filter(conversation_id__in=ids)
-              .order_by('created_at').values('conversation_id', 'customer_name', 'customer_phone',
-                                             'total', 'status')):
-        cur = od.setdefault(o['conversation_id'], {'spent': 0})
-        if o['customer_name']:
-            cur['name'] = o['customer_name']
-        if _real_phone(o['customer_phone']):
-            cur['phone'] = o['customer_phone']
-        if o['status'] in ('paid', 'delivered'):
-            cur['spent'] += o['total'] or 0
-
     for c in rows:
-        t, o = tk.get(c.id, {}), od.get(c.id, {'spent': 0})
         c.channel = 'web' if livechat.is_web(c) else 'whatsapp'
         c.ref = livechat.short_ref(c) if c.channel == 'web' else ''
         own = '' if c.channel == 'web' else _real_phone(c.customer_phone)
         phone = (own or _real_phone((c.metadata or {}).get('provided_phone', ''))
-                 or _real_phone(t.get('phone')) or _real_phone(o.get('phone')))
+                 or _real_phone(c._tk_phone) or _real_phone(c._od_phone))
         c.phone = phone
         c.tel = _tel(phone)
         c.wa_link = f'https://wa.me/{c.tel[1:]}' if c.tel else ''
-        c.email = t.get('email', '')
-        c.display_name = (c.customer_name or c.wa_contact_name or t.get('name') or o.get('name')
+        c.email = c._tk_email or ''
+        c.display_name = (c.customer_name or c.wa_contact_name or c._tk_name or c._od_name
                           or ('Website visitor' if c.channel == 'web' else 'WhatsApp customer'))
-        c.spent = o['spent']
+        c.spent = c._od_spent or 0
     return rows
 
 

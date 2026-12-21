@@ -179,9 +179,23 @@
 
     form.setAttribute('data-jt-sent', '');
 
-    var btn = form.querySelector('[type="submit"]')
+    // Kitufe kilichobonyezwa ndicho kinachozunguka (fomu yenye vitufe
+    // viwili, mf. "Pause" na "Delete", ilionyesha spinner kwenye cha kwanza)
+    var btn = (e.submitter && e.submitter !== form ? e.submitter : null)
+           || form.querySelector('[type="submit"]')
            || form.querySelector('button:not([type="button"])');
     if (btn) setBusy(btn, btn.getAttribute('data-jt-wait') || '');
+
+    // onsubmit="return confirm(…)" iliyoghairiwa: fomu haikutumwa, kwa hiyo
+    // kitufe kinaachiwa (awali kilibaki kinazunguka milele). Inaangaliwa baada
+    // ya handler za fomu yenyewe; jt-fast.js inaweka e._jtFast ikichukua fomu.
+    setTimeout(function () {
+      if (e.defaultPrevented && !e._jtFast) {
+        form.removeAttribute('data-jt-sent');
+        if (btn) clearBusy(btn);
+        progressDone();
+      }
+    }, 0);
 
     // Fomu ya kupakua (export) haibadilishi ukurasa
     var act = form.getAttribute('action') || '';
