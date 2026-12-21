@@ -71,6 +71,8 @@
       .catch(() => {});
   }
   setInterval(refresh, 15000);
+  // Hesabu ya juu (kila sekunde, base.html) ikibadilika, orodha inasasishwa papo hapo
+  document.addEventListener('jb:online', refresh);
 
   list.addEventListener('click', e => {
     const btn = e.target.closest('[data-say]');

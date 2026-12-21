@@ -1030,9 +1030,13 @@ def chatbot_visitors(request):
     client, bot = _client_and_bot(request)
     if not bot:
         return redirect('chatbot_setup_wizard')
-    from . import visitors
-    ctx = {'client': client, 'bot': bot, 'visitors': visitors.online(bot),
-           'counts': visitors.counts(bot), 'online_seconds': visitors.ONLINE_SECONDS}
+    from . import pulse, visitors
+    ids = pulse.account_bots(client) or [str(bot.pk)]
+    if str(bot.pk) not in ids:
+        ids.append(str(bot.pk))
+    ctx = {'client': client, 'bot': bot, 'visitors': visitors.online(ids),
+           'counts': visitors.counts(ids), 'online_seconds': visitors.ONLINE_SECONDS,
+           'many_bots': len(ids) > 1}
     if request.GET.get('partial') == '1':
         resp = render(request, 'chatbot/portal/_visitors_list.html', ctx)
         resp['Cache-Control'] = 'no-store'
@@ -1048,9 +1052,15 @@ def chatbot_visitor_invite(request, key):
     """POST text=… — mmiliki anamsalimia mgeni aliye mtandaoni. JSON."""
     if request.method != 'POST':
         return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
-    bot = _own_bot(request)
+    client, bot = _client_and_bot(request)
     if not bot:
         return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
+    other = request.POST.get('bot') or request.GET.get('bot') or ''
+    if other and other != str(bot.pk):
+        # Mgeni wa bot nyingine ya akaunti hii hii (ukurasa wa Visitors unaonyesha zote)
+        bot = BotConfig.objects.filter(pk=other, client=client).first() if re.fullmatch(r'[0-9a-f-]{36}', other) else None
+        if bot is None:
+            return JsonResponse({'ok': False, 'error': 'No bot'}, status=404)
     from . import visitors
     conv, err = visitors.invite(bot, key, request.POST.get('text', ''))
     if err:
@@ -1206,8 +1216,15 @@ def chatbot_conversation_detail(request, conv_id):
     from .models import Ticket
     open_ticket = (Ticket.objects.filter(conversation=OuterRef('pk'), status='open')
                    .order_by('-created_at').values('number')[:1])
-    conv   = get_object_or_404(Conversation.objects.annotate(open_ticket=Subquery(open_ticket)),
-                               id=conv_id, bot=bot)
+    base = Conversation.objects.annotate(open_ticket=Subquery(open_ticket))
+    conv = base.filter(id=conv_id, bot=bot).first()
+    if conv is None:
+        # Mazungumzo ya bot nyingine ya akaunti hii (k.m. tangazo la ujumbe mpya):
+        # dashibodi inahamia bot hiyo badala ya kusema "haipo".
+        conv = get_object_or_404(base.select_related('bot'), id=conv_id, bot__client=client)
+        from . import account
+        account.select(request, conv.bot)
+        client, bot = _client_and_bot(request)
 
     # ── Namba ya kufungua WhatsApp ─────────────────────────────────
     # WhatsApp sasa inatumia LID (tarakimu 15) badala ya namba kwa
