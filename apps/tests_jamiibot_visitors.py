@@ -525,3 +525,22 @@ class PayToUnlockTests(_VisitorMixin, TestCase):
             r = self.client.post('/chatbot/visitors/delete/', {'items': ['x']})
         self.assertEqual(r.status_code, 403)
         self.assertEqual(r.json()['pay_url'], '/chatbot/billing/?need=visitors')
+
+
+class TestChatRefreshTests(_VisitorMixin, TestCase):
+    """William (Des 22): logo au muundo mpya haukuonekana kwenye chat ya majaribio ya dashibodi."""
+
+    def test_widget_can_be_removed_and_loaded_again(self):
+        from apps.chatbot.webchat import _WIDGET_JS
+        self.assertIn('window.__jamiiBotStop = function', _WIDGET_JS)
+        self.assertIn('window.__jamiiBotLoaded = false', _WIDGET_JS)
+        self.assertIn('beatTimer = setInterval(beat, 60000)', _WIDGET_JS)
+
+    def test_dashboard_reloads_the_test_chat_after_a_change(self):
+        self.login()
+        html = self.client.get('/chatbot/website/').content.decode()
+        self.assertIn('window.loadWidget = function', html)
+        self.assertIn('window.__jamiiBotStop()', html)
+        # Baada ya kuhifadhi, na baada ya kupakia logo, kidirisha kilicho wazi kinapakiwa upya
+        self.assertEqual(html.count("document.getElementById('jamiibot-widget')"), 3)
+        self.assertNotIn("It\\'s at the bottom-right", html)
