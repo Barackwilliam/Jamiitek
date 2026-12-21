@@ -470,6 +470,8 @@ def _place_order(bot, wa, conv, phone, jid):
         _say(wa, conv, phone, _t(bot, conv, 'save_failed'), jid)
         return True
 
+    from . import pulse
+    pulse.event(bot.id, 'order', {'code': order.code, 'total': total, 'name': name})
     _notify_owner(bot, wa, conv, _owner(
         bot, 'owner_order', code=order.code, who=name or _owner(bot, 'customer'),
         contact=_contact(bot, conv), rows=rows, total=tzs(total), place=order.delivery))

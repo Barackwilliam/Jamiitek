@@ -8,10 +8,10 @@
 .f0{animation:fadeUp .3s ease both}.f1{animation:fadeUp .3s .06s ease both}
 
 /* TABS */
-.cfg-tabs{display:flex;gap:4px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:24px;flex-wrap:wrap}
+.cfg-tabs{display:flex;gap:4px;background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:24px;flex-wrap:wrap}
 .cfg-tab{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);border:none;background:transparent;font-family:var(--body)}
-.cfg-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
-.cfg-tab.active{background:linear-gradient(135deg,rgba(245,166,35,.2),rgba(245,166,35,.1));color:var(--text);border:1px solid rgba(245,166,35,.25);box-shadow:0 2px 12px rgba(245,166,35,.15)}
+.cfg-tab:hover{color:var(--text);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.cfg-tab.active{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 10%,transparent));color:var(--text);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);box-shadow:0 2px 12px color-mix(in srgb,var(--acc) 15%,transparent)}
 .cfg-tab i{font-size:13px;opacity:.8}
 .tab-pane{display:none;animation:fadeUp .25s ease both}
 .tab-pane.active{display:block}
@@ -19,43 +19,43 @@
 /* SECTION DIVIDER */
 .cfg-section{display:flex;align-items:center;gap:12px;margin:22px 0 16px}
 .cfg-section span{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;white-space:nowrap}
-.cfg-section::before,.cfg-section::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.05)}
+.cfg-section::before,.cfg-section::after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 
 /* ITEM CARDS */
-.item-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:background .15s var(--jt-ease),color .15s var(--jt-ease)}
-.item-card:hover{border-color:rgba(245,166,35,.2);background:rgba(245,166,35,.03)}
+.item-card{background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid var(--border);border-radius:12px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:background .15s var(--jt-ease),color .15s var(--jt-ease)}
+.item-card:hover{border-color:color-mix(in srgb,var(--acc) 20%,transparent);background:color-mix(in srgb,var(--acc) 3%,transparent)}
 .item-ico{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
 .item-title{font-weight:700;color:var(--text);font-size:13px}
 .item-meta{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px}
 .item-price{font-family:var(--mono);font-size:11px;color:var(--green);margin-top:3px}
-.del-btn{width:32px;height:32px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.15);color:rgba(239,68,68,.6);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);flex-shrink:0;margin-left:auto}
-.del-btn:hover{background:rgba(239,68,68,.2);color:var(--red);border-color:rgba(239,68,68,.3)}
+.del-btn{width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--bad) 8%,transparent);border:1px solid color-mix(in srgb,var(--bad) 15%,transparent);color:color-mix(in srgb,var(--bad) 60%,transparent);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);flex-shrink:0;margin-left:auto}
+.del-btn:hover{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
 
 /* ADD BOX */
-.add-box{background:rgba(255,255,255,.02);border:1.5px dashed rgba(255,255,255,.07);border-radius:14px;padding:20px;transition:border-color .2s}
-.add-box:focus-within{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.03)}
+.add-box{background:color-mix(in srgb,var(--ink) 2%,transparent);border:1.5px dashed color-mix(in srgb,var(--ink) 7%,transparent);border-radius:14px;padding:20px;transition:border-color .2s}
+.add-box:focus-within{border-color:color-mix(in srgb,var(--acc) 30%,transparent);background:color-mix(in srgb,var(--acc) 3%,transparent)}
 .add-box-head{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 
 /* TOGGLE */
-.toggle-block{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+.toggle-block{background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid color-mix(in srgb,var(--ink) 4%,transparent);transition:background .15s}
 .toggle-row:last-child{border-bottom:none}
-.toggle-row:hover{background:rgba(255,255,255,.02)}
+.toggle-row:hover{background:color-mix(in srgb,var(--ink) 2%,transparent)}
 .tl{font-weight:600;color:var(--text);font-size:13.5px}
 .ts{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
 .toggle-sw{position:relative;width:44px;height:25px;flex-shrink:0}
 .toggle-sw input{display:none}
-.toggle-sw .slider{position:absolute;inset:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.07);border-radius:100px;cursor:pointer;transition:.3s}
-.toggle-sw input:checked + .slider{background:var(--green);border-color:transparent;box-shadow:0 0 10px rgba(34,197,94,.4)}
+.toggle-sw .slider{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 10%,transparent);border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);border-radius:100px;cursor:pointer;transition:.3s}
+.toggle-sw input:checked + .slider{background:var(--green);border-color:transparent;box-shadow:0 0 10px color-mix(in srgb,var(--ok) 40%,transparent)}
 .toggle-sw .slider::before{content:'';position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.3s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .toggle-sw input:checked + .slider::before{left:21px}
 
 /* WEBHOOK BOX */
-.webhook-card{background:rgba(34,197,94,.04);border:1px solid rgba(34,197,94,.12);border-radius:13px;padding:16px}
-.wh-label{font-family:var(--mono);font-size:10px;color:rgba(34,197,94,.5);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
+.webhook-card{background:color-mix(in srgb,var(--ok) 4%,transparent);border:1px solid color-mix(in srgb,var(--ok) 12%,transparent);border-radius:13px;padding:16px}
+.wh-label{font-family:var(--mono);font-size:10px;color:color-mix(in srgb,var(--ok) 50%,transparent);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
 .wh-url{font-family:var(--mono);font-size:12px;color:var(--green);word-break:break-all;line-height:1.6}
-.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--green);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);margin-top:8px}
-.copy-btn:hover{background:rgba(34,197,94,.15)}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 20%,transparent);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--green);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);margin-top:8px}
+.copy-btn:hover{background:color-mix(in srgb,var(--ok) 15%,transparent)}
 
 /* ── MOBILE ── */
 @media(max-width:600px){
@@ -73,7 +73,7 @@
   <button class="cfg-tab" onclick="showTab('services',this)"><i class="fas fa-briefcase"></i> Services <span style="font-family:var(--mono);font-size:10px;opacity:.6">({{ services|length }})</span></button>
   <button class="cfg-tab" onclick="showTab('faqs',this)"><i class="fas fa-question-circle"></i> FAQs <span style="font-family:var(--mono);font-size:10px;opacity:.6">({{ faqs|length }})</span></button>
   <button class="cfg-tab" onclick="showTab('whatsapp',this)"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</button>
-  <button class="cfg-tab" onclick="showTab('ai',this)"><i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6"></i> AI</button>
+  <button class="cfg-tab" onclick="showTab('ai',this)"><i class="fas fa-wand-magic-sparkles" style="color:var(--acc)"></i> AI</button>
 </div>
 
 <!-- ══ IDENTITY TAB ══════════════════════════════════════ -->
@@ -120,7 +120,7 @@
       <form method="post">{% csrf_token %}<input type="hidden" name="section" value="messages">
         <div class="mb-3"><label class="f-label" style="color:var(--green)">Greeting Message</label><textarea name="greeting_msg" class="f-input">{{ bot.greeting_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">Sent to every new customer</div></div>
         <div class="mb-3"><label class="f-label" style="color:var(--yellow)">Fallback Message</label><textarea name="fallback_msg" class="f-input">{{ bot.fallback_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When AI can't understand</div></div>
-        <div class="mb-4"><label class="f-label" style="color:#F5A623">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
+        <div class="mb-4"><label class="f-label" style="color:var(--acc)">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
         <div class="cfg-section"><span>Data Collection</span></div>
         <div class="toggle-block mb-4">
           <div class="toggle-row"><div><div class="tl">Ask for customer name</div><div class="ts">Bot asks "What's your name?" at start</div></div><label class="toggle-sw"><input type="checkbox" name="collect_name" {% if bot.collect_name %}checked{% endif %}><span class="slider"></span></label></div>
@@ -141,7 +141,7 @@
       <div style="margin-bottom:20px">
         {% for svc in services %}
         <div class="item-card">
-          <div class="item-ico" style="background:rgba(245,158,11,.1)">🛍️</div>
+          <div class="item-ico" style="background:color-mix(in srgb,var(--warn) 10%,transparent)">🛍️</div>
           <div style="flex:1;min-width:0"><div class="item-title">{{ svc.name }}</div><div class="item-meta">{{ svc.description|truncatechars:75 }}{% if svc.price %}</div><div class="item-price">{{ svc.price }}{% endif %}</div></div>
           <form method="post">{% csrf_token %}<input type="hidden" name="section" value="delete_service"><input type="hidden" name="service_id" value="{{ svc.id }}"><button type="submit" class="del-btn"><i class="fas fa-trash"></i></button></form>
         </div>
@@ -169,7 +169,7 @@
       <div style="margin-bottom:20px">
         {% for faq in faqs %}
         <div class="item-card">
-          <div class="item-ico" style="background:rgba(245,166,35,.1)">❓</div>
+          <div class="item-ico" style="background:color-mix(in srgb,var(--acc) 10%,transparent)">❓</div>
           <div style="flex:1;min-width:0"><div class="item-title">{{ faq.question|truncatechars:65 }}</div><div class="item-meta">{{ faq.answer|truncatechars:80 }}</div></div>
           <form method="post">{% csrf_token %}<input type="hidden" name="section" value="delete_faq"><input type="hidden" name="faq_id" value="{{ faq.id }}"><button type="submit" class="del-btn"><i class="fas fa-trash"></i></button></form>
         </div>
@@ -181,7 +181,7 @@
         <form method="post">{% csrf_token %}<input type="hidden" name="section" value="add_faq">
           <div class="mb-2"><textarea name="faq_question" class="f-input" style="min-height:60px" placeholder="Question *" required></textarea></div>
           <div class="mb-3"><textarea name="faq_answer" class="f-input" style="min-height:60px" placeholder="Answer *" required></textarea></div>
-          <button type="submit" class="jt-btn btn-ghost" style="border-color:rgba(245,166,35,.2);color:var(--blue)"><i class="fas fa-plus"></i> Add FAQ</button>
+          <button type="submit" class="jt-btn btn-ghost" style="border-color:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--blue)"><i class="fas fa-plus"></i> Add FAQ</button>
         </form>
       </div>
     </div>
@@ -214,10 +214,10 @@
             <div class="wh-url">{{ bot.webhook_url }}</div>
             <button class="copy-btn" onclick="navigator.clipboard.writeText('{{ bot.webhook_url }}');this.innerHTML='<i class=\'fas fa-check\'></i> Copied!'"><i class="fas fa-copy"></i> Copy</button>
           </div>
-          <div class="webhook-card" style="margin-top:10px;background:rgba(245,158,11,.04);border-color:rgba(245,158,11,.15)">
-            <div class="wh-label" style="color:rgba(245,158,11,.5)">Verify Token</div>
+          <div class="webhook-card" style="margin-top:10px;background:color-mix(in srgb,var(--warn) 4%,transparent);border-color:color-mix(in srgb,var(--warn) 15%,transparent)">
+            <div class="wh-label" style="color:color-mix(in srgb,var(--warn) 50%,transparent)">Verify Token</div>
             <div class="wh-url" style="color:var(--yellow)">{{ bot.webhook_verify_token }}</div>
-            <button class="copy-btn" style="background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.2);color:var(--yellow)" onclick="navigator.clipboard.writeText('{{ bot.webhook_verify_token|escapejs }}');this.innerHTML='<i class=\'fas fa-check\'></i> Copied!'"><i class="fas fa-copy"></i> Copy</button>
+            <button class="copy-btn" style="background:color-mix(in srgb,var(--warn) 8%,transparent);border-color:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--yellow)" onclick="navigator.clipboard.writeText('{{ bot.webhook_verify_token|escapejs }}');this.innerHTML='<i class=\'fas fa-check\'></i> Copied!'"><i class="fas fa-copy"></i> Copy</button>
           </div>
         </div>
       </div>
@@ -239,7 +239,7 @@
 <!-- ══ AI TAB ═══════════════════════════════════════════ -->
 <div class="tab-pane" id="tab-ai">
   <div class="jt-card f1" style="max-width:640px">
-    <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6"></i> Your bot's AI</span></div>
+    <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-wand-magic-sparkles" style="color:var(--acc)"></i> Your bot's AI</span></div>
     <div class="jt-card-body">
       <p class="ts mb-3" style="color:var(--text2);line-height:1.7">JamiiTek AI is free and included: Gemini Flash for natural Swahili, with Groq as backup. To use another AI, choose it and paste your own API key. If your key fails, the bot replies with Groq.</p>
       <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="section" value="ai">

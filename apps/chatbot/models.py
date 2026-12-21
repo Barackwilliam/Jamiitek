@@ -1088,6 +1088,10 @@ class Conversation(models.Model):
         self.handoff_count   += 1
         self.save(update_fields=['is_human_handoff', 'handoff_at', 'handoff_by',
                                  'handoff_reason', 'handoff_resumed_at', 'handoff_count'])
+        if by != 'owner':
+            from . import pulse
+            pulse.event(self.bot_id, 'handoff', {'conv': str(self.pk),
+                        'name': self.customer_name or self.wa_contact_name or ''})
         return True
 
     def resume_bot(self):

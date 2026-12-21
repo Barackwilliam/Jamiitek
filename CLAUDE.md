@@ -108,6 +108,7 @@ Majina tu, bila values. Values zinakaa kwenye `.env` / Render → Environment (o
 - Nyaraka za kampuni (cheti cha BRELA n.k.) zinahifadhiwa kwenye DB (`CompanyDocument`, staff tu), kwa sababu bucket ya Supabase ni ya umma; hazikai git.
 - Credentials za wateja (Manage → Clients & Sites → Credentials, `apps/vault_*.py`): superuser tu; password + "ziada" zimesimbwa kwa `FERNET_KEY`; kuona/kunakili/kuhariri kunahitaji code ya 2FA (au password) inayofungua dakika 15; password inaonekana sekunde 30; kila kitendo kwenye `VaultLog`; hakuna export/email. Kwa sababu ni siri za wateja — FERNET_KEY ikipotea hazisomeki.
 - Newsletter (footer) inakubali tu maombi ya JS ya footer (`nt` = muda wa kujaza ≥2s), max 3 kwa IP/saa na 20 wapya kwa saa; spam inajibiwa "ok" bila kuhifadhi wala kutuma barua, kwa sababu Des 2026 bot ilijaza mamia ya email (email bombing).
+- Dashibodi ya JamiiBot: muonekano unahifadhiwa kwenye cookie `jb_look` (`muundo.rangi`) na kusomwa na `context_processors.look`, ili ukurasa uchorwe na rangi zake bila DB. Rangi zote ni vigezo vya `base.html` (`--ink`, `--panel`, `--acc`…); kurasa za portal zisitumie rangi ngumu. "Online" na taarifa za papo hapo (`chatbot/pulse.py`) ziko kwenye RAM, dashibodi inauliza `/chatbot/live/` kila sekunde 1 kwa tiketi iliyosainiwa (hakuna session wala DB), kwa sababu seva ni process MOJA (gunicorn worker 1) na WebSocket/SSE zingeshika threads 4 pekee. Ukiongeza workers, pulse lazima ihamie Redis/DB.
 - Hero ya homepage ibaki ya asili (`hero-devices.webp` + kiputo cha JamiiBot), kwa sababu mmiliki alikataa redesign (PR #113 ilirudishwa na PR #114).
 - Kwenye simu, company profile inajipanga upya (si kupunguzwa ukubwa) na ina kitufe cha Download kinachoelea, kwa sababu maandishi yalikuwa madogo mno.
 - Channel ya YouTube `@jamiitek` (id `UCc3sqibSgctHd2gshbb_vOg`) iko kwenye footer na `sameAs`, kwa SEO ya brand.
@@ -163,6 +164,7 @@ Imekamilika:
 - JamiiBot yenye akili zaidi (branch `claude/jamiibot-smarter`): maarifa yanayohusika, bidhaa/oda, muda, ukaguzi wa bei na namba, Gemini ya bure + Groq akiba, kujifunza kwa link/faili (Knowledge → Teach from your website or files)
 - JamiiBot inaona picha za wateja (bidhaa, ujumbe wa malipo) — inahitaji deploy ya bridge
 - JamiiBot kama muuzaji (branch `claude/jamiibot-mauzo`, bado haijaunganishwa): sheria I.28–34 za huduma na mauzo kwa kila bot (pendekezo moja na bei, swali moja la kufuzu, hatua moja wazi, bila kushinikiza); `chatbot/leads.py` inaandika lead kwenye `Conversation.metadata['lead']` (anachotaka, bajeti, lini, hatua) bila jedwali jipya, na mteja "moto" anamfikia mmiliki kwa WhatsApp mara moja kwa siku 7 (swichi ile ile ya handoff); amri ya mmiliki `wateja`; taarifa ya handoff inaonyesha lead; Ibrahimu anatumia maneno ya nia ya `leads.BUYING`. Ufuatiliaji kwa wateja unabaki kwa Ibrahimu → Selvester (unasubiri idhini)
+- Dashibodi mpya ya JamiiBot (branch `claude/jamiibot-muundo-mpya`, Des 21): design 3 (Studio, Pro, Bold) na rangi 4 (Royal Gold, Ivory Gold, Onyx Gold, Cobalt) kwenye kitufe "Look", Nyumbani mpya (nani anasubiri → hesabu za leo → yanayokusubiri → chati → hali ya bot), idadi ya wageni online na taarifa za ujumbe/handoff/oda papo hapo, akaunti mpya zinaanza Kiingereza
 - Dashibodi ya JamiiBot haipakii ukurasa mzima kila kubonyeza; mazungumzo yanafunguka kwenye popup; maswali ya database: Dashboard 3 (yalikuwa 9), Reports 5 (14), Conversations 4 (7), Billing 3 (7), Visitors 3 (6)
 - Fomu ya maoni ya wateja `/feedback/` (EN/SW) yenye link ya review ya Google
 - Makala 3 za Kiswahili za blog: bei ya website Tanzania, chatbot ya WhatsApp ni nini, kuanza biashara ya WiFi hotspot (migration 0074)
@@ -202,7 +204,7 @@ Inaendelea:
 0. Baada ya merge: hakikisha `FERNET_KEY` ipo Render (Credentials inaihitaji), kisha weka logins za wateja kwenye Credentials. Deploy `jamiitek-bridge` Render (code ya bridge imebadilika), kisha hakikisha `/health` inaonyesha connected = sessions.
 0. Baada ya merge ya makala za Kiswahili: Search Console → Request indexing kwa makala 3 mpya; weka picha za cover admin (si lazima). Mada zinazofuata: gharama ya app Tanzania, domain .co.tz au .com.
 0. Baada ya merge ya vifurushi: logs za Render ziwe na `Applying chatbot.0028`, `0029`, `0030` na `apps.0080`, `0081 ... OK`; akaunti ya Pesapal iwe imeruhusu malipo ya kadi kwa USD; maarifa ya bot ya demo (0768 146 230) yanaweza bado kuwa na bei za zamani kwenye DB (0030 inarekebisha sentensi za siku 7 tu) — yarekebishe kwenye dashibodi yake. Kurasa nyingine za dashibodi bado ni Kiingereza tu.
-0. JamiiBot: muundo mpya (Des 21) unasubiri ndio ya William; baada ya deploy angalia `[slow]` za `/chatbot/` kwenye logs za Render (lengo < 0.8s). Kurasa zilizobaki kupewa muonekano mpya ndani: Conversations, Contacts, Reports (bado Chart.js), Billing, Config.
+0. JamiiBot dashibodi mpya (branch `claude/jamiibot-muundo-mpya`) inasubiri "Weka" ya William. Baada ya deploy: angalia `[slow]` za `/chatbot/` kwenye logs (lengo < 0.8s), na kwamba `/chatbot/live/` inajibu haraka. Baadaye: taarifa za simu dashibodi ikiwa imefungwa (service worker + Web Push); kurasa za ndani (Conversations, Contacts, Reports, Billing, Config) zipangwe upya kama Nyumbani.
 1. Baada ya deploy: futa spam za newsletter (Admin → Newsletter subscribers → chuja kwa tarehe → chagua zote → Delete). Angalia homepage ina "From TZS 450,000" (kadi ya Website Development).
 2. TIN ikipatikana: weka `JAMIITEK_TIN` Render; ongeza akaunti ya benki ya Jamii Digital Solutions kwenye invoices karibu na M-Pesa.
 3. YouTube: mpango wa video 2/wiki, kuweka Shorts kwenye website, thumbnails za 16:9 kwa video ndefu.
@@ -210,4 +212,4 @@ Inaendelea:
 5. Kufikiria kusajili "JamiiTek" kama trademark BRELA.
 6. JamiiBot kama tawk.to (mpango wa hatua 6, kila moja PR yake, mmiliki asema "Anza"): 2) inbox moja ya tovuti + WhatsApp (PR #154, iko hewani); 3) mipangilio ya kidirisha (PR #156, iko hewani); 4) tickets kutoka jumbe za offline (PR #157, iko hewani); 5) triggers/salamu + wageni walio mtandaoni (PR #158, iko hewani); 6) CRM/deals/ripoti (PR #159, inasubiri kuunganishwa).
 
-Ilisasishwa mwisho: 2026-12-17
+Ilisasishwa mwisho: 2026-12-21

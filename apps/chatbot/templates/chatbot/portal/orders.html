@@ -7,15 +7,15 @@
 <style>
 .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
 .tab{padding:8px 15px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);font-size:13px;text-decoration:none}
-.tab.on{background:var(--gold-d);border-color:rgba(245,166,35,.35);color:var(--gold)}
+.tab.on{background:var(--gold-d);border-color:color-mix(in srgb,var(--acc) 35%,transparent);color:var(--gold)}
 .tab b{font-family:var(--mono);font-size:11px;margin-left:5px}
 .ord{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 20px;margin-bottom:12px}
 .ord-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .ord-code{font-family:var(--head);font-size:16px;font-weight:800;color:var(--text)}
 .st{font-family:var(--mono);font-size:10.5px;border-radius:99px;padding:3px 10px;border:1px solid var(--border);color:var(--text-2)}
-.st-new{color:var(--gold);border-color:rgba(245,166,35,.35);background:var(--gold-d)}
-.st-payment_sent{color:#60a5fa;border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.08)}
-.st-paid,.st-delivered{color:var(--green);border-color:rgba(34,197,94,.3);background:var(--green-d)}
+.st-new{color:var(--gold);border-color:color-mix(in srgb,var(--acc) 35%,transparent);background:var(--gold-d)}
+.st-payment_sent{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.st-paid,.st-delivered{color:var(--green);border-color:color-mix(in srgb,var(--ok) 30%,transparent);background:var(--green-d)}
 .st-cancelled{color:var(--text-3)}
 .when{font-family:var(--mono);font-size:11px;color:var(--text-3);margin-left:auto}
 .who{font-size:13.5px;color:var(--text);margin-bottom:8px}
@@ -24,7 +24,7 @@
 .tot{font-family:var(--head);font-weight:800;color:var(--gold)}
 .kv{font-size:12.5px;color:var(--text-2);margin-top:4px;word-break:break-word}
 .kv b{color:var(--text-3);font-weight:600;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;margin-right:6px}
-.ref{font-family:var(--mono);color:#60a5fa}
+.ref{font-family:var(--mono);color:var(--acc)}
 .acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
 .acts form{margin:0}
 .lnk,.empty a,.kv a{color:var(--gold)}
@@ -38,7 +38,7 @@
 .sale-n{font-size:11.5px;color:var(--text-3);margin-top:3px}
 .pending{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-2);margin-bottom:18px}
 .pending b{color:var(--text)}
-.pending .to-check b{color:#60a5fa}
+.pending .to-check b{color:var(--acc)}
 .pending a.csv{margin-left:auto;color:var(--gold);text-decoration:none}
 @media (max-width:560px){.sales{grid-template-columns:1fr}.sale{display:flex;align-items:baseline;gap:10px}
   .sale-v{margin:0 0 0 auto;font-size:17px}.sale-n{margin:0}}
