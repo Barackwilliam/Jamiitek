@@ -1145,13 +1145,30 @@ _WIDGET_JS = r"""
   root.addEventListener('keydown', unlockSound);
 
   // ── UI helpers ─────────────────────────────────────────────
+  // Ujumbe mfululizo wa mtu mmoja unakaa pamoja: jina juu ya wa kwanza tu,
+  // na mstari mdogo unaonyesha mtoa huduma alipoingia kwenye mazungumzo.
+  var lastKind = '', joined = false;
+  function addNote(text) {
+    var n = document.createElement('div');
+    n.className = 'jt-note';
+    n.innerHTML = '<span>' + esc(text) + '</span>';
+    body.appendChild(n);
+    lastKind = '';
+  }
   function addBubble(text, dir, human) {
+    var kind = dir === 'out' ? 'out' : (human ? 'team' : 'bot');
+    if (kind === 'team' && !joined) {
+      joined = true;
+      addNote((CFG.businessName || tx('team', 'Timu yetu')) + ' ' + tx('joined', 'amejiunga na mazungumzo'));
+    }
+    var first = kind !== lastKind;
+    lastKind = kind;
     var b = document.createElement('div');
-    b.className = 'jt-msg ' + dir + (human ? ' human' : '');
+    b.className = 'jt-msg ' + dir + (human ? ' human' : '') + (first ? ' first' : ' next');
     // Picha ya bidhaa: "[[img:https://...]]\nmaelezo" (WebHandler.send_image)
     var img = '', m = /^\[\[img:(https:\/\/[^\]\s"'<>]+)\]\]\n?/.exec(text);
     if (m) { img = '<img class="jt-pic" src="' + esc(m[1]) + '" alt="" loading="lazy">'; text = text.slice(m[0].length); }
-    var who = human ? '<span class="jt-who">' + esc(CFG.businessName || tx('team', 'Timu yetu')) + '</span>' : '';
+    var who = human && first ? '<span class="jt-who">' + esc(CFG.businessName || tx('team', 'Timu yetu')) + '</span>' : '';
     b.innerHTML = '<div class="jt-bubble">' + who + img + fmt(text) + '<span class="jt-time">' + now() + '</span></div>';
     body.appendChild(b);
     scroll();
@@ -1164,7 +1181,8 @@ _WIDGET_JS = r"""
   function addCall(number) {
     var tel = number.replace(/[^\d+]/g, '');
     var b = document.createElement('div');
-    b.className = 'jt-msg in';
+    b.className = 'jt-msg in first';
+    lastKind = '';
     b.innerHTML = '<a class="jt-callbtn" href="tel:' + tel + '">📞 ' + esc(tx('call', 'Piga simu')) + ' ' + esc(number) + '</a>';
     body.appendChild(b);
     scroll();
@@ -1172,7 +1190,7 @@ _WIDGET_JS = r"""
 
   function showTyping() {
     var t = document.createElement('div');
-    t.className = 'jt-msg in';
+    t.className = 'jt-msg in first';
     t.innerHTML = '<div class="jt-bubble jt-typing"><span></span><span></span><span></span></div>';
     body.appendChild(t); scroll();
     return t;
@@ -1279,19 +1297,26 @@ _WIDGET_JS = r"""
     + '.jt-close:hover{color:#E9EDEF;background:rgba(255,255,255,.08)}'
     // body — dark
     + '.jt-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 12px;'
-    +   'display:flex;flex-direction:column;gap:7px;background:#0B141A;'
+    +   'display:flex;flex-direction:column;gap:2px;background:#0B141A;'
     +   'background-image:radial-gradient(rgba(255,255,255,.02) 1px,transparent 1px);background-size:26px 26px}'
     + '.jt-msg{display:flex;max-width:82%}'
     + '.jt-msg.in{align-self:flex-start}'
     + '.jt-msg.out{align-self:flex-end}'
+    + '.jt-msg.first{margin-top:6px}'
+    + '.jt-note{align-self:center;text-align:center;margin:10px 0 2px}'
+    + '.jt-note span{display:inline-block;background:#182229;color:#AEBAC1;font-size:11.5px;padding:4px 12px;border-radius:9px}'
     + '.jt-pic{display:block;width:100%;max-width:240px;border-radius:6px;margin:-2px 0 6px;background:#111B21}'
-    + '.jt-bubble{position:relative;padding:7px 10px 18px;border-radius:9px;font-size:14.5px;line-height:1.42;color:#E9EDEF;'
+    + '.jt-bubble{position:relative;padding:7px 10px 8px;border-radius:9px;font-size:14.5px;line-height:1.42;color:#E9EDEF;'
     +   'box-shadow:0 1px 1px rgba(0,0,0,.25);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;animation:jt-in .18s ease}'
-    + '.jt-msg.in .jt-bubble{background:#202C33;border-top-left-radius:2px}'
-    + '.jt-msg.out .jt-bubble{background:#005C4B;border-top-right-radius:2px}'
+    + '.jt-msg.in .jt-bubble{background:#202C33}'
+    + '.jt-msg.out .jt-bubble{background:#005C4B}'
+    + '.jt-msg.in.first .jt-bubble{border-top-left-radius:2px}'
+    + '.jt-msg.out.first .jt-bubble{border-top-right-radius:2px}'
     + '.jt-bubble a{color:#53BDEB}'
     + '.jt-who{display:block;font-size:12px;font-weight:700;color:#53BDEB;margin-bottom:2px}'
-    + '.jt-time{position:absolute;right:8px;bottom:4px;font-size:10.5px;color:#8696A0}'
+    // Saa inakaa mwisho wa mstari wa mwisho (kama WhatsApp), si chini peke yake
+    + '.jt-time{float:right;margin:7px 0 -4px 10px;font-size:10.5px;line-height:1;color:#8696A0;white-space:nowrap}'
+    + '.jt-msg.out .jt-time{color:rgba(233,237,239,.65)}'
     // typing
     + '.jt-typing{padding:12px 14px;display:flex;gap:4px;align-items:center}'
     + '.jt-typing span{width:7px;height:7px;border-radius:50%;background:#8696A0;display:inline-block;animation:jt-blink 1.2s infinite}'

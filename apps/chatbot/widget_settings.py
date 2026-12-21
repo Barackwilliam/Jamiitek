@@ -54,7 +54,7 @@ TEXT = {
             'team': 'Timu yetu', 'net_error': 'Samahani, mtandao umekwama. Tafadhali jaribu tena.',
             'call': 'Piga simu', 'powered': 'Inaendeshwa na',
             'rate_q': 'Je, mazungumzo haya yamekusaidia?', 'rate_thanks': 'Asante kwa maoni yako!',
-            'hours': 'Saa za kazi',
+            'hours': 'Saa za kazi', 'joined': 'amejiunga na mazungumzo',
         },
         'server': {
             'unavailable': 'Samahani, huduma hii haipatikani kwa sasa.',
@@ -89,7 +89,7 @@ TEXT = {
             'team': 'Our team', 'net_error': 'Sorry, the connection failed. Please try again.',
             'call': 'Call', 'powered': 'Powered by',
             'rate_q': 'Did this chat help you?', 'rate_thanks': 'Thank you for your feedback!',
-            'hours': 'Office hours',
+            'hours': 'Office hours', 'joined': 'joined the chat',
         },
         'server': {
             'unavailable': 'Sorry, this service is not available right now.',

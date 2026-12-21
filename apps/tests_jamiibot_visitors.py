@@ -256,3 +256,38 @@ class WidgetScriptTextTests(_VisitorMixin, TestCase):
         js = self.widget_js()
         for bit in ('jt-teaser', 'function beat(', 'pendingTrigger', 'visibilitychange'):
             self.assertIn(bit, js)
+
+
+class ChatLayoutTests(_VisitorMixin, TestCase):
+    """Des 21: ujumbe ulikaa vibaya na salamu ya "Say hi" ilijirudia."""
+
+    def test_same_greeting_twice_is_refused(self):
+        new_raw = 'feed00beef33'
+        self.seen(visitor=new_raw)
+        self.login()
+        url = f'/chatbot/visitors/w{new_raw}/invite/'
+        self.assertEqual(self.client.post(url, {'text': 'Habari! Karibu.'}).status_code, 200)
+        r = self.client.post(url, {'text': 'Habari! Karibu.'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('already', r.json()['error'])
+        # Ujumbe mwingine unapita
+        self.assertEqual(self.client.post(url, {'text': 'Niambie tatizo lako'}).status_code, 200)
+
+    def test_widget_groups_messages_and_marks_join(self):
+        js = self.widget_js()
+        for bit in ('lastKind', 'jt-note', "' first' : ' next'", 'float:right', "'joined'"):
+            self.assertIn(bit, js)
+        self.assertNotIn('padding:7px 10px 18px', js)
+
+    def test_dashboard_puts_customer_left_and_you_right(self):
+        from apps.chatbot.models import Conversation, Message
+        from apps.chatbot import livechat
+        conv = Conversation.objects.create(bot=self.bot, customer_phone='w' + 'feed00beef44')
+        Message.objects.create(conversation=conv, role='user', content='Bei gani?\nNa hosting?')
+        Message.objects.create(conversation=conv, role='assistant', content='Inaanzia 180,000')
+        Message.objects.create(conversation=conv, role='assistant', content='Karibu', ai_model=livechat.HUMAN)
+        self.login()
+        html = self.client.get(f'/chatbot/conversations/{conv.id}/').content.decode()
+        self.assertIn('.msg-row.bot{align-self:flex-end;flex-direction:row-reverse}', html)
+        self.assertIn('class="bubble bot human"', html)
+        self.assertIn('Bei gani?\nNa hosting?', html)
