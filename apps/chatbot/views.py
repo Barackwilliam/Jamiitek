@@ -1259,7 +1259,9 @@ def chatbot_conversation_detail(request, conv_id):
     msgs = list(conv.messages.order_by('created_at'))
     return render(request, 'chatbot/portal/conversation_detail.html', {
         'client': client, 'bot': bot, 'conv': conv,
-        'messages': msgs,
+        # Si 'messages': jina hilo ni la taarifa za Django (base.html inazionyesha
+        # juu ya ukurasa), kwa hiyo kila ujumbe wa chat ulionekana kama kibao cha njano.
+        'chat_messages': msgs,
         'wa_phone': wa_phone,
         'is_lid': is_lid,
         'is_web': is_web,

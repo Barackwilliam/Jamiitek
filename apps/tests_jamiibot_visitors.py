@@ -455,3 +455,17 @@ class WidgetVersionTests(_VisitorMixin, TestCase):
         self.assertIn(f'dfcbfb100dbf.js?v={WIDGET_VERSION}', html)
         direct = self.client.get(f'/chatbot/c/{self.bot.id}/').content.decode()
         self.assertIn(f'&amp;v={WIDGET_VERSION}', direct)
+
+
+class ChatNotFlashTests(_VisitorMixin, TestCase):
+    """Des 22: kila ujumbe wa chat ulionekana kama kibao cha njano juu ya dashboard."""
+
+    def test_chat_messages_are_not_shown_as_notices(self):
+        from apps.chatbot.models import Conversation, Message
+        c = Conversation.objects.create(bot=self.bot, customer_phone='w7777gggg')
+        Message.objects.create(conversation=c, role='user', content='Nisaidie kujua huduma')
+        self.login()
+        html = self.client.get(f'/chatbot/conversations/{c.id}/').content.decode()
+        self.assertNotIn('class="jt-msgs"', html)
+        self.assertNotIn('[user] Nisaidie', html)
+        self.assertIn('Nisaidie kujua huduma', html)   # bado iko ndani ya chat
