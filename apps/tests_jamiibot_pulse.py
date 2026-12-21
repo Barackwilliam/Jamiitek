@@ -205,3 +205,8 @@ class SitePingTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertIn("k='jt_wc_'+b", html)
         self.assertIn("sendBeacon('/chatbot/web/'+b+'/seen/'", html)
+
+    def test_the_note_about_the_ping_is_not_shown_on_the_page(self):
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('Wageni walio online', html)
+        self.assertNotIn('{#', html)
