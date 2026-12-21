@@ -1,5 +1,5 @@
 {% load jt_contact %}
-{% load static humanize %}
+{% load static humanize jb_widget %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -487,7 +487,7 @@
     @media(max-width:480px){.hero-ctas{flex-direction:column}.hero-ctas a{width:100%;justify-content:center}}
 </style>
   <!-- JamiiBot widget: mgeni anaijaribu bidhaa yenyewe kabla ya kujisajili -->
-  <script src="https://www.jamiitek.com/chatbot/widget/b785f732-5c0d-4cc0-af87-dfcbfb100dbf.js" defer></script>
+  <script src="https://www.jamiitek.com/chatbot/widget/b785f732-5c0d-4cc0-af87-dfcbfb100dbf.js?v={% jb_widget_v %}" defer></script>
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}" media="print" onload="this.media='all'">
   <link rel="icon" type="image/png" href="{% static 'img/jamiibot-favicon.png' %}">
 </head>

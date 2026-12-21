@@ -432,3 +432,26 @@ class TeaserLookTests(_VisitorMixin, TestCase):
         for bit in ('jt-teaser-av', 'jt-teaser-go', "box-shadow:0 0 0 2px ' + c", "tx('reply', 'Jibu')"):
             self.assertIn(bit, js)
         self.assertNotIn("border-top:3px solid ' + c", js)
+
+
+class WidgetVersionTests(_VisitorMixin, TestCase):
+    """Des 21: simu ilibaki na kidirisha cha zamani baada ya toleo jipya kuwekwa hewani."""
+
+    def test_etag_and_short_cache(self):
+        r = self.client.get(f'/chatbot/widget/{self.bot.id}.js')
+        self.assertEqual(r['Cache-Control'], 'public, max-age=60')
+        etag = r['ETag']
+        r2 = self.client.get(f'/chatbot/widget/{self.bot.id}.js', HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(r2.status_code, 304)
+        # Mpangilio wa mmiliki ukibadilika, ETag inabadilika
+        self.bot.widget_style = 'clean'
+        self.bot.save(update_fields=['widget_style'])
+        r3 = self.client.get(f'/chatbot/widget/{self.bot.id}.js', HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(r3.status_code, 200)
+
+    def test_jamiitek_pages_load_versioned_widget(self):
+        from apps.chatbot.webchat import WIDGET_VERSION
+        html = self.client.get('/').content.decode()
+        self.assertIn(f'dfcbfb100dbf.js?v={WIDGET_VERSION}', html)
+        direct = self.client.get(f'/chatbot/c/{self.bot.id}/').content.decode()
+        self.assertIn(f'&amp;v={WIDGET_VERSION}', direct)
