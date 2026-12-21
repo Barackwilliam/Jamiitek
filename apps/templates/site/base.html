@@ -48,9 +48,9 @@
 {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
-{# Wageni walio online: ishara ya kwanza papo hapo ukurasa ukifunguka, bila kusubiri
+{% comment %}Wageni walio online: ishara ya kwanza papo hapo ukurasa ukifunguka, bila kusubiri
    kidirisha cha JamiiBot (kinapakiwa baadaye kwa kasi ya ukurasa). Kitambulisho ni
-   kile kile cha kidirisha (localStorage jt_wc_<bot>). #}
+   kile kile cha kidirisha (localStorage jt_wc_ + bot id).{% endcomment %}
 <script>(function(){try{var b='b785f732-5c0d-4cc0-af87-dfcbfb100dbf',k='jt_wc_'+b,v=localStorage.getItem(k);
 if(!v){v='';var a=new Uint8Array(8);crypto.getRandomValues(a);for(var i=0;i<8;i++)v+=('0'+a[i].toString(16)).slice(-2);localStorage.setItem(k,v)}
 var d=JSON.stringify({visitor:v,url:location.href,title:document.title,ref:document.referrer,m:innerWidth<=480});
