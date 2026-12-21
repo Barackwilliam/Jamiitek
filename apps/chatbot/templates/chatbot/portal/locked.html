@@ -12,7 +12,7 @@
       {% if need_plan %}{% t "It comes with the plan" %} <strong>{% t need_plan.name %}</strong> ({{ need_price }} / {% t "month" %}) {% t "and every plan above it." %}{% else %}{% t "Choose a bigger plan to use it." %}{% endif %}
       {% if current_plan %}{% t "Your plan now:" %} <strong>{% t current_plan.name %}</strong>.{% endif %}
     </div>
-    <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-green" style="justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+    <a href="{% url 'chatbot_billing' %}?need={{ feature }}" class="jt-btn btn-green" style="justify-content:center"><i class="fas fa-lock-open"></i> {% if need_plan %}{% t "Pay" %} {{ need_price }} {% t "and unlock" %}{% else %}{% t "See plans" %}{% endif %}</a>
   </div>
 </div>
 {% endblock %}

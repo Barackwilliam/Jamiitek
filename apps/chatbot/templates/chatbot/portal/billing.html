@@ -107,6 +107,11 @@
     </div>
     {% endif %}
 
+    {% if need_label %}
+    <div class="jt-alert jt-alert-info mb-4 f1" id="needNote" style="font-size:13.5px"><i class="fas fa-lock-open" style="flex-shrink:0;margin-top:2px"></i>
+      <div>{% t "To unlock" %} <strong>{{ need_label }}</strong>{% if preselect %}, {% t "pay for the plan" %} <strong>{% t preselect.name %}</strong> ({% if usd %}${% endif %}{{ preselect.shown_label }}{% if not usd %} TZS{% endif %} / {% t "month" %}){% endif %}. {% t "The payment form is open below." %}</div></div>
+    {% endif %}
+
     <!-- PLANS -->
     <div class="f1 mb-4">
       <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px">{% t "Available plans" %}</div>
@@ -314,6 +319,10 @@
 
 <script>
 let selectedPrice=0;
+{% if preselect %}
+document.addEventListener('DOMContentLoaded', () => selectPlan('{{ preselect.id }}', '{{ preselect.name|escapejs }}', '{{ preselect.shown_price }}'));
+if (document.readyState !== 'loading') setTimeout(() => selectPlan('{{ preselect.id }}', '{{ preselect.name|escapejs }}', '{{ preselect.shown_price }}'), 0);
+{% endif %}
 function selectPlan(id,name,price){
   selectedPrice=parseInt(price);
   const sp=document.getElementById('selectedPlanId'); if(sp) sp.value=id;

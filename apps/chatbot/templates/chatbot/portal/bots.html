@@ -70,7 +70,7 @@
           <button class="jt-btn btn-green" name="action" value="add" style="width:100%;justify-content:center"><i class="fas fa-plus"></i> {% t "Add a bot" %}</button>
         </form>
         {% else %}
-        <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-ghost" style="width:100%;justify-content:center"><i class="fas fa-arrow-up"></i> {% t "See plans" %}</a>
+        <a href="{% url 'chatbot_billing' %}?need=multi_bot" class="jt-btn btn-gold" style="width:100%;justify-content:center"><i class="fas fa-lock-open"></i> {% t "Upgrade and pay" %}</a>
         {% endif %}
       </div>
     </div>
