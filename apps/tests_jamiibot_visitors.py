@@ -291,3 +291,47 @@ class ChatLayoutTests(_VisitorMixin, TestCase):
         self.assertIn('.msg-row.bot{align-self:flex-end;flex-direction:row-reverse}', html)
         self.assertIn('class="bubble bot human"', html)
         self.assertIn('Bei gani?\nNa hosting?', html)
+
+
+class ChatStyleTests(_VisitorMixin, TestCase):
+    """William (Des 21): "Weka zote 3 mteja achague yeye mwenyewe"."""
+
+    def save(self, **kw):
+        data = {'color': '#00A884', 'position': 'right', 'lang': 'sw', 'rescue_minutes': '3', 'rating': '1'}
+        data.update(kw)
+        return self.client.post('/chatbot/website/settings/', data)
+
+    def test_default_is_classic(self):
+        self.assertEqual(self.widget_cfg()['style'], 'classic')
+
+    def test_owner_picks_each_style(self):
+        self.login()
+        for k in ('clean', 'royal', 'classic'):
+            r = self.save(style=k)
+            self.assertEqual(r.status_code, 200, r.content)
+            self.bot.refresh_from_db()
+            self.assertEqual(self.bot.widget_style, k)
+            self.assertEqual(self.widget_cfg()['style'], k)
+
+    def test_unknown_style_refused(self):
+        self.login()
+        r = self.save(style='pink')
+        self.assertNotEqual(r.status_code, 200)
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.widget_style, 'classic')
+
+    def test_saving_without_style_keeps_it(self):
+        self.login()
+        self.save(style='royal')
+        self.save()
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.widget_style, 'royal')
+
+    def test_picker_on_add_to_website(self):
+        self.login()
+        html = self.client.get('/chatbot/website/').content.decode()
+        for k in ('classic', 'clean', 'royal'):
+            self.assertIn(f'name="style" value="{k}"', html)
+        js = self.widget_js()
+        self.assertIn("CFG.style === 'clean'", js)
+        self.assertIn("CFG.style === 'royal'", js)
