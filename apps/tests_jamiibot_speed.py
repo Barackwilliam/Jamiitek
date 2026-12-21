@@ -122,7 +122,7 @@ class FastNavigationTests(_Portal, TestCase):
         for url in ('/chatbot/conversations/', '/chatbot/dashboard/'):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                self.assertIn(f'/chatbot/conversations/{self.last_conv.id}/" class="conv-item"', html)
+                self.assertRegex(html, rf'/chatbot/conversations/{self.last_conv.id}/" class="conv-item[" ]')
                 self.assertIn('data-jt-modal', html)
 
     def test_script_keeps_special_pages_as_full_loads(self):

@@ -46,16 +46,16 @@
 .toggle-sw{position:relative;width:44px;height:25px;flex-shrink:0}
 .toggle-sw input{display:none}
 .toggle-sw .slider{position:absolute;inset:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.07);border-radius:100px;cursor:pointer;transition:.3s}
-.toggle-sw input:checked + .slider{background:var(--green);border-color:transparent;box-shadow:0 0 10px rgba(0,220,130,.4)}
+.toggle-sw input:checked + .slider{background:var(--green);border-color:transparent;box-shadow:0 0 10px rgba(34,197,94,.4)}
 .toggle-sw .slider::before{content:'';position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.3s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .toggle-sw input:checked + .slider::before{left:21px}
 
 /* WEBHOOK BOX */
-.webhook-card{background:rgba(0,220,130,.04);border:1px solid rgba(0,220,130,.12);border-radius:13px;padding:16px}
-.wh-label{font-family:var(--mono);font-size:10px;color:rgba(0,220,130,.5);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
+.webhook-card{background:rgba(34,197,94,.04);border:1px solid rgba(34,197,94,.12);border-radius:13px;padding:16px}
+.wh-label{font-family:var(--mono);font-size:10px;color:rgba(34,197,94,.5);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
 .wh-url{font-family:var(--mono);font-size:12px;color:var(--green);word-break:break-all;line-height:1.6}
-.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(0,220,130,.08);border:1px solid rgba(0,220,130,.2);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--green);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);margin-top:8px}
-.copy-btn:hover{background:rgba(0,220,130,.15)}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--green);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);margin-top:8px}
+.copy-btn:hover{background:rgba(34,197,94,.15)}
 
 /* ── MOBILE ── */
 @media(max-width:600px){
@@ -120,7 +120,7 @@
       <form method="post">{% csrf_token %}<input type="hidden" name="section" value="messages">
         <div class="mb-3"><label class="f-label" style="color:var(--green)">Greeting Message</label><textarea name="greeting_msg" class="f-input">{{ bot.greeting_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">Sent to every new customer</div></div>
         <div class="mb-3"><label class="f-label" style="color:var(--yellow)">Fallback Message</label><textarea name="fallback_msg" class="f-input">{{ bot.fallback_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When AI can't understand</div></div>
-        <div class="mb-4"><label class="f-label" style="color:#a78bfa">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
+        <div class="mb-4"><label class="f-label" style="color:#F5A623">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
         <div class="cfg-section"><span>Data Collection</span></div>
         <div class="toggle-block mb-4">
           <div class="toggle-row"><div><div class="tl">Ask for customer name</div><div class="ts">Bot asks "What's your name?" at start</div></div><label class="toggle-sw"><input type="checkbox" name="collect_name" {% if bot.collect_name %}checked{% endif %}><span class="slider"></span></label></div>
@@ -169,7 +169,7 @@
       <div style="margin-bottom:20px">
         {% for faq in faqs %}
         <div class="item-card">
-          <div class="item-ico" style="background:rgba(59,130,246,.1)">❓</div>
+          <div class="item-ico" style="background:rgba(245,166,35,.1)">❓</div>
           <div style="flex:1;min-width:0"><div class="item-title">{{ faq.question|truncatechars:65 }}</div><div class="item-meta">{{ faq.answer|truncatechars:80 }}</div></div>
           <form method="post">{% csrf_token %}<input type="hidden" name="section" value="delete_faq"><input type="hidden" name="faq_id" value="{{ faq.id }}"><button type="submit" class="del-btn"><i class="fas fa-trash"></i></button></form>
         </div>
@@ -181,7 +181,7 @@
         <form method="post">{% csrf_token %}<input type="hidden" name="section" value="add_faq">
           <div class="mb-2"><textarea name="faq_question" class="f-input" style="min-height:60px" placeholder="Question *" required></textarea></div>
           <div class="mb-3"><textarea name="faq_answer" class="f-input" style="min-height:60px" placeholder="Answer *" required></textarea></div>
-          <button type="submit" class="jt-btn btn-ghost" style="border-color:rgba(59,130,246,.2);color:var(--blue)"><i class="fas fa-plus"></i> Add FAQ</button>
+          <button type="submit" class="jt-btn btn-ghost" style="border-color:rgba(245,166,35,.2);color:var(--blue)"><i class="fas fa-plus"></i> Add FAQ</button>
         </form>
       </div>
     </div>

@@ -2,209 +2,295 @@
 <!DOCTYPE html>
 <html lang="{% if jb_lang == 'sw' %}sw{% else %}en{% endif %}">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#04101F">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}JamiiBot{% endblock %} — JamiiBot</title>
+  {% comment %}
+    Dashibodi ya JamiiBot — muundo wa Des 21 2026 (ombi la William: "professional,
+    faster, premium, interactive… kila button ikiguswa ionekane imeguswa").
+
+    - Rangi na fonts ni zile za fomu ya kuanzisha bot (wizard.html, PR #153):
+      navy #04101F, dhahabu #F5A623, Sora + Inter za hapa hapa (si Google Fonts).
+    - CSS yote ya msingi iko hapa ndani: hakuna faili la kusubiri kabla ya kuchora.
+    - Mguso: kila kitufe/link kinabonyea papo hapo (.jt-pressed, 0ms), kinaonyesha
+      spinner kikichelewa (interaction.js), na hakitumi mara mbili.
+    - Kubadilisha ukurasa: jt-fast.js inabadilisha .jt-main, menyu na vichupo vya
+      chini tu (hakuna kupakia ukurasa mzima).
+    - Simu: vichupo vitano chini (Dashibodi, Mazungumzo, Oda, Maarifa, Menyu).
+    Majina ya zamani ya rangi (--green, --card, --purple…) yamebaki kwa sababu
+    kurasa zote zinayatumia.
+  {% endcomment %}
+  <link rel="preload" href="{% static 'fonts/inter-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/sora-700.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}JamiiBot{% endblock %} — JamiiTek ChatBot</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
   <style>
-    /* ════════════════════════════════════════════════════════
-       Portal inatumia tokens za JamiiTek.
+    @font-face{font-family:'Sora';font-weight:600;font-display:swap;src:url("{% static 'fonts/sora-600.woff2' %}") format('woff2')}
+    @font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url("{% static 'fonts/sora-700.woff2' %}") format('woff2')}
+    @font-face{font-family:'Sora';font-weight:800;font-display:swap;src:url("{% static 'fonts/sora-800.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url("{% static 'fonts/inter-400.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url("{% static 'fonts/inter-500.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url("{% static 'fonts/inter-600.woff2' %}") format('woff2')}
 
-       ILIVYOKUWA: kijani #00dc82, zambarau var(--jt-gold), cyan #00d4ff,
-       bluu #3b82f6 — lafudhi NNE kwenye kurasa nane. Mteja
-       anayetoka kwenye tovuti ya navy na dhahabu, akapita wizard
-       ya navy na dhahabu, alikuwa anajikuta kwenye kijani.
-
-       MAJINA YAMEBAKI YALE YALE. Kurasa nane zinatumia
-       `var(--green)`, `var(--card)` n.k. — kuelekeza majina
-       badala ya kuandika kurasa upya kunabadilisha zote kwa
-       mpigo mmoja, bila kugusa markup.
-
-       KANUNI: lafudhi MOJA (dhahabu) + rangi za HALI.
-       Zambarau, cyan na bluu zilikuwa za mapambo tu — zimekuwa
-       dhahabu. Kijani, njano na nyekundu zinabeba maana
-       (imefanikiwa, onyo, kosa) — zimebaki, kwa vivuli vya
-       JamiiTek.
-       ════════════════════════════════════════════════════════ */
-    /* Rangi za JamiiTek — navy na dhahabu. Zimeandikwa moja kwa
-       moja hapa (si var(--jt-*)) kwa sababu portal ina base yake
-       yenye darasa za .jt-card/.jt-btn zinazogongana na tokens.css.
-       Lafudhi MOJA: dhahabu. Kijani/njano/nyekundu ni za HALI. */
     :root{
-      --bg:#04101F; --bg2:#071A31;
-      --card:rgba(255,255,255,.03); --card-s:rgba(255,255,255,.055);
-      --border:rgba(255,255,255,.09); --border-s:rgba(245,166,35,.32);
+      /* Msingi (sawa na wizard.html) */
+      --bg:#04101F; --bg2:#071A31; --panel:#0A1B31; --panel-2:#0D2240;
+      --card:rgba(255,255,255,.035); --card-s:rgba(255,255,255,.065);
+      --border:rgba(255,255,255,.085); --border-2:rgba(255,255,255,.16); --border-s:rgba(245,166,35,.40);
 
-      /* lafudhi — dhahabu (purple/cyan/blue za mapambo zote hapa) */
-      --gold:#F5A623;   --gold-d:rgba(245,166,35,.14);
-      --purple:#F5A623; --purple-d:rgba(245,166,35,.14);
-      --cyan:#F5A623;   --cyan-d:rgba(245,166,35,.14);
-      --blue:#F5A623;   --blue-d:rgba(245,166,35,.14);
+      /* Lafudhi MOJA: dhahabu. Majina ya zamani yanaelekea hapa. */
+      --gold:#F5A623; --gold-2:#FFC456; --gold-d:rgba(245,166,35,.13);
+      --purple:#F5A623; --purple-d:rgba(245,166,35,.13);
+      --cyan:#F5A623;   --cyan-d:rgba(245,166,35,.13);
+      --blue:#F5A623;   --blue-d:rgba(245,166,35,.13);
 
-      /* hali — zinabeba maana */
-      --green:#1FA97A;  --green-d:rgba(31,169,122,.12);
-      --yellow:#E8A33D; --yellow-d:rgba(232,163,61,.12);
-      --red:#D8544B;    --red-d:rgba(216,84,75,.12);
-      --orange:#E8A33D; --orange-d:rgba(232,163,61,.12);
+      /* Hali: zinabeba maana */
+      --green:#22C55E;  --green-d:rgba(34,197,94,.13);  --wa:#25D366;
+      --yellow:#F2B544; --yellow-d:rgba(242,181,68,.13);
+      --orange:#F2B544; --orange-d:rgba(242,181,68,.13);
+      --red:#F06A60;    --red-d:rgba(240,106,96,.13);
 
-      --text:rgba(255,255,255,.92); --text-2:rgba(255,255,255,.62); --text-3:rgba(255,255,255,.38);
-      --mono:ui-monospace,'SF Mono',Menlo,monospace;
-      --head:'Sora',system-ui,sans-serif;
-      --body:'Inter',system-ui,sans-serif;
-      --sb:260px; --top:58px; --r:8px; --r-lg:14px;
+      --text:#F3F6FA; --text-2:rgba(243,246,250,.72); --text-3:rgba(243,246,250,.48);
+      --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+      --head:'Sora',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --sb:264px; --top:64px; --tabs:66px; --r:10px; --r-lg:16px;
+      --jt-ease:cubic-bezier(.22,.61,.36,1);
+      --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -12px rgba(0,0,0,.55);
     }
     *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{font-family:var(--body);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-    body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(ellipse at 10% 20%,rgba(245,166,35,.04) 0%,transparent 50%),radial-gradient(ellipse at 90% 80%,rgba(0,220,130,.03) 0%,transparent 50%)}
-    a{text-decoration:none}
+    html{-webkit-text-size-adjust:100%}
+    body{font-family:var(--body);font-size:14.5px;background:var(--bg);color:var(--text);line-height:1.55;
+      -webkit-font-smoothing:antialiased;overflow-x:hidden;min-height:100vh;min-height:100dvh;
+      background-image:radial-gradient(60% 40% at 0% 0%,rgba(245,166,35,.07),transparent 60%),
+                       radial-gradient(50% 35% at 100% 8%,rgba(37,211,102,.045),transparent 60%);
+      background-attachment:fixed}
+    a{text-decoration:none;color:inherit}
+    h1,h2,h3,h4,h5{font-family:var(--head);letter-spacing:-.3px}
+    ::selection{background:rgba(245,166,35,.35)}
 
-    /* SIDEBAR */
-    .jt-sb{position:fixed;top:0;left:0;bottom:0;width:var(--sb);z-index:300;background:rgba(4,6,8,.98);border-right:1px solid var(--border);display:flex;flex-direction:column;backdrop-filter:blur(30px);transition:transform .3s}
-    .sb-glow{position:absolute;top:0;right:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0%,rgba(0,220,130,.4) 40%,rgba(0,212,255,.3) 70%,transparent 100%);opacity:.3}
-    .sb-top{padding:22px 20px 18px;border-bottom:1px solid var(--border)}
-    .sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-    .sb-logo-ico{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--purple),var(--green));display:flex;align-items:center;justify-content:center;font-size:16px}
-    .sb-logo-text{font-family:var(--head);font-size:18px;font-weight:800;background:linear-gradient(135deg,#a855f7,var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-    .sb-tag{font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:2.5px;text-transform:uppercase}
-    .sb-pulse{display:inline-flex;align-items:center;gap:6px;margin-top:10px}
-    .sb-pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-    .sb-pulse-txt{font-family:var(--mono);font-size:10px;color:var(--green)}
+    /* ── MGUSO: kila kinachobonyezwa kinajibu papo hapo ─────────────
+       .jt-pressed inawekwa kwenye pointerdown (0ms) na kubaki angalau
+       150ms — hata mguso wa haraka sana unaonekana. Spinner na kuzuia
+       kutuma mara ya pili ni kazi ya interaction.js. */
+    .jt-btn,.sb-link,.tb-btn,.jt-tab,.qa-btn,.conv-item,.copy-btn,.jt-chip,.sb-user,
+    button,[role="button"],input[type="submit"],summary{
+      -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+    .jt-pressed{transform:scale(.965)!important;filter:brightness(1.18);transition:transform 60ms ease,filter 60ms ease!important}
+    .sb-link.jt-pressed,.jt-tab.jt-pressed{transform:scale(.98)!important;background:var(--gold-d)!important;color:var(--gold)!important}
+    .conv-item.jt-pressed,.jt-table tbody tr.jt-pressed td{background:rgba(245,166,35,.08)!important}
+    .conv-item.jt-pressed,.jt-table tbody tr.jt-pressed{transform:none!important}
+    @media (prefers-reduced-motion:reduce){.jt-pressed{transform:none!important;opacity:.75}}
+    /* Ukurasa unaobadilika: sehemu ya kati inafifia kidogo (baada ya 120ms,
+       ili ukurasa wa haraka usipepese) — mtu anajua ombi limeanza. */
+    body.jt-going .jt-main{opacity:.55;transition:opacity .18s ease .12s;pointer-events:none}
 
-    .sb-nav{flex:1;overflow-y:auto;padding:12px 0;scrollbar-width:none}
+    /* ── MENYU YA PEMBENI ─────────────────────────────────────────── */
+    .jt-sb{position:fixed;top:0;left:0;bottom:0;width:var(--sb);z-index:300;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,rgba(7,22,42,.98),rgba(4,16,31,.99));border-right:1px solid var(--border);
+      transition:transform .28s var(--jt-ease)}
+    .sb-top{padding:18px 16px 14px}
+    .sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+    .sb-logo img{width:34px;height:34px;border-radius:10px;display:block}
+    .sb-logo-text{font:800 18px/1 var(--head);letter-spacing:-.4px;color:var(--text)}
+    .sb-logo-text b{color:var(--gold);font-weight:800}
+    .sb-bot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--border)}
+    .sb-bot-av{width:32px;height:32px;border-radius:9px;background:var(--gold-d);color:var(--gold);display:grid;place-items:center;font:800 14px/1 var(--head);flex-shrink:0}
+    .sb-bot-name{font-weight:600;font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sb-bot-st{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3);margin-top:3px}
+    .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+    .dot.live{animation:jtLive 2s infinite}
+    .dot.warn{background:var(--yellow)}
+    @keyframes jtLive{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+    .sb-nav{flex:1;overflow-y:auto;padding:4px 0 14px;scrollbar-width:none}
     .sb-nav::-webkit-scrollbar{display:none}
-    .sb-section{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text-3);letter-spacing:2.5px;text-transform:uppercase;padding:16px 18px 6px}
-    .sb-link{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:1px 10px;border-radius:10px;color:var(--text-2);font-size:13.5px;font-weight:500;transition:background .15s cubic-bezier(.22,.61,.36,1),border-color .15s cubic-bezier(.22,.61,.36,1),color .15s cubic-bezier(.22,.61,.36,1);position:relative;cursor:pointer}
-    .sb-lock{margin-left:auto;font-size:10px;opacity:.55}
-    .sb-count{margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:99px;background:var(--gold);color:var(--bg);font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
-    .sb-link i{width:16px;text-align:center;font-size:13px;flex-shrink:0}
-    .sb-link:hover{color:var(--text);background:var(--card-s)}
-    .sb-link.active{color:var(--gold);background:var(--gold-d);border:1px solid rgba(245,166,35,.32)}
-    .sb-link.active::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:3px;height:55%;background:var(--gold);border-radius:0 3px 3px 0}
-    .sb-badge{background:var(--red-d);color:var(--red);border:1px solid rgba(239,68,68,.2);font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:5px;margin-left:auto}
+    .sb-section{font:600 10.5px/1 var(--body);color:var(--text-3);letter-spacing:1.4px;text-transform:uppercase;padding:18px 22px 8px}
+    .sb-link{display:flex;align-items:center;gap:11px;min-height:40px;padding:8px 12px;margin:2px 10px;border-radius:10px;
+      color:var(--text-2);font-size:14px;font-weight:500;position:relative;cursor:pointer;border:1px solid transparent;
+      transition:background .15s var(--jt-ease),color .15s var(--jt-ease),border-color .15s var(--jt-ease)}
+    .sb-link i{width:18px;text-align:center;font-size:14px;flex-shrink:0;opacity:.85}
+    @media(hover:hover){.sb-link:hover{color:var(--text);background:var(--card-s)}}
+    .sb-link.active{color:var(--gold);background:var(--gold-d);border-color:rgba(245,166,35,.28);font-weight:600}
+    .sb-link.active i{opacity:1}
+    .sb-link.active::before{content:'';position:absolute;left:-11px;top:9px;bottom:9px;width:3px;background:var(--gold);border-radius:0 3px 3px 0}
+    .sb-link.sb-cta{color:var(--gold);background:var(--gold-d);border-color:rgba(245,166,35,.3);font-weight:600}
+    .sb-link.sb-out{color:rgba(240,106,96,.8)}
+    .sb-lock{margin-left:auto;font-size:10px;opacity:.5}
+    .sb-count{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--gold);color:#1a1100;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+    .sb-dot-r{margin-left:auto;width:7px;height:7px;border-radius:50%}
+    .sb-lang{display:flex;align-items:center;gap:4px;margin:14px 18px 6px;padding:3px;border-radius:10px;background:var(--card);border:1px solid var(--border);width:max-content}
+    .sb-lang a{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;color:var(--text-3)}
+    .sb-lang a.on{background:var(--gold);color:#1a1100}
 
-    .sb-foot{padding:14px 10px;border-top:1px solid var(--border)}
-    .sb-user{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:var(--card);border:1px solid var(--border);transition:border-color .2s}
-    .sb-user:hover{border-color:rgba(0,220,130,.2)}
-    .sb-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--green));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--bg);flex-shrink:0}
-    .sb-uname{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-    .sb-urole{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+    .sb-foot{padding:12px 10px 14px;border-top:1px solid var(--border)}
+    .sb-user{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;margin-top:8px}
+    @media(hover:hover){.sb-user:hover{background:var(--card-s)}}
+    .sb-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold-2),#E08A0B);display:grid;place-items:center;font:800 13px/1 var(--head);color:#1a1100;flex-shrink:0}
+    .sb-uname{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+    .sb-urole{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-    /* TOPBAR */
-    .jt-topbar{position:fixed;top:0;left:var(--sb);right:0;z-index:200;height:var(--top);background:rgba(4,6,8,.92);border-bottom:1px solid var(--border);backdrop-filter:blur(24px);display:flex;align-items:center;justify-content:space-between;padding:0 24px;transition:left .3s}
-    .tb-left{display:flex;align-items:center;gap:12px}
-    .tb-title{font-family:var(--head);font-size:16px;font-weight:700;color:var(--text)}
-    .tb-breadcrumb{font-family:var(--mono);font-size:11px;color:var(--text-3)}
-    .tb-right{display:flex;align-items:center;gap:8px}
-    .tb-btn{width:34px;height:34px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;transition:background .15s cubic-bezier(.22,.61,.36,1),border-color .15s cubic-bezier(.22,.61,.36,1),color .15s cubic-bezier(.22,.61,.36,1);text-decoration:none}
-    .tb-btn:hover{border-color:var(--border-s);color:var(--green)}
-    .mob-tog{display:none;background:none;border:none;color:var(--text-2);font-size:20px;cursor:pointer;padding:4px}
+    /* ── KICHWA CHA JUU ───────────────────────────────────────────── */
+    .jt-topbar{position:fixed;top:0;left:var(--sb);right:0;z-index:200;height:var(--top);display:flex;align-items:center;justify-content:space-between;
+      gap:12px;padding:0 28px;background:rgba(4,16,31,.82);border-bottom:1px solid var(--border);
+      -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+    .tb-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .tb-title{font:700 17px/1.2 var(--head);color:var(--text);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tb-breadcrumb{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tb-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .tb-btn{width:40px;height:40px;border-radius:11px;background:var(--card);border:1px solid var(--border);color:var(--text-2);
+      display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;
+      transition:background .15s var(--jt-ease),border-color .15s var(--jt-ease),color .15s var(--jt-ease)}
+    @media(hover:hover){.tb-btn:hover{border-color:var(--border-s);color:var(--gold)}}
+    .tb-pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:99px;font-size:12px;font-weight:600;
+      background:var(--green-d);color:#86EFAC;border:1px solid rgba(34,197,94,.28)}
+    .tb-pill.warn{background:var(--yellow-d);color:var(--yellow);border-color:rgba(242,181,68,.3)}
+    .mob-tog{display:none}
 
-    /* MAIN */
-    .jt-main{margin-left:var(--sb);margin-top:var(--top);padding:28px;min-height:calc(100vh - var(--top));position:relative;z-index:1}
+    /* ── SEHEMU KUU ───────────────────────────────────────────────── */
+    .jt-main{margin-left:var(--sb);margin-top:var(--top);padding:28px 32px 48px;min-height:calc(100vh - var(--top));position:relative;z-index:1;
+      max-width:calc(var(--sb) + 1360px);transition:opacity .12s ease}
+    .jt-main:focus{outline:none}
 
-    /* MESSAGES */
+    /* Vichupo vya chini (simu tu) */
+    .jt-tabs{display:none}
+
+    /* ── UJUMBE ───────────────────────────────────────────────────── */
     .jt-msgs{margin-bottom:18px}
-    .jt-msg{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;font-size:13.5px;margin-bottom:8px}
-    .jt-msg-success{background:var(--green-d);border:1px solid rgba(31,169,122,.28);color:var(--green)}
-    .jt-msg-error{background:var(--red-d);border:1px solid rgba(239,68,68,.25);color:var(--red)}
-    .jt-msg-warning{background:var(--yellow-d);border:1px solid rgba(245,158,11,.25);color:var(--yellow)}
-    .jt-msg-info{background:var(--cyan-d);border:1px solid rgba(0,212,255,.25);color:var(--cyan)}
+    .jt-msg{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;font-size:14px;margin-bottom:8px;animation:jtIn .25s var(--jt-ease)}
+    .jt-msg-success{background:var(--green-d);border:1px solid rgba(34,197,94,.3);color:#86EFAC}
+    .jt-msg-error{background:var(--red-d);border:1px solid rgba(240,106,96,.3);color:#FCA5A5}
+    .jt-msg-warning{background:var(--yellow-d);border:1px solid rgba(242,181,68,.3);color:var(--yellow)}
+    .jt-msg-info{background:var(--gold-d);border:1px solid rgba(245,166,35,.3);color:var(--gold-2)}
+    @keyframes jtIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
-    /* CARDS */
-    .jt-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);transition:border-color .2s}
-    .jt-card-head{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-    .jt-card-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+    /* ── KADI ─────────────────────────────────────────────────────── */
+    .jt-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow);transition:border-color .2s var(--jt-ease)}
+    .jt-card-head{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .jt-card-title{font:600 14px/1.3 var(--head);color:var(--text);display:flex;align-items:center;gap:9px;letter-spacing:-.1px}
     .jt-card-body{padding:20px}
 
-    /* STAT CARDS */
-    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;position:relative;overflow:hidden;transition:background .2s cubic-bezier(.22,.61,.36,1),border-color .2s cubic-bezier(.22,.61,.36,1),transform .2s cubic-bezier(.22,.61,.36,1)}
-    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent,var(--green)),transparent)}
-    .stat-card:hover{transform:translateY(-2px);border-color:var(--accent,rgba(0,220,130,.2))}
-    .sc-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:14px}
-    .sc-val{font-family:var(--head);font-size:28px;font-weight:800;color:var(--text);line-height:1;margin-bottom:4px}
-    .sc-label{font-size:11px;color:var(--text-2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+    .stat-card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+    .stat-card::before{content:'';position:absolute;top:0;left:20px;right:20px;height:2px;border-radius:0 0 2px 2px;background:var(--accent,var(--gold));opacity:.8}
+    .sc-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:12px}
+    .sc-val{font:800 28px/1 var(--head);color:var(--text);margin-bottom:6px;letter-spacing:-.6px}
+    .sc-label{font-size:12.5px;color:var(--text-2)}
 
-    /* BADGES */
-    .jt-badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 9px;border-radius:6px}
-    .jt-badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
-    .b-active{background:var(--green-d);color:var(--green);border:1px solid rgba(31,169,122,.24)}
-    .b-active::before{background:var(--green);animation:pulse 2s infinite}
-    .b-draft{background:var(--blue-d);color:var(--blue);border:1px solid rgba(59,130,246,.2)}
-    .b-draft::before{background:var(--blue)}
-    .b-suspended{background:var(--red-d);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+    /* ── BEJI ─────────────────────────────────────────────────────── */
+    .jt-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:99px;line-height:1.3}
+    .jt-badge::before{content:'';width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .b-active{background:var(--green-d);color:#86EFAC;border:1px solid rgba(34,197,94,.28)}
+    .b-active::before{background:var(--green)}
+    .b-draft{background:var(--gold-d);color:var(--gold-2);border:1px solid rgba(245,166,35,.28)}
+    .b-draft::before{background:var(--gold)}
+    .b-suspended{background:var(--red-d);color:#FCA5A5;border:1px solid rgba(240,106,96,.28)}
     .b-suspended::before{background:var(--red)}
-    .b-trial{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(245,158,11,.2)}
-    .b-trial::before{background:var(--yellow);animation:pulse 1.5s infinite}
+    .b-trial{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(242,181,68,.28)}
+    .b-trial::before{background:var(--yellow)}
 
-    /* BUTTONS */
-    .jt-btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--body);font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;transition:background .15s cubic-bezier(.22,.61,.36,1),border-color .15s cubic-bezier(.22,.61,.36,1),color .15s cubic-bezier(.22,.61,.36,1);text-decoration:none;white-space:nowrap}
-    .jt-btn:hover{transform:translateY(-1px)}
-    .btn-primary{background:linear-gradient(135deg,var(--purple),var(--blue));color:#fff}
-    .btn-primary:hover{box-shadow:0 6px 24px rgba(245,166,35,.30);color:#fff}
-    .btn-green{background:linear-gradient(135deg,#00dc82,#00b5d8);color:var(--bg)}
-    .btn-green:hover{box-shadow:0 6px 24px rgba(0,220,130,.35);color:var(--bg)}
-    .btn-ghost{background:transparent;color:var(--text-2);border:1px solid var(--border)}
-    .btn-ghost:hover{border-color:var(--border-s);color:var(--text)}
-    .btn-red{background:var(--red-d);color:var(--red);border:1px solid rgba(239,68,68,.2)}
-    .btn-red:hover{background:var(--red);color:#fff}
-    .btn-yellow{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(245,158,11,.2)}
-    .btn-yellow:hover{background:var(--yellow);color:var(--bg)}
-    .btn-icon{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center}
+    /* ── VITUFE ───────────────────────────────────────────────────── */
+    .jt-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;font-family:var(--body);font-size:13.5px;font-weight:600;
+      padding:9px 16px;border-radius:11px;border:1px solid transparent;cursor:pointer;white-space:nowrap;line-height:1.2;position:relative;
+      transition:transform .12s var(--jt-ease),box-shadow .2s var(--jt-ease),background .2s var(--jt-ease),border-color .2s var(--jt-ease),color .2s var(--jt-ease)}
+    .jt-btn:active{transform:scale(.965)}
+    .jt-btn[disabled],.jt-btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+    .btn-primary,.btn-gold{background:linear-gradient(180deg,#FFC456,#F5A623);color:#1a1100;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 18px -6px rgba(245,166,35,.55)}
+    @media(hover:hover){.btn-primary:hover,.btn-gold:hover{color:#1a1100;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 26px -6px rgba(245,166,35,.7);transform:translateY(-1px)}}
+    .btn-green{background:linear-gradient(180deg,#34D399,#16A34A);color:#03170b;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 18px -6px rgba(34,197,94,.5)}
+    @media(hover:hover){.btn-green:hover{color:#03170b;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 10px 26px -6px rgba(34,197,94,.6)}}
+    .btn-ghost{background:rgba(255,255,255,.045);color:var(--text);border-color:var(--border-2)}
+    @media(hover:hover){.btn-ghost:hover{border-color:var(--border-s);color:var(--gold);background:rgba(245,166,35,.06)}}
+    .btn-red{background:var(--red-d);color:#FCA5A5;border-color:rgba(240,106,96,.3)}
+    @media(hover:hover){.btn-red:hover{background:var(--red);color:#fff}}
+    .btn-yellow{background:var(--yellow-d);color:var(--yellow);border-color:rgba(242,181,68,.3)}
+    @media(hover:hover){.btn-yellow:hover{background:var(--yellow);color:#1a1100}}
+    .btn-sm{min-height:34px;padding:6px 12px;font-size:12.5px;border-radius:9px}
+    .btn-icon{width:38px;height:38px;min-height:38px;padding:0;border-radius:10px}
 
-    /* FORMS */
-    .f-label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
-    .f-input{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--body);font-size:13.5px;outline:none;transition:background .2s cubic-bezier(.22,.61,.36,1),border-color .2s cubic-bezier(.22,.61,.36,1),transform .2s cubic-bezier(.22,.61,.36,1)}
-    .f-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,220,130,.1);background:rgba(255,255,255,.06)}
+    /* ── FOMU ─────────────────────────────────────────────────────── */
+    .f-label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:7px}
+    .f-input{width:100%;min-height:44px;padding:10px 14px;background:rgba(8,22,40,.85);border:1.5px solid var(--border-2);border-radius:11px;color:var(--text);
+      font-family:var(--body);font-size:15px;outline:none;transition:border-color .15s var(--jt-ease),box-shadow .15s var(--jt-ease)}
+    .f-input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,166,35,.14)}
     .f-input::placeholder{color:var(--text-3)}
     select.f-input option{background:var(--bg2);color:var(--text)}
-    textarea.f-input{resize:vertical;min-height:90px}
+    textarea.f-input{resize:vertical;min-height:96px;line-height:1.5}
 
-    /* ALERTS */
-    .jt-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:10px;font-size:13.5px}
-    .jt-alert-success{background:var(--green-d);border:1px solid rgba(31,169,122,.28);color:var(--green)}
-    .jt-alert-danger{background:var(--red-d);border:1px solid rgba(239,68,68,.25);color:var(--red)}
-    .jt-alert-warning{background:var(--yellow-d);border:1px solid rgba(245,158,11,.25);color:var(--yellow)}
-    .jt-alert-info{background:var(--cyan-d);border:1px solid rgba(0,212,255,.25);color:var(--cyan)}
+    /* ── TAARIFA ──────────────────────────────────────────────────── */
+    .jt-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:12px;font-size:14px;line-height:1.5}
+    .jt-alert a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+    .jt-alert-success{background:var(--green-d);border:1px solid rgba(34,197,94,.28);color:#BBF7D0}
+    .jt-alert-danger{background:var(--red-d);border:1px solid rgba(240,106,96,.3);color:#FECACA}
+    .jt-alert-warning{background:var(--yellow-d);border:1px solid rgba(242,181,68,.3);color:#FDE68A}
+    .jt-alert-info{background:var(--gold-d);border:1px solid rgba(245,166,35,.28);color:#FDE6B8}
 
-    /* TABLE */
+    /* ── JEDWALI ──────────────────────────────────────────────────── */
     .jt-table{width:100%;border-collapse:collapse}
-    .jt-table th{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:1.5px;padding:12px 16px;text-align:left;border-bottom:1px solid var(--border)}
-    .jt-table td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13.5px}
+    .jt-table th{font-size:11.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.8px;padding:12px 16px;text-align:left;border-bottom:1px solid var(--border)}
+    .jt-table td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:14px}
     .jt-table tbody tr{transition:background .12s}
-    .jt-table tbody tr:hover td{background:var(--card-s)}
+    @media(hover:hover){.jt-table tbody tr:hover td{background:var(--card-s)}}
     .jt-table tr:last-child td{border-bottom:none}
 
-    /* EMPTY */
     .jt-empty{text-align:center;padding:48px 20px}
-    .jt-empty .ei{font-size:40px;opacity:.2;margin-bottom:14px}
-    .jt-empty p{color:var(--text-3);font-family:var(--mono);font-size:12px}
+    .jt-empty .ei{font-size:38px;opacity:.35;margin-bottom:12px}
+    .jt-empty p{color:var(--text-3);font-size:14px}
 
-    /* INFO ROWS */
-    .info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+    .info-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);font-size:14px}
     .info-row:last-child{border-bottom:none}
-    .info-key{color:var(--text-2);font-family:var(--mono);font-size:11px}
+    .info-key{color:var(--text-3);font-size:13px}
     .info-val{color:var(--text);font-weight:500;text-align:right}
 
-    /* RESPONSIVE */
-    @media(max-width:991px){.jt-sb{transform:translateX(-100%)}.jt-sb.open{transform:translateX(0);box-shadow:0 0 60px rgba(0,0,0,.6)}.jt-topbar{left:0}.jt-main{margin-left:0;padding:16px}.mob-tog{display:block}}
-    @media(max-width:576px){.jt-main{padding:12px}}
-    /* Dirisha la juu (popup) la jt-fast.js — mazungumzo yanafunguka hapa */
-    .jt-main:focus{outline:none}
-    .jt-modal{position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:24px}
-    .jt-modal.on{display:flex;animation:jtFadeIn .15s ease}
-    .jt-modal-box{position:relative;width:min(1180px,100%);height:min(88vh,900px);background:var(--bg,#040608);border:1px solid var(--border);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column}
+    /* ── DIRISHA (popup) la jt-fast.js ────────────────────────────── */
+    .jt-modal{position:fixed;inset:0;z-index:1050;background:rgba(2,8,16,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:24px}
+    .jt-modal.on{display:flex;animation:jtFadeIn .16s ease}
+    .jt-modal-box{position:relative;width:min(1180px,100%);height:min(88vh,900px);background:var(--bg);border:1px solid var(--border-2);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column;animation:jtPop .22s var(--jt-ease)}
     .jt-modal-body{flex:1;overflow:auto;padding:22px}
     .jt-modal-body .chat-layout{height:calc(min(88vh,900px) - 44px)}
-    .jt-modal-x{position:absolute;top:10px;right:12px;z-index:5;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
-    .jt-modal-x:hover{background:rgba(255,255,255,.12)}
+    .jt-modal-x{position:absolute;top:10px;right:12px;z-index:5;width:40px;height:40px;border-radius:12px;border:1px solid var(--border-2);background:rgba(255,255,255,.07);color:var(--text);cursor:pointer}
+    @media(hover:hover){.jt-modal-x:hover{background:rgba(255,255,255,.14)}}
     .jt-modal-wait{height:100%;display:flex;align-items:center;justify-content:center}
-    .jt-modal-wait span{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--green,#00dc82);animation:jtSpin .7s linear infinite}
+    .jt-modal-wait span{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--gold);animation:jtSpin .7s linear infinite}
     @keyframes jtFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes jtPop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
     @keyframes jtSpin{to{transform:rotate(360deg)}}
-    @media(max-width:700px){.jt-modal{padding:0}.jt-modal-box{width:100%;height:100%;border-radius:0}.jt-modal-body{padding:14px;padding-top:52px}.jt-modal-body .chat-layout{height:auto}}
+
+    /* ── SIMU NA TABLET ───────────────────────────────────────────── */
+    @media(max-width:991px){
+      .jt-sb{transform:translateX(-102%);width:min(86vw,320px)}
+      .jt-sb.open{transform:none;box-shadow:0 0 80px rgba(0,0,0,.7)}
+      .jt-topbar{left:0;padding:0 14px;height:58px}
+      .mob-tog{display:inline-flex}
+      .tb-hide-m{display:none!important}
+      .jt-main{margin-left:0;margin-top:58px;padding:16px 14px calc(var(--tabs) + 28px + env(safe-area-inset-bottom))}
+      .jt-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:250;
+        height:calc(var(--tabs) + env(safe-area-inset-bottom));padding:6px 6px env(safe-area-inset-bottom);
+        background:rgba(5,15,30,.94);border-top:1px solid var(--border);
+        -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+      .jt-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;margin:0 2px;
+        font:600 10.5px/1.1 var(--body);color:var(--text-3);position:relative;border:0;background:none;cursor:pointer;
+        transition:color .15s var(--jt-ease),background .15s var(--jt-ease)}
+      .jt-tab i{font-size:18px}
+      .jt-tab.active{color:var(--gold)}
+      .jt-tab.active::before{content:'';position:absolute;top:-6px;left:32%;right:32%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+      .jt-tab .sb-count{position:absolute;top:3px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;font-size:10px}
+      .jt-btn{min-height:44px}
+      .btn-sm{min-height:38px}
+      .jt-card-body{padding:16px}
+      .jt-card-head{padding:14px 16px}
+      .jt-modal{padding:0}
+      .jt-modal-box{width:100%;height:100%;border-radius:0}
+      .jt-modal-body{padding:14px;padding-top:56px}
+      .jt-modal-body .chat-layout{height:auto}
+    }
+    @media(max-width:576px){
+      .jt-table th,.jt-table td{padding:11px 12px}
+      .tb-title{font-size:16px}
+    }
   </style>
   <meta id="jtCssA" name="jt-page-css">{% block extra_css %}{% endblock %}<meta id="jtCssB" name="jt-page-css-end">
 
@@ -213,18 +299,23 @@
 <body>
 
 <aside class="jt-sb" id="jtSb">
-  <div class="sb-glow"></div>
   <div class="sb-top">
-    <div class="sb-logo">
-      <div class="sb-logo-ico">🤖</div>
-      <div class="sb-logo-text">JamiiBot</div>
-    </div>
-    <div class="sb-tag">ChatBot Platform</div>
+    <a href="{% url 'chatbot_dashboard' %}" class="sb-logo">
+      <img src="{% static 'img/jamiibot-favicon.png' %}" alt="" width="34" height="34">
+      <span class="sb-logo-text">Jamii<b>Bot</b></span>
+    </a>
     {% with bot=portal_bot %}
     {% if bot %}
-    <div class="sb-pulse">
-      <div class="sb-pulse-dot" style="background:{% if bot.status == 'active' and not bot.paused_at %}var(--green){% else %}var(--yellow){% endif %}"></div>
-      <span class="sb-pulse-txt" style="color:{% if bot.status == 'active' and not bot.paused_at %}var(--green){% else %}var(--yellow){% endif %}">{{ bot.bot_name }} — {% if bot.paused_at %}PAUSED{% else %}{{ bot.status|upper }}{% endif %}</span>
+    <div class="sb-bot">
+      <div class="sb-bot-av">{{ bot.bot_name|first|upper }}</div>
+      <div style="min-width:0">
+        <div class="sb-bot-name">{{ bot.bot_name }}</div>
+        <div class="sb-bot-st">
+          {% if bot.paused_at %}<span class="dot warn"></span>{% t "Paused" %}
+          {% elif bot.status == 'active' %}<span class="dot live"></span>{% t "Live" %}
+          {% else %}<span class="dot warn"></span>{{ bot.get_status_display }}{% endif %}
+        </div>
+      </div>
     </div>
     {% endif %}
     {% endwith %}
@@ -232,7 +323,7 @@
   <nav class="sb-nav">
     <div class="sb-section">{% t "Overview" %}</div>
     <a href="{% url 'chatbot_dashboard' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_dashboard' %}active{% endif %}">
-      <i class="fas fa-chart-pie"></i> {% t "Dashboard" %}
+      <i class="fas fa-house"></i> {% t "Dashboard" %}
     </a>
 
     {% with bot=portal_bot plan=portal_plan member=portal_is_member %}
@@ -255,24 +346,8 @@
     <a href="{% url 'chatbot_reports' %}" class="sb-link {% if 'reports' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-chart-column"></i> {% t "Reports" %} {% if 'reports' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
-    <a href="{% url 'chatbot_connect' %}" class="sb-link {% if 'connect' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fab fa-whatsapp"></i> {% t "Connect WhatsApp" %}
-      {% if 'whatsapp' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>
-      {% elif bot.connection_status == 'connected' %}
-        <span style="margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green)"></span>
-      {% else %}
-        <span style="margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--yellow)"></span>
-      {% endif %}
-    </a>
-    <a href="{% url 'chatbot_website' %}" class="sb-link {% if 'website' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-code"></i> {% t "Add to Website" %}
-    </a>
-    <a href="{% url 'chatbot_appointments' %}" class="sb-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-calendar-check"></i> {% t "Appointments" %} {% if 'appointments' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
-    </a>
-    <a href="{% url 'chatbot_knowledge' %}" class="sb-link {% if 'knowledge' in request.resolver_match.url_name %}active{% endif %}">
-      <i class="fas fa-graduation-cap"></i> {% t "Bot Knowledge" %}
-    </a>
+
+    <div class="sb-section">{% t "Sell" %}</div>
     <a href="{% url 'chatbot_shop' %}" class="sb-link {% if request.resolver_match.url_name == 'chatbot_shop' %}active{% endif %}">
       <i class="fas fa-store"></i> {% t "Products" %} {% if 'catalog' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
     </a>
@@ -280,12 +355,28 @@
       <i class="fas fa-receipt"></i> {% t "Orders" %} {% if 'catalog' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
       {% with n=bot.open_orders_count %}{% if n %}<span class="sb-count">{{ n }}</span>{% endif %}{% endwith %}
     </a>
+    <a href="{% url 'chatbot_appointments' %}" class="sb-link {% if 'appointment' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-calendar-check"></i> {% t "Appointments" %} {% if 'appointments' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>{% endif %}
+    </a>
+
+    <div class="sb-section">{% t "Your bot" %}</div>
+    <a href="{% url 'chatbot_knowledge' %}" class="sb-link {% if 'knowledge' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-graduation-cap"></i> {% t "Bot Knowledge" %}
+    </a>
+    <a href="{% url 'chatbot_connect' %}" class="sb-link {% if 'connect' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fab fa-whatsapp"></i> {% t "Connect WhatsApp" %}
+      {% if 'whatsapp' in plan.locked %}<i class="fas fa-lock sb-lock" title="{% t "Needs a higher plan" %}"></i>
+      {% elif bot.connection_status == 'connected' %}<span class="sb-dot-r" style="background:var(--green)"></span>
+      {% else %}<span class="sb-dot-r" style="background:var(--yellow)"></span>{% endif %}
+    </a>
+    <a href="{% url 'chatbot_website' %}" class="sb-link {% if 'website' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-code"></i> {% t "Add to Website" %}
+    </a>
     {% if not member %}
-    <div class="sb-section">{% t "Bot Settings" %}</div>
     <a href="{% url 'chatbot_config' %}" class="sb-link {% if 'config' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-sliders"></i> {% t "Configure Bot" %}
     </a>
-    <a href="{% url 'chatbot_setup_wizard' %}?edit=1" class="sb-link {% if 'setup' in request.resolver_match.url_name %}active{% endif %}" style="{% if not 'setup' in request.resolver_match.url_name %}color:var(--text-2){% endif %}">
+    <a href="{% url 'chatbot_setup_wizard' %}?edit=1" class="sb-link {% if 'setup' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-wand-magic-sparkles"></i> {% t "Setup Wizard" %}
     </a>
     <div class="sb-section">{% t "Account" %}</div>
@@ -301,7 +392,7 @@
     {% endif %}
     {% else %}
     <div class="sb-section">{% t "Bot Setup" %}</div>
-    <a href="{% url 'chatbot_setup_wizard' %}" class="sb-link {% if 'setup' in request.resolver_match.url_name %}active{% endif %}" style="color:var(--yellow);background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);margin:0 10px;border-radius:10px">
+    <a href="{% url 'chatbot_setup_wizard' %}" class="sb-link sb-cta {% if 'setup' in request.resolver_match.url_name %}active{% endif %}">
       <i class="fas fa-rocket"></i> {% t "Complete Setup" %}
     </a>
     <div class="sb-section">{% t "Account" %}</div>
@@ -311,13 +402,11 @@
     {% endif %}
     {% endwith %}
 
-    <div class="sb-lang" style="display:flex;gap:6px;margin:10px 18px 4px;font-family:var(--mono);font-size:11px">
-      <i class="fas fa-language" style="color:var(--text-3);margin-top:3px"></i>
-      <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" style="font-weight:700;{% if jb_lang != 'sw' %}color:var(--gold){% else %}color:var(--text-3){% endif %}">EN</a>
-      <span style="color:var(--text-3)">/</span>
-      <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" style="font-weight:700;{% if jb_lang == 'sw' %}color:var(--gold){% else %}color:var(--text-3){% endif %}">SW</a>
+    <div class="sb-lang" role="group" aria-label="Language">
+      <a href="{% url 'chatbot_language' 'en' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang != 'sw' %}on{% endif %}">EN</a>
+      <a href="{% url 'chatbot_language' 'sw' %}?next={{ request.get_full_path|urlencode }}" class="{% if jb_lang == 'sw' %}on{% endif %}">SW</a>
     </div>
-    <a href="{% url 'chatbot_logout' %}" class="sb-link" style="color:rgba(239,68,68,.5)" onclick="return confirm('Sign out?')">
+    <a href="{% url 'chatbot_logout' %}" class="sb-link sb-out" onclick="return confirm('{% t "Sign out?" %}')">
       <i class="fas fa-power-off"></i> {% t "Sign Out" %}
     </a>
   </nav>
@@ -334,24 +423,26 @@
     {% endif %}{% endwith %}
   </div>
 </aside>
-<div id="mobOv" onclick="closeSb()" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.6)"></div>
+<div id="mobOv" onclick="closeSb()" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)"></div>
 
 <header class="jt-topbar">
   <div class="tb-left">
-    <button class="mob-tog" onclick="toggleSb()"><i class="fas fa-bars"></i></button>
-    <div>
-      <div class="tb-title">{% block page_title %}ChatBot Portal{% endblock %}</div>
+    <button type="button" class="tb-btn mob-tog" onclick="toggleSb()" aria-label="{% t "Menu" %}"><i class="fas fa-bars"></i></button>
+    <div style="min-width:0">
+      <div class="tb-title">{% block page_title %}JamiiBot{% endblock %}</div>
       <div class="tb-breadcrumb">{% block breadcrumb %}JamiiBot{% endblock %}</div>
     </div>
   </div>
   <div class="tb-right">
     {% with bot=portal_bot %}
     {% if bot %}
-    <a href="{% url 'chatbot_conversations' %}" class="tb-btn" title="Conversations"><i class="fas fa-comments"></i></a>
-    <a href="{% url 'chatbot_config' %}" class="tb-btn" title="Configure Bot"><i class="fas fa-sliders"></i></a>
+    {% if bot.paused_at %}<span class="tb-pill warn tb-hide-m"><span class="dot warn"></span>{% t "Paused" %}</span>
+    {% elif bot.status == 'active' %}<span class="tb-pill tb-hide-m"><span class="dot live"></span>{% t "Bot is live" %}</span>{% endif %}
+    <a href="{% url 'chatbot_conversations' %}" class="tb-btn tb-hide-m" title="{% t "Conversations" %}" aria-label="{% t "Conversations" %}"><i class="fas fa-comments"></i></a>
+    <a href="{% url 'chatbot_config' %}" class="tb-btn tb-hide-m" title="{% t "Configure Bot" %}" aria-label="{% t "Configure Bot" %}"><i class="fas fa-sliders"></i></a>
     {% endif %}
     {% endwith %}
-    <a href="{% url 'chatbot_billing' %}" class="tb-btn" title="Billing"><i class="fas fa-credit-card"></i></a>
+    <a href="{% url 'chatbot_billing' %}" class="tb-btn" title="{% t "Billing & Plan" %}" aria-label="{% t "Billing & Plan" %}"><i class="fas fa-credit-card"></i></a>
   </div>
 </header>
 
@@ -369,11 +460,79 @@
   {% block content %}{% endblock %}
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+{# Vichupo vya chini kwenye simu. jt-fast.js inavibadilisha pamoja na ukurasa (#jtTabs). #}
+<nav class="jt-tabs" id="jtTabs" aria-label="{% t "Main" %}">
+  {% with bot=portal_bot url=request.resolver_match.url_name %}
+  <a href="{% url 'chatbot_dashboard' %}" class="jt-tab {% if url == 'chatbot_dashboard' %}active{% endif %}"><i class="fas fa-house"></i><span>{% t "Home" %}</span></a>
+  {% if bot %}
+  <a href="{% url 'chatbot_conversations' %}" class="jt-tab {% if 'conversations' in url %}active{% endif %}"><i class="fas fa-comments"></i><span>{% t "Chats" %}</span></a>
+  <a href="{% url 'chatbot_orders' %}" class="jt-tab {% if url == 'chatbot_orders' %}active{% endif %}"><i class="fas fa-receipt"></i><span>{% t "Orders" %}</span>{% with n=bot.open_orders_count %}{% if n %}<span class="sb-count">{{ n }}</span>{% endif %}{% endwith %}</a>
+  <a href="{% url 'chatbot_knowledge' %}" class="jt-tab {% if 'knowledge' in url %}active{% endif %}"><i class="fas fa-graduation-cap"></i><span>{% t "Knowledge" %}</span></a>
+  {% else %}
+  <a href="{% url 'chatbot_setup_wizard' %}" class="jt-tab"><i class="fas fa-rocket"></i><span>{% t "Setup" %}</span></a>
+  <a href="{% url 'chatbot_billing' %}" class="jt-tab {% if 'billing' in url %}active{% endif %}"><i class="fas fa-credit-card"></i><span>{% t "Billing" %}</span></a>
+  <span></span>
+  {% endif %}
+  <button type="button" class="jt-tab" onclick="toggleSb()"><i class="fas fa-bars"></i><span>{% t "Menu" %}</span></button>
+  {% endwith %}
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js" defer></script>
 <script>
-function toggleSb(){const s=document.getElementById('jtSb');const o=document.getElementById('mobOv');const open=s.classList.contains('open');s.classList.toggle('open',!open);o.style.display=open?'none':'block';document.body.style.overflow=open?'':'hidden'}
+function toggleSb(){var s=document.getElementById('jtSb'),o=document.getElementById('mobOv'),open=s.classList.contains('open');s.classList.toggle('open',!open);o.style.display=open?'none':'block';document.body.style.overflow=open?'':'hidden'}
 function closeSb(){document.getElementById('jtSb').classList.remove('open');document.getElementById('mobOv').style.display='none';document.body.style.overflow=''}
-setTimeout(()=>{document.querySelectorAll('.jt-msg').forEach(m=>{m.style.transition='opacity .5s';m.style.opacity='0';setTimeout(()=>m.remove(),500)})},5000);
+setTimeout(function(){document.querySelectorAll('.jt-msg').forEach(function(m){m.style.transition='opacity .5s';m.style.opacity='0';setTimeout(function(){m.remove()},500)})},5000);
+
+/* Mguso unaoonekana papo hapo (William, Des 21: "kila button ikiguswa
+   ionekane imeguswa, kwasasa watu wanagusa hadi mara 2").
+   1. pointerdown → .jt-pressed (0ms), inabaki angalau 150ms.
+   2. Link ya menyu/kichupo → inakuwa "active" mara moja, kabla seva kujibu.
+   3. Kitufe chenye link → spinner (window.jt.busy, interaction.js) na
+      hakibonyezeki tena mpaka ukurasa ufike.
+   4. Sehemu ya kati inafifia kidogo mpaka ukurasa mpya ufike. */
+(function(){
+  var SEL='.jt-btn,.sb-link,.tb-btn,.jt-tab,.qa-btn,.conv-item,.copy-btn,.jt-chip,.sb-user,button,[role="button"],input[type="submit"],summary,.jt-table tbody tr';
+  var down=[], t0=0;
+  function release(){
+    var wait=Math.max(0,150-(Date.now()-t0)), els=down; down=[];
+    setTimeout(function(){els.forEach(function(el){el.classList.remove('jt-pressed')})},wait);
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    var el=e.target.closest&&e.target.closest(SEL);
+    if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;
+    t0=Date.now(); el.classList.add('jt-pressed'); down.push(el);
+  },{passive:true});
+  ['pointerup','pointercancel','dragstart'].forEach(function(ev){document.addEventListener(ev,release,{passive:true})});
+
+  var safety=null;
+  function settle(){document.body.classList.remove('jt-going');clearTimeout(safety)}
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target.closest&&e.target.closest('a[href]'); if(!a)return;
+    if((a.target&&a.target!=='_self')||a.hasAttribute('download'))return;
+    var raw=a.getAttribute('href')||'';
+    if(!raw||raw.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(raw))return;
+    var u; try{u=new URL(a.href,location.href)}catch(_){return}
+    if(u.origin!==location.origin)return;
+    if(/\/(pdf|download|export)\b|export=|\.(pdf|csv|xlsx?)(\?|$)/i.test(u.pathname+u.search))return;
+    if(a.matches('.sb-link,.jt-tab')){
+      var path=u.pathname;
+      document.querySelectorAll('.sb-link.active,.jt-tab.active').forEach(function(x){x.classList.remove('active')});
+      document.querySelectorAll('.sb-link[href],.jt-tab[href]').forEach(function(x){
+        try{if(new URL(x.href,location.href).pathname===path)x.classList.add('active')}catch(_){}
+      });
+    }
+    if(a.matches('.jt-btn,.qa-btn,.tb-btn')&&window.jt)window.jt.busy(a,'');
+    if(!a.hasAttribute('data-jt-modal')){
+      document.body.classList.add('jt-going');
+      clearTimeout(safety); safety=setTimeout(settle,15000);
+    }
+  });
+  document.addEventListener('jt:done',settle);
+  document.addEventListener('jt:page',settle);
+  window.addEventListener('pageshow',settle);
+})();
 </script>
 <span id="jtJsA" hidden></span>{% block extra_js %}{% endblock %}<span id="jtJsB" hidden></span>
 <script src="{% static 'js/interaction.js' %}" defer></script>

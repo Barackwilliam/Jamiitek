@@ -722,6 +722,12 @@ def chatbot_dashboard(request):
     total_msgs, today_msgs = n['msgs'] or 0, n['today'] or 0
     analytics_7d = [{'date': d.strftime('%d %b'), 'count': n[f'd{i}'] or 0}
                     for i, d in enumerate(week)]
+    from . import inbox as _inbox
+    # Chati inachorwa na HTML/CSS (awali Chart.js ~200KB kutoka CDN kila ziara)
+    peak = max([d['count'] for d in analytics_7d] + [1])
+    chart = [{**d, 'day': week[i].strftime('%a'), 'today': i == 6,
+              'pct': max(4, round(d['count'] * 100 / peak)) if d['count'] else 0}
+             for i, d in enumerate(analytics_7d)]
 
     context = {
         'client': client, 'bot': bot,
@@ -729,7 +735,8 @@ def chatbot_dashboard(request):
         'total_convs': total_convs, 'total_msgs': total_msgs,
         'today_msgs': today_msgs, 'unique_users': unique_users,
         'analytics_7d': json.dumps(analytics_7d),
-        'recent_convs': bot.conversations.order_by('-last_message_at')[:8],
+        'chart': chart, 'chart_peak': peak, 'week_msgs': sum(d['count'] for d in analytics_7d),
+        'recent_convs': _inbox.decorate(bot.conversations.order_by('-last_message_at')[:6]),
     }
     return render(request, 'chatbot/portal/dashboard.html', context)
 

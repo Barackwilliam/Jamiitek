@@ -1290,8 +1290,8 @@ class BotPauseResumeTest(NoPingMixin, TestCase):
         self.bot.refresh_from_db()
         self.assertIsNotNone(self.bot.paused_at)
         page = self.client.get('/chatbot/dashboard/').content.decode()
-        self.assertIn('PAUSED BY YOU', page)
-        self.assertIn('DukaBot — PAUSED', page)                                   # menyu ya pembeni pia
+        self.assertIn('Paused by you', page)
+        self.assertIn('<span class="dot warn"></span>Paused', page)              # menyu ya pembeni pia
         self.assertIn('Your bot is paused', page)
         self.assertIn('value="resume"', page)
 

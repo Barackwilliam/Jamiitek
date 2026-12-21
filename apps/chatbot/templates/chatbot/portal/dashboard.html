@@ -1,359 +1,319 @@
 {% extends 'chatbot/portal/base.html' %}
-{% block title %}Dashboard{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% load jb_i18n %}
+{% block title %}{% t "Dashboard" %}{% endblock %}
+{% block page_title %}{% t "Dashboard" %}{% endblock %}
 {% block breadcrumb %}{{ client.business_name }}{% endblock %}
-{% block content %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% block extra_css %}
 <style>
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-@keyframes ping{0%{transform:scale(1);opacity:1}100%{transform:scale(2.2);opacity:0}}
-.f0{animation:fadeUp .4s ease both}
-.f1{animation:fadeUp .4s .06s ease both}
-.f2{animation:fadeUp .4s .12s ease both}
-.f3{animation:fadeUp .4s .18s ease both}
-.f4{animation:fadeUp .4s .24s ease both}
+/* Dashibodi (Des 21 2026). Hakuna Chart.js: chati ni HTML/CSS iliyochorwa na seva. */
+@keyframes dbUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.db-in{animation:dbUp .35s var(--jt-ease) both}
+.db-in.d1{animation-delay:.04s}.db-in.d2{animation-delay:.08s}.db-in.d3{animation-delay:.12s}
+@media(prefers-reduced-motion:reduce){.db-in{animation:none}}
 
-/* HEADER */
-.dash-hero{background:linear-gradient(135deg,rgba(245,166,35,.06),rgba(0,220,130,.04));border:1px solid rgba(245,166,35,.15);border-radius:18px;padding:24px 28px;margin-bottom:22px;position:relative;overflow:hidden}
-.dash-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(245,166,35,.08),transparent 70%)}
-.bot-name{font-family:var(--head);font-size:26px;font-weight:800;background:linear-gradient(135deg,#a855f7,var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
-.bot-sub{font-size:14px;color:var(--text-2)}
+/* Kichwa */
+.db-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px 26px;margin-bottom:18px;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(245,166,35,.16),transparent 55%),
+             linear-gradient(160deg,#0D2240,#081A30);border:1px solid rgba(245,166,35,.22);box-shadow:var(--shadow)}
+.db-hero::after{content:'';position:absolute;right:-60px;bottom:-80px;width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(37,211,102,.10),transparent);pointer-events:none}
+.db-hi{font-size:13.5px;color:var(--text-2);margin-bottom:6px}
+.db-name{font:800 clamp(22px,4.6vw,30px)/1.15 var(--head);letter-spacing:-.7px;color:var(--text);margin-bottom:10px}
+.db-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--text-3)}
+.db-meta i{margin-right:5px}
+.db-status{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.db-status.on{background:var(--green-d);color:#86EFAC;border:1px solid rgba(34,197,94,.3)}
+.db-status.wait{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(242,181,68,.3)}
+.db-status.off{background:var(--red-d);color:#FCA5A5;border:1px solid rgba(240,106,96,.3)}
+.db-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;position:relative;z-index:1}
+.db-acts form{margin:0}
 
-/* STATUS INDICATOR */
-.live-indicator{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:100px;font-family:var(--mono);font-size:11px;font-weight:700;position:relative}
-.li-active{background:rgba(0,220,130,.1);border:1px solid rgba(0,220,130,.25);color:var(--green)}
-.li-draft{background:var(--blue-d);border:1px solid rgba(59,130,246,.2);color:var(--blue)}
-.li-suspended{background:var(--red-d);border:1px solid rgba(239,68,68,.2);color:var(--red)}
-.li-paused{background:var(--yellow-d);border:1px solid rgba(245,158,11,.3);color:var(--yellow)}
-.li-paused .li-dot::after{display:none}
-.li-dot{width:8px;height:8px;border-radius:50%;background:currentColor;position:relative}
-.li-dot::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:currentColor;animation:ping 1.5s cubic-bezier(0,0,.2,1) infinite;opacity:.4}
+/* Hesabu */
+.db-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.db-stat{display:block;padding:16px 18px;border-radius:16px;border:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));box-shadow:var(--shadow);
+  transition:border-color .15s var(--jt-ease),transform .15s var(--jt-ease)}
+@media(hover:hover){a.db-stat:hover{border-color:var(--border-s);transform:translateY(-2px)}}
+.db-stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.db-stat-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:15px}
+.db-stat-val{font:800 26px/1 var(--head);letter-spacing:-.6px;color:var(--text)}
+.db-stat-lbl{font-size:12.5px;color:var(--text-2);margin-top:6px}
+.db-stat-sub{font-size:11.5px;font-weight:600;color:#86EFAC}
 
-/* STAT CARDS */
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-.sc2{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease)}
-.sc2::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac,var(--green))}
-.sc2:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.3)}
-.sc2-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:12px}
-.sc2-val{font-family:var(--head);font-size:30px;font-weight:900;line-height:1;margin-bottom:3px}
-.sc2-label{font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:1px}
-.sc2-trend{font-family:var(--mono);font-size:10px;margin-top:8px}
+/* Mpangilio */
+.db-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.db-col{display:grid;gap:18px;min-width:0}
 
-/* CHART SECTION */
-.chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px}
-.cc-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.cc-title{font-family:var(--head);font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
-.cc-body{padding:16px 20px 12px}
+/* Chati ya siku 7 */
+.db-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:170px;padding:18px 2px 0}
+.db-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;min-width:0}
+.db-bar-col{position:relative;width:100%;max-width:46px;flex:1;display:flex;align-items:flex-end}
+.db-bar-fill{width:100%;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,rgba(245,166,35,.85),rgba(245,166,35,.35));
+  min-height:3px;transform-origin:bottom;animation:dbGrow .6s var(--jt-ease) both}
+.db-bar-fill.zero{background:rgba(255,255,255,.07)}
+.db-bar.today .db-bar-fill:not(.zero){background:linear-gradient(180deg,#FFC456,#F5A623);box-shadow:0 8px 22px -8px rgba(245,166,35,.8)}
+.db-bar-n{position:absolute;left:0;right:0;text-align:center;font-size:11.5px;font-weight:700;color:var(--text-2);margin-bottom:4px}
+.db-bar-d{font-size:11.5px;color:var(--text-3);font-weight:500;white-space:nowrap}
+.db-bar.today .db-bar-d{color:var(--gold);font-weight:700}
+@keyframes dbGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 
-/* SUBSCRIPTION CARD */
-.sub-card{background:linear-gradient(135deg,rgba(245,166,35,.08),rgba(0,220,130,.05));border:1px solid rgba(245,166,35,.2);border-radius:16px;padding:20px;margin-bottom:20px}
-.sub-plan-name{font-family:var(--head);font-size:18px;font-weight:800;margin-bottom:4px}
-.usage-track{height:8px;background:rgba(255,255,255,.07);border-radius:100px;overflow:hidden;margin:12px 0 6px}
-.usage-fill{height:100%;border-radius:100px;transition:width 1.4s ease}
+/* Mazungumzo ya karibuni */
+.db-conv{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);transition:background .12s}
+.db-conv:last-child{border-bottom:0}
+@media(hover:hover){.db-conv:hover{background:var(--card-s)}}
+.db-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 var(--head);flex-shrink:0;
+  background:var(--gold-d);color:var(--gold)}
+.db-av.wa{background:rgba(37,211,102,.14);color:#4ADE80}
+.db-conv-name{font-weight:600;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-conv-sub{font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:6px}
+.db-conv-time{font-size:11.5px;color:var(--text-3);flex-shrink:0;text-align:right}
+.db-flag{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--yellow-d);color:var(--yellow)}
 
-/* CONVERSATIONS LIST */
-.conv-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
-.conv-item:hover{background:var(--card-s)}
-.conv-item:last-child{border-bottom:none}
-.conv-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0}
-.conv-phone{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
-.conv-preview{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv-time{font-family:var(--mono);font-size:10px;color:var(--text-3);flex-shrink:0}
-.conv-handoff{width:7px;height:7px;border-radius:50%;background:var(--yellow);flex-shrink:0;animation:pulse 2s infinite}
+/* Kifurushi */
+.db-plan{padding:20px;border-radius:18px;border:1px solid rgba(245,166,35,.25);
+  background:radial-gradient(120% 120% at 0% 0%,rgba(245,166,35,.13),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));box-shadow:var(--shadow)}
+.db-kick{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.db-plan-name{font:800 20px/1.2 var(--head);letter-spacing:-.4px;margin-bottom:4px}
+.db-plan-sub{font-size:13px;color:var(--text-2)}
+.db-track{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 7px}
+.db-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold-2));transition:width 1s var(--jt-ease)}
+.db-fill.warn{background:var(--yellow)}.db-fill.bad{background:var(--red)}
+.db-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--text-2)}
 
-/* WEBHOOK INFO */
-.webhook-card{background:rgba(0,0,0,.3);border:1px solid rgba(0,220,130,.12);border-radius:14px;padding:18px}
-.wh-label{font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
-.wh-url{font-family:var(--mono);font-size:11px;color:var(--green);word-break:break-all;background:rgba(0,220,130,.05);border:1px solid rgba(0,220,130,.12);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between}
-.copy-btn{background:rgba(0,220,130,.1);border:1px solid rgba(0,220,130,.2);border-radius:6px;padding:4px 10px;font-family:var(--mono);font-size:10px;color:var(--green);cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);white-space:nowrap;flex-shrink:0}
-.copy-btn:hover{background:rgba(0,220,130,.2)}
+/* Njia za haraka */
+.db-qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa-btn{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--card);
+  transition:border-color .15s var(--jt-ease),background .15s var(--jt-ease),transform .15s var(--jt-ease)}
+@media(hover:hover){.qa-btn:hover{border-color:var(--border-s);background:rgba(245,166,35,.05);transform:translateY(-2px)}}
+.qa-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:15px;background:var(--gold-d);color:var(--gold)}
+.qa-lbl{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+.qa-sub{font-size:11.5px;color:var(--gold);font-weight:600;margin-top:-6px}
 
-/* QUICK ACTIONS */
-.qa-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.qa-btn{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);text-decoration:none;display:block}
-.qa-btn:hover{border-color:rgba(0,220,130,.2);transform:translateY(-2px)}
-.qa-ico{font-size:22px;margin-bottom:7px}
-.qa-lbl{font-size:12px;font-weight:600;color:var(--text-2)}
+/* Hatua za kuunganisha (bot inasubiri) */
+.db-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}
+.db-step{padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--card);font-size:12.5px;color:var(--text-2)}
+.db-step b{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin-bottom:3px}
+.db-step.done b i{color:var(--green)}.db-step.now{border-color:rgba(245,166,35,.35)}.db-step.now b i{color:var(--gold)}
 
-@media(max-width:992px){.stats-row{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:576px){.stats-row{grid-template-columns:repeat(2,1fr)}.qa-grid{grid-template-columns:1fr}}
+details.db-adv summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:15px 20px}
+details.db-adv summary::-webkit-details-marker{display:none}
+details.db-adv summary::after{content:'+';font:600 18px/1 var(--body);color:var(--text-3)}
+details.db-adv[open] summary::after{content:'−'}
+.wh-url{font-family:var(--mono);font-size:12px;color:var(--text);word-break:break-all;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.copy-btn{background:var(--gold-d);border:1px solid rgba(245,166,35,.3);border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+@media(max-width:1199px){.db-grid{grid-template-columns:1fr}}
+@media(max-width:991px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:576px){
+  .db-hero{padding:20px 18px;border-radius:18px}
+  .db-acts .jt-btn{flex:1 1 auto}
+  .db-acts form{flex:1 1 100%}
+  .db-acts form .jt-btn{width:100%}
+  .db-stat{padding:14px}
+  .db-stat-val{font-size:23px}
+  .db-chart{height:150px;gap:6px}
+  .db-conv{padding:12px 16px}
+  .db-steps{grid-template-columns:1fr}
+}
 </style>
+{% endblock %}
 
-<!-- BOT STATUS HERO -->
-<div class="dash-hero f0">
-  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
-    <div>
-      <div class="bot-name">{{ bot.bot_name }}</div>
-      <div class="bot-sub">{{ bot.business_name }} · {{ bot.get_language_display }}</div>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        {% if bot.paused_at %}
-        <div class="live-indicator li-paused"><div class="li-dot"></div>PAUSED BY YOU</div>
-        {% else %}
-        <div class="live-indicator li-{{ bot.status }}">
-          <div class="li-dot"></div>
-          {{ bot.get_status_display|upper }}
-        </div>
-        {% endif %}
-        {% if bot.deployed_at %}
-        <span style="font-family:var(--mono);font-size:11px;color:var(--text-3)">Deployed {{ bot.deployed_at|date:"d M Y" }}</span>
-        {% endif %}
-        {% if bot.whatsapp_number %}
-        <span style="font-family:var(--mono);font-size:11px;color:var(--text-3)"><i class="fab fa-whatsapp fa-sm" style="color:var(--green);margin-right:4px"></i>{{ bot.whatsapp_number }}</span>
-        {% endif %}
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      {# Pause / Resume — mteja anasimamisha bot yake wakati wowote (views.chatbot_pause) #}
-      <form method="post" action="{% url 'chatbot_pause' %}" style="margin:0"{% if not bot.paused_at %} onsubmit="return confirm('Pause {{ bot.bot_name|escapejs }}? It will stop replying to customers until you press Resume.')"{% endif %}>
-        {% csrf_token %}
-        {% if bot.paused_at %}
-        <button type="submit" name="action" value="resume" class="jt-btn btn-green" style="font-size:12px"><i class="fas fa-play"></i> Resume bot</button>
-        {% else %}
-        <button type="submit" name="action" value="pause" class="jt-btn btn-ghost" style="font-size:12px"><i class="fas fa-pause"></i> Pause bot</button>
-        {% endif %}
-      </form>
-      <a href="{% url 'chatbot_config' %}" class="jt-btn btn-ghost" style="font-size:12px"><i class="fas fa-sliders"></i> Configure</a>
-      <a href="{% url 'chatbot_conversations' %}" class="jt-btn btn-green" style="font-size:12px"><i class="fas fa-comments"></i> View Chats</a>
-    </div>
+{% block content %}
+{# ── KICHWA: bot, hali yake na vitendo vikuu ── #}
+<section class="db-hero db-in">
+  <div class="db-hi">{% t "Welcome back" %}, {{ client.full_name|default:client.business_name }}</div>
+  <h1 class="db-name">{{ bot.bot_name }}</h1>
+  <div class="db-meta">
+    {% if bot.paused_at %}
+    <span class="db-status wait"><span class="dot warn"></span>{% t "Paused by you" %}</span>
+    {% elif bot.status == 'active' %}
+    <span class="db-status on"><span class="dot live"></span>{% t "Live and replying" %}</span>
+    {% elif bot.status == 'suspended' %}
+    <span class="db-status off"><span class="dot" style="background:var(--red)"></span>{% t "Suspended" %}</span>
+    {% else %}
+    <span class="db-status wait"><span class="dot warn"></span>{{ bot.get_status_display }}</span>
+    {% endif %}
+    <span><i class="fas fa-store"></i>{{ bot.business_name }}</span>
+    {% if bot.whatsapp_number %}<span><i class="fab fa-whatsapp" style="color:var(--wa)"></i>{{ bot.whatsapp_number }}</span>{% endif %}
   </div>
-</div>
+  <div class="db-acts">
+    <a href="{% url 'chatbot_conversations' %}" class="jt-btn btn-gold"><i class="fas fa-comments"></i> {% t "Open chats" %}</a>
+    <a href="{% url 'chatbot_knowledge' %}" class="jt-btn btn-ghost"><i class="fas fa-graduation-cap"></i> {% t "Teach your bot" %}</a>
+    {# Pause / Resume — mteja anasimamisha bot yake wakati wowote (views.chatbot_pause) #}
+    <form method="post" action="{% url 'chatbot_pause' %}"{% if not bot.paused_at %} onsubmit="return confirm('{% t "Pause your bot? It will stop replying to customers until you press Resume." %}')"{% endif %}>
+      {% csrf_token %}
+      {% if bot.paused_at %}
+      <button type="submit" name="action" value="resume" class="jt-btn btn-green"><i class="fas fa-play"></i> {% t "Resume bot" %}</button>
+      {% else %}
+      <button type="submit" name="action" value="pause" class="jt-btn btn-ghost"><i class="fas fa-pause"></i> {% t "Pause bot" %}</button>
+      {% endif %}
+    </form>
+  </div>
+</section>
 
+{# ── TAARIFA MUHIMU ── #}
 {% if bot.paused_at %}
-<div class="jt-alert jt-alert-warning f0 mb-3"><i class="fas fa-circle-pause" style="flex-shrink:0"></i><div>
-  <strong>Your bot is paused</strong> (since {{ bot.paused_at|date:"d M Y, H:i" }}). It is not replying to customers. Their messages are still saved here and on your phone — reply to them yourself, or press <strong>Resume bot</strong> any time.</div></div>
+<div class="jt-alert jt-alert-warning db-in mb-3"><i class="fas fa-circle-pause" style="margin-top:3px"></i><div>
+  <strong>{% t "Your bot is paused" %}</strong> ({% t "since" %} {{ bot.paused_at|date:"d M, H:i" }}). {% t "Customers' messages are still saved here. Reply to them yourself, or press Resume bot any time." %}</div></div>
 {% endif %}
 
-<!-- SUSPENDED / TRIAL / PENDING ALERTS -->
 {% if bot.status == 'pending' %}
-<div class="f0 mb-3" style="background:linear-gradient(135deg,rgba(245,166,35,.08),rgba(37,211,102,.04));border:1.5px solid rgba(245,166,35,.2);border-radius:16px;padding:20px 24px">
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-    <i class="fas fa-circle-notch fa-spin" style="color:#a78bfa;font-size:16px"></i>
-    <div style="font-size:15px;font-weight:800;color:var(--text)">Bot yako inaunganishwa na WhatsApp</div>
-    <span style="margin-left:auto;font-family:var(--mono);font-size:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--yellow);padding:3px 8px;border-radius:100px">INASUBIRI</span>
+<section class="jt-card db-in mb-3"><div class="jt-card-body">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <i class="fas fa-circle-notch fa-spin" style="color:var(--gold)"></i>
+    <strong style="font-family:var(--head)">{% t "Your bot is being connected to WhatsApp" %}</strong>
+    <span class="jt-badge b-trial" style="margin-left:auto">{% t "Waiting" %}</span>
   </div>
-  <div style="display:flex;align-items:flex-start;gap:0">
-    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
-      <div style="width:34px;height:34px;border-radius:50%;background:rgba(0,220,130,.15);border:2px solid rgba(0,220,130,.6);display:flex;align-items:center;justify-content:center">
-        <i class="fas fa-check" style="color:#00dc82;font-size:13px"></i>
-      </div>
-      <div style="text-align:center">
-        <div style="font-size:11px;font-weight:700;color:#00dc82">Nambari</div>
-        <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">{{ bot.whatsapp_number }}</div>
-      </div>
-    </div>
-    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(0,220,130,.4),rgba(245,166,35,.4));margin-top:17px"></div>
-    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
-      <div style="width:34px;height:34px;border-radius:50%;background:rgba(245,166,35,.15);border:2px solid rgba(245,166,35,.5);display:flex;align-items:center;justify-content:center">
-        <i class="fas fa-circle-notch fa-spin" style="color:#a78bfa;font-size:13px"></i>
-      </div>
-      <div style="text-align:center">
-        <div style="font-size:11px;font-weight:700;color:#a78bfa">Meta Setup</div>
-        <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">Phone ID inawekwa</div>
-      </div>
-    </div>
-    <div style="flex:1;height:2px;background:rgba(255,255,255,.07);margin-top:17px"></div>
-    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
-      <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center">
-        <i class="fab fa-whatsapp" style="color:rgba(255,255,255,.2);font-size:15px"></i>
-      </div>
-      <div style="text-align:center">
-        <div style="font-size:11px;font-weight:700;color:var(--text-3)">Bot Hai</div>
-        <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">Inasubiri</div>
-      </div>
-    </div>
+  <div class="db-steps">
+    <div class="db-step done"><b><i class="fas fa-circle-check"></i>{% t "Number" %}</b>{{ bot.whatsapp_number|default:"—" }}</div>
+    <div class="db-step now"><b><i class="fas fa-circle-notch fa-spin"></i>{% t "Setup" %}</b>{% t "We are linking your number" %}</div>
+    <div class="db-step"><b><i class="fab fa-whatsapp"></i>{% t "Live" %}</b>{% t "Your bot starts replying" %}</div>
   </div>
-  <div style="margin-top:14px;font-size:12px;color:var(--text-3);border-top:1px solid rgba(255,255,255,.06);padding-top:12px">
-    <i class="fas fa-clock fa-xs" style="margin-right:5px"></i>Kawaida inachukua <strong style="color:var(--text-2)">chini ya masaa 24</strong>. Tutakutumia ujumbe wa WhatsApp ukisha kuwa tayari.
-  </div>
-</div>
+  <div style="font-size:12.5px;color:var(--text-3);margin-top:10px"><i class="fas fa-clock" style="margin-right:5px"></i>{% t "This usually takes less than 24 hours. We will message you on WhatsApp when it is ready." %}</div>
+</div></section>
 {% elif bot.status == 'suspended' %}
-<div class="jt-alert jt-alert-danger f0 mb-3"><i class="fas fa-ban" style="flex-shrink:0"></i><div><strong>Bot Suspended</strong><br>{{ bot.admin_suspended_reason|default:"Pay subscription kuendelea." }} <a href="{% url 'chatbot_billing' %}" style="color:var(--red);font-weight:700;text-decoration:underline;margin-left:8px">Pay Sasa →</a></div></div>
+<div class="jt-alert jt-alert-danger db-in mb-3"><i class="fas fa-ban" style="margin-top:3px"></i><div><strong>{% t "Bot suspended" %}.</strong> {{ bot.admin_suspended_reason|default:"" }} <a href="{% url 'chatbot_billing' %}">{% t "Pay now" %}</a></div></div>
 {% elif sub and sub.pause_reason %}
-{# Bot imeacha kujibu wateja. Hapa ndipo uharaka ni sahihi — si siku ya kwanza. #}
-<div class="jt-alert jt-alert-danger f0 mb-3"><i class="fas fa-circle-pause" style="flex-shrink:0"></i><div>
-  <strong>{% if sub.pause_reason == 'trial_ended' %}Your 7-day free trial has ended{% elif sub.pause_reason == 'limit' %}You've used all your messages for this month{% else %}Your plan has ended{% endif %} — your bot has stopped replying to customers.</strong>
-  Customers can still message you; reply to them yourself, or choose a plan to switch the bot back on.
-  <a href="{% url 'chatbot_billing' %}" style="color:var(--red);font-weight:700;margin-left:8px">Choose a plan →</a></div></div>
-{% elif sub and sub.status == 'trial' %}
-{# Siku za mwanzo za trial: utulivu. Uharaka tu siku 2 za mwisho. #}
-{% if sub.days_remaining <= 2 %}
-<div class="jt-alert jt-alert-warning f0 mb-3"><i class="fas fa-clock" style="flex-shrink:0"></i><div><strong>Your free trial ends in {{ sub.days_remaining }} day{{ sub.days_remaining|pluralize }}.</strong> Choose a plan to keep your bot answering customers. <a href="{% url 'chatbot_billing' %}" style="color:var(--yellow);font-weight:700;margin-left:8px">See plans →</a></div></div>
-{% else %}
-<div class="jt-alert jt-alert-success f0 mb-3"><i class="fas fa-gift" style="flex-shrink:0"></i><div><strong>Free trial active</strong> — {{ sub.days_remaining }} days left, everything unlocked. No payment needed yet.</div></div>
-{% endif %}
+{# Bot imeacha kujibu wateja. Hapa ndipo uharaka ni sahihi. #}
+<div class="jt-alert jt-alert-danger db-in mb-3"><i class="fas fa-circle-pause" style="margin-top:3px"></i><div>
+  <strong>{% if sub.pause_reason == 'trial_ended' %}{% t "Your free trial has ended" %}{% elif sub.pause_reason == 'limit' %}{% t "You have used all your messages for this month" %}{% else %}{% t "Your plan has ended" %}{% endif %}.</strong>
+  {% t "Your bot has stopped replying. Customers can still message you." %} <a href="{% url 'chatbot_billing' %}">{% t "Choose a plan" %}</a></div></div>
+{% elif sub and sub.status == 'trial' and sub.days_remaining <= 2 %}
+<div class="jt-alert jt-alert-warning db-in mb-3"><i class="fas fa-clock" style="margin-top:3px"></i><div><strong>{% t "Your free trial ends in" %} {{ sub.days_remaining }} {% t "day(s)" %}.</strong> {% t "Choose a plan to keep your bot answering customers." %} <a href="{% url 'chatbot_billing' %}">{% t "See plans" %}</a></div></div>
 {% endif %}
 
-<!-- STAT CARDS -->
-<div class="stats-row">
-  <div class="sc2 f1" style="--ac:var(--green)">
-    <div class="sc2-ico" style="background:var(--green-d);color:var(--green)"><i class="fas fa-comments"></i></div>
-    <div class="sc2-val" style="color:var(--green)">{{ total_msgs }}</div>
-    <div class="sc2-label">Total Messages</div>
-    <div class="sc2-trend" style="color:var(--green)">↑ {{ today_msgs }} leo</div>
-  </div>
-  <div class="sc2 f2" style="--ac:var(--blue)">
-    <div class="sc2-ico" style="background:var(--blue-d);color:var(--blue)"><i class="fas fa-users"></i></div>
-    <div class="sc2-val" style="color:var(--blue)">{{ unique_users }}</div>
-    <div class="sc2-label">Unique Customers</div>
-  </div>
-  <div class="sc2 f3" style="--ac:var(--purple)">
-    <div class="sc2-ico" style="background:var(--purple-d);color:var(--purple)"><i class="fas fa-comment-dots"></i></div>
-    <div class="sc2-val" style="color:var(--purple)">{{ total_convs }}</div>
-    <div class="sc2-label">Conversations</div>
-  </div>
-  <div class="sc2 f4" style="--ac:var(--yellow)">
-    <div class="sc2-ico" style="background:var(--yellow-d);color:var(--yellow)"><i class="fas fa-bolt"></i></div>
-    <div class="sc2-val" style="color:var(--yellow)">{{ today_msgs }}</div>
-    <div class="sc2-label">Messages Today</div>
-  </div>
-</div>
+{# ── HESABU NNE ── #}
+<section class="db-stats">
+  <a href="{% url 'chatbot_conversations' %}" class="db-stat db-in d1">
+    <div class="db-stat-top"><div class="db-stat-ico" style="background:var(--gold-d);color:var(--gold)"><i class="fas fa-bolt"></i></div>
+      <span class="db-stat-sub">{% t "today" %}</span></div>
+    <div class="db-stat-val">{{ today_msgs }}</div><div class="db-stat-lbl">{% t "Messages today" %}</div>
+  </a>
+  <a href="{% url 'chatbot_conversations' %}" class="db-stat db-in d1">
+    <div class="db-stat-top"><div class="db-stat-ico" style="background:var(--green-d);color:var(--green)"><i class="fas fa-message"></i></div></div>
+    <div class="db-stat-val">{{ total_msgs }}</div><div class="db-stat-lbl">{% t "All messages" %}</div>
+  </a>
+  <a href="{% url 'chatbot_contacts' %}" class="db-stat db-in d2">
+    <div class="db-stat-top"><div class="db-stat-ico" style="background:rgba(56,189,248,.13);color:#7DD3FC"><i class="fas fa-users"></i></div></div>
+    <div class="db-stat-val">{{ unique_users }}</div><div class="db-stat-lbl">{% t "Customers" %}</div>
+  </a>
+  <a href="{% url 'chatbot_conversations' %}" class="db-stat db-in d2">
+    <div class="db-stat-top"><div class="db-stat-ico" style="background:rgba(167,139,250,.14);color:#C4B5FD"><i class="fas fa-comments"></i></div></div>
+    <div class="db-stat-val">{{ total_convs }}</div><div class="db-stat-lbl">{% t "Conversations" %}</div>
+  </a>
+</section>
 
-<div class="row g-3">
-  <div class="col-lg-8">
-
-    <!-- MESSAGE CHART -->
-    <div class="chart-card f1">
-      <div class="cc-head">
-        <div class="cc-title"><i class="fas fa-chart-area" style="color:var(--green)"></i> 7-Day Messages</div>
-        <span style="font-family:var(--mono);font-size:10px;color:var(--text-3)">Messages from customers</span>
-      </div>
-      <div class="cc-body">
-        <canvas id="msgChart" height="80"></canvas>
-      </div>
-    </div>
-
-    <!-- RECENT CONVERSATIONS -->
-    <div class="jt-card f2" style="padding:0">
+<div class="db-grid">
+  <div class="db-col">
+    {# ── CHATI YA SIKU 7 ── #}
+    <section class="jt-card db-in d2">
       <div class="jt-card-head">
-        <span class="jt-card-title"><i class="fas fa-comments" style="color:var(--cyan)"></i> Conversations ya Hivi Karibuni</span>
-        <a href="{% url 'chatbot_conversations' %}" class="jt-btn btn-ghost" style="font-size:11px;padding:5px 12px">Yote →</a>
+        <span class="jt-card-title"><i class="fas fa-chart-simple" style="color:var(--gold)"></i> {% t "Customer messages, last 7 days" %}</span>
+        <span style="font-size:12.5px;color:var(--text-3);white-space:nowrap"><b style="color:var(--text)">{{ week_msgs }}</b> {% t "this week" %}</span>
+      </div>
+      <div class="jt-card-body">
+        <div class="db-chart" role="img" aria-label="{% t "Customer messages, last 7 days" %}">
+          {% for d in chart %}
+          <div class="db-bar{% if d.today %} today{% endif %}" title="{{ d.date }}: {{ d.count }}">
+            <div class="db-bar-col">
+              <div class="db-bar-fill{% if not d.count %} zero{% endif %}" style="height:{% if d.count %}{{ d.pct }}%{% else %}3px{% endif %};animation-delay:{{ forloop.counter0 }}0ms"></div>
+              {% if d.count %}<span class="db-bar-n" style="bottom:{{ d.pct }}%">{{ d.count }}</span>{% endif %}
+            </div>
+            <span class="db-bar-d">{% if d.today %}{% t "Today" %}{% else %}{% t d.day %}{% endif %}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    {# ── MAZUNGUMZO YA KARIBUNI ── #}
+    <section class="jt-card db-in d3" style="overflow:hidden">
+      <div class="jt-card-head">
+        <span class="jt-card-title"><i class="fas fa-comments" style="color:var(--gold)"></i> {% t "Latest conversations" %}</span>
+        <a href="{% url 'chatbot_conversations' %}" class="jt-btn btn-ghost btn-sm">{% t "See all" %} <i class="fas fa-arrow-right" style="font-size:11px"></i></a>
       </div>
       {% for conv in recent_convs %}
-      <a href="{% url 'chatbot_conversation_detail' conv.id %}" class="conv-item" data-jt-modal>
-        <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
+      <a href="{% url 'chatbot_conversation_detail' conv.id %}" class="conv-item db-conv" data-jt-modal>
+        <div class="db-av{% if conv.channel == 'whatsapp' %} wa{% endif %}">{% if conv.customer_name %}{{ conv.customer_name|first|upper }}{% elif conv.channel == 'whatsapp' %}<i class="fab fa-whatsapp"></i>{% else %}<i class="fas fa-globe"></i>{% endif %}</div>
         <div style="flex:1;min-width:0">
-          <div class="conv-phone">{{ conv.customer_name|default:conv.customer_phone }}</div>
-          <div class="conv-preview">{{ conv.customer_phone }}</div>
+          <div class="db-conv-name">{% if conv.customer_name %}{{ conv.customer_name }}{% elif conv.channel == 'web' %}{% t "Website visitor" %}{% else %}{{ conv.customer_phone }}{% endif %}</div>
+          <div class="db-conv-sub">{% if conv.channel == 'web' %}<i class="fas fa-globe"></i> {% t "Website" %} · {{ conv.ref }}{% else %}<i class="fab fa-whatsapp"></i> WhatsApp{% endif %}</div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-          <span class="conv-time">{{ conv.last_message_at|date:"d M H:i" }}</span>
-          {% if conv.is_human_handoff %}<div class="conv-handoff" title="Transferred to human"></div>{% endif %}
-        </div>
+        <div class="db-conv-time">{{ conv.last_message_at|date:"d M, H:i" }}{% if conv.is_human_handoff %}<br><span class="db-flag">{% t "Needs you" %}</span>{% endif %}</div>
       </a>
       {% empty %}
-      <div class="jt-empty"><div class="ei">💬</div><p>No conversations yet.<br>Customers will appear once your bot is connected to WhatsApp.</p></div>
+      <div class="jt-empty"><div class="ei"><i class="fas fa-comments"></i></div><p>{% t "No conversations yet. Customers appear here as soon as they message your bot." %}</p></div>
       {% endfor %}
-    </div>
+    </section>
   </div>
 
-  <div class="col-lg-4">
-
-    <!-- SUBSCRIPTION -->
-    {% if sub and sub.status == 'trial' and not sub.is_expired %}
-    <div class="sub-card f1">
-      <div style="font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">YOUR PLAN</div>
-      <div class="sub-plan-name" style="color:var(--green)">Free trial</div>
-      <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Everything unlocked &middot; nothing to pay yet</div>
-      <div style="margin-top:14px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-          <span style="font-family:var(--mono);font-size:9px;color:var(--text-3)">DAYS LEFT</span>
-          <span style="font-family:var(--mono);font-size:10px;color:var(--text-2)">{{ sub.days_remaining }} of 7</span>
-        </div>
-        <div class="usage-track">
-          <div class="usage-fill" style="width:{% widthratio sub.days_remaining 7 100 %}%;background:{% if sub.days_remaining <= 2 %}var(--yellow){% else %}linear-gradient(90deg,var(--green),var(--cyan)){% endif %}"></div>
-        </div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--text-3)">Trial ends {{ sub.end_date|date:"d M Y" }}</div>
-      </div>
-      <a href="{% url 'chatbot_billing' %}" class="jt-btn" style="width:100%;justify-content:center;margin-top:16px;font-size:12px;background:transparent;border:1px solid var(--border);color:var(--text-2)"><i class="fas fa-tags"></i> See plans for later</a>
-    </div>
-    {% elif sub %}
-    <div class="sub-card f1">
-      <div style="font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">SUBSCRIPTION</div>
-      <div class="sub-plan-name" style="color:{% if sub.status == 'active' %}var(--green){% elif sub.status == 'trial' %}var(--yellow){% else %}var(--red){% endif %}">{{ sub.plan.name }}</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--text-3)">TZS {{ sub.plan.price_tzs|floatformat:0 }}/month</div>
-      {% if sub.end_date %}
-      <div style="font-family:var(--mono);font-size:11px;color:var(--text-2);margin-top:6px">Expires: <strong style="color:{% if sub.days_remaining <= 3 %}var(--red){% elif sub.days_remaining <= 7 %}var(--yellow){% else %}var(--text){% endif %}">{{ sub.end_date|date:"d M Y" }} ({{ sub.days_remaining }}d)</strong></div>
-      {% endif %}
-      {% if not sub.plan.is_unlimited %}
-      <div style="margin-top:14px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-          <span style="font-family:var(--mono);font-size:9px;color:var(--text-3)">MESSAGES USED</span>
-          <span style="font-family:var(--mono);font-size:10px;color:var(--text-2)">{{ sub.messages_used }} / {{ sub.plan.msg_limit }}</span>
-        </div>
-        <div class="usage-track">
-          <div class="usage-fill" style="width:{{ sub.usage_percent }}%;background:{% if sub.usage_percent >= 90 %}var(--red){% elif sub.usage_percent >= 70 %}var(--yellow){% else %}linear-gradient(90deg,var(--green),var(--cyan)){% endif %}"></div>
-        </div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--text-3)">{{ sub.messages_remaining }} remaining</div>
-      </div>
+  <aside class="db-col">
+    {# ── KIFURUSHI ── #}
+    {% if sub %}
+    <section class="db-plan db-in d1">
+      <div class="db-kick">{% t "Your plan" %}</div>
+      {% if sub.status == 'trial' and not sub.is_expired %}
+      <div class="db-plan-name">{% t "Free trial" %}</div>
+      <div class="db-plan-sub">{% t "Everything unlocked, nothing to pay yet." %}</div>
+      <div class="db-track"><div class="db-fill{% if sub.days_remaining <= 2 %} warn{% endif %}" style="width:{% widthratio sub.days_remaining 7 100 %}%"></div></div>
+      <div class="db-row"><span>{{ sub.days_remaining }} {% t "days left" %}</span><span>{{ sub.end_date|date:"d M Y" }}</span></div>
+      <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-ghost" style="width:100%;margin-top:16px"><i class="fas fa-tags"></i> {% t "See plans" %}</a>
       {% else %}
-      <div style="font-family:var(--mono);font-size:10px;color:var(--green);margin-top:10px">∞ Unlimited messages</div>
+      <div class="db-plan-name">{{ sub.plan.name }}</div>
+      <div class="db-plan-sub">{% if sub.end_date %}{% t "Renews" %} {{ sub.end_date|date:"d M Y" }} · {{ sub.days_remaining }} {% t "days left" %}{% else %}{% t "No end date" %}{% endif %}</div>
+      {% if not sub.plan.is_unlimited %}
+      <div class="db-track"><div class="db-fill{% if sub.usage_percent >= 90 %} bad{% elif sub.usage_percent >= 70 %} warn{% endif %}" style="width:{{ sub.usage_percent }}%"></div></div>
+      <div class="db-row"><span>{{ sub.messages_used }} / {{ sub.plan.msg_limit }} {% t "messages" %}</span><span>{{ sub.messages_remaining }} {% t "left" %}</span></div>
+      {% else %}
+      <div class="db-row" style="margin-top:12px"><span style="color:#86EFAC">∞ {% t "Unlimited messages" %}</span></div>
       {% endif %}
-      <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-green" style="width:100%;justify-content:center;margin-top:16px;font-size:12px"><i class="fas fa-refresh"></i> Renew Plan</a>
-    </div>
+      <a href="{% url 'chatbot_billing' %}" class="jt-btn btn-gold" style="width:100%;margin-top:16px"><i class="fas fa-arrow-rotate-right"></i> {% t "Renew or upgrade" %}</a>
+      {% endif %}
+    </section>
     {% endif %}
 
-    <!-- WEBHOOK URL -->
+    {# ── NJIA ZA HARAKA ── #}
+    <section class="jt-card db-in d2">
+      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-bolt" style="color:var(--gold)"></i> {% t "Quick actions" %}</span></div>
+      <div class="jt-card-body">
+        <div class="db-qa">
+          <a href="{% url 'chatbot_orders' %}" class="qa-btn"><span class="qa-ico"><i class="fas fa-receipt"></i></span><span class="qa-lbl">{% t "Orders" %}</span>{% with n=bot.open_orders_count %}{% if n %}<span class="qa-sub">{{ n }} {% t "waiting" %}</span>{% endif %}{% endwith %}</a>
+          <a href="{% url 'chatbot_shop' %}" class="qa-btn"><span class="qa-ico"><i class="fas fa-store"></i></span><span class="qa-lbl">{% t "Products" %}</span></a>
+          <a href="{% url 'chatbot_connect' %}" class="qa-btn"><span class="qa-ico" style="background:rgba(37,211,102,.14);color:#4ADE80"><i class="fab fa-whatsapp"></i></span><span class="qa-lbl">{% t "Connect WhatsApp" %}</span></a>
+          <a href="{% url 'chatbot_website' %}" class="qa-btn"><span class="qa-ico"><i class="fas fa-code"></i></span><span class="qa-lbl">{% t "Add to Website" %}</span></a>
+          <a href="{% url 'chatbot_config' %}" class="qa-btn"><span class="qa-ico"><i class="fas fa-sliders"></i></span><span class="qa-lbl">{% t "Configure Bot" %}</span></a>
+          <a href="{% url 'chatbot_reports' %}" class="qa-btn"><span class="qa-ico"><i class="fas fa-chart-column"></i></span><span class="qa-lbl">{% t "Reports" %}</span></a>
+        </div>
+      </div>
+    </section>
+
+    {# ── WHATSAPP CLOUD API (wateja wachache tu) ── #}
     {% if bot.status == 'active' %}
-    <div class="jt-card f2 mb-3" style="padding:0">
-      <div class="jt-card-head">
-        <span class="jt-card-title"><i class="fab fa-whatsapp" style="color:var(--green)"></i> WhatsApp Webhook</span>
+    <details class="jt-card db-adv db-in d3">
+      <summary><span class="jt-card-title"><i class="fab fa-whatsapp" style="color:var(--wa)"></i> {% t "WhatsApp Cloud API (advanced)" %}</span></summary>
+      <div class="jt-card-body" style="border-top:1px solid var(--border)">
+        <div class="f-label">Webhook URL</div>
+        <div class="wh-url" id="webhookUrl"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bot.webhook_url }}</span>
+          <button type="button" class="copy-btn" onclick="copyWebhook(this)"><i class="fas fa-copy"></i> {% t "Copy" %}</button></div>
+        <div class="f-label" style="margin-top:14px">Verify token</div>
+        <div class="wh-url"><span>{{ bot.webhook_verify_token }}</span></div>
+        <div style="font-size:12.5px;color:var(--text-3);margin-top:12px">{% t "Only needed if you use Meta's WhatsApp Cloud API: add these in Meta Developer Console under WhatsApp, Webhooks." %}</div>
       </div>
-      <div class="jt-card-body">
-        <div class="wh-label">WEBHOOK URL</div>
-        <div class="wh-url" id="webhookUrl">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bot.webhook_url }}</span>
-          <button class="copy-btn" onclick="copyWebhook()"><i class="fas fa-copy"></i> Copy</button>
-        </div>
-        <div style="margin-top:12px">
-          <div class="wh-label">VERIFY TOKEN</div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--yellow);background:var(--yellow-d);border:1px solid rgba(245,158,11,.15);border-radius:8px;padding:8px 12px">{{ bot.webhook_verify_token }}</div>
-        </div>
-        <div class="jt-alert jt-alert-info" style="margin-top:14px;font-size:12px">
-          <i class="fas fa-circle-info fa-xs" style="flex-shrink:0"></i>
-          Add this URL in Meta Developer Console under WhatsApp → Webhooks.
-        </div>
-      </div>
-    </div>
+    </details>
     {% endif %}
-
-    <!-- QUICK ACTIONS -->
-    <div class="jt-card f3" style="padding:0">
-      <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-bolt" style="color:var(--yellow)"></i> Quick Actions</span></div>
-      <div class="jt-card-body">
-        <div class="qa-grid">
-          <a href="{% url 'chatbot_config' %}" class="qa-btn"><div class="qa-ico">⚙️</div><div class="qa-lbl">Configure Bot</div></a>
-          <a href="{% url 'chatbot_conversations' %}" class="qa-btn"><div class="qa-ico">💬</div><div class="qa-lbl">Conversations</div></a>
-          <a href="{% url 'chatbot_billing' %}" class="qa-btn"><div class="qa-ico">💳</div><div class="qa-lbl">Pay</div></a>
-          <a href="https://developers.facebook.com/apps" target="_blank" class="qa-btn"><div class="qa-ico">🔗</div><div class="qa-lbl">Meta Console</div></a>
-        </div>
-      </div>
-    </div>
-  </div>
+  </aside>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-Chart.defaults.color='rgba(255,255,255,.3)';
-Chart.defaults.font.family="'JetBrains Mono',monospace";
-Chart.defaults.font.size=10;
-const data7 = {{ analytics_7d|safe }};
-const ctx=document.getElementById('msgChart').getContext('2d');
-const g=ctx.createLinearGradient(0,0,0,120);
-g.addColorStop(0,'rgba(0,220,130,.3)');g.addColorStop(1,'rgba(0,220,130,0)');
-new Chart(ctx,{
-  type:'line',
-  data:{labels:data7.map(d=>d.date),datasets:[{data:data7.map(d=>d.count),fill:true,backgroundColor:g,borderColor:'#00dc82',borderWidth:2.5,pointBackgroundColor:'#00dc82',pointBorderColor:'#040608',pointBorderWidth:2,pointRadius:4,tension:.45}]},
-  options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(4,6,8,.97)',borderColor:'rgba(0,220,130,.2)',borderWidth:1,callbacks:{label:c=>' '+c.parsed.y+' messages'}}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'}},y:{grid:{color:'rgba(255,255,255,.04)'},min:0,ticks:{stepSize:1}}}}
-});
-
-function copyWebhook(){
-  const url=document.getElementById('webhookUrl').querySelector('span').textContent.trim();
-  navigator.clipboard.writeText(url).then(()=>{
-    const btn=document.querySelector('.copy-btn');
-    btn.innerHTML='<i class="fas fa-check"></i> Copied!';
-    btn.style.color='var(--green)';
-    setTimeout(()=>{btn.innerHTML='<i class="fas fa-copy"></i> Copy';btn.style.color=''},2000);
-  });
+function copyWebhook(btn){
+  var url=document.querySelector('#webhookUrl span').textContent.trim();
+  var old=btn.innerHTML;
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){
+    btn.innerHTML='<i class="fas fa-check"></i> {% t "Copied" %}';
+    setTimeout(function(){btn.innerHTML=old},1800);
+  }).catch(function(){window.prompt('Webhook URL',url)});
 }
 </script>
 {% endblock %}
