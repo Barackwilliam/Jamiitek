@@ -358,7 +358,7 @@ def chatbot_register(request):
                 login(request, user)
                 # Wizard inayofuata ifunguke bila swali la database
                 from . import wizard_state
-                transaction.on_commit(lambda: wizard_state.prime(user, cb_client.pk))
+                transaction.on_commit(lambda: wizard_state.prime(user, cb_client.pk, cb_client.ui_language))
                 messages.success(request, _t(request, "Welcome! Now create your first bot."))
                 return redirect('chatbot_setup_wizard')
         except Exception as e:
@@ -474,6 +474,10 @@ def chatbot_setup_wizard(request):
         if state.get('member'):     # wahudumu hawagusi mipangilio ya bot
             return redirect('chatbot_conversations')
         state = _wizard_selected(request, state)
+        # Lugha (EN/SW) kutoka kwenye hali ya RAM: {% t %} haisomi database tena
+        from .i18n import LANGS, SESSION_KEY
+        if request.session.get(SESSION_KEY) not in LANGS and state.get('ui_language') in LANGS:
+            request._jb_lang = state['ui_language']
         bot = state['bot']
         # Bot iliyokwisha anza (active/pending) — dashboard, isipokuwa anahariri
         if bot and bot['status'] in ('active', 'pending') and not editing and step == 1:
@@ -498,6 +502,9 @@ def chatbot_setup_wizard(request):
         return redirect(next_url)
 
     def failed(errors, back_step, form_bot=None):
+        from .i18n import lang_of, tr
+        lang = lang_of(request)
+        errors = {k: tr(lang, v) for k, v in errors.items()}
         if is_fetch:
             return JsonResponse({'ok': False, 'errors': errors}, status=400)
         for msg in errors.values():
@@ -572,7 +579,7 @@ def chatbot_setup_wizard(request):
         if not name:
             errors['service_name'] = "Enter the product or service name."
         if not desc:
-            errors['service_desc'] = "Add a short detail, e.g. size or what's included."
+            errors['service_desc'] = "Add a short detail, for example the size or what's included."
         if errors:
             return failed(errors, 2)
         s = BotService.objects.create(bot=bot, name=name, description=desc, price=price)

@@ -163,3 +163,45 @@ class DeployStartsOnFreeTest(TestCase):
             html = self.client.get(url).content.decode()
             self.assertNotIn('7 days', html, url)
             self.assertNotIn('7-day', html, url)
+
+
+class WizardFollowsDashboardLookTest(TestCase):
+    """William (Des 22): "Setup wizard uliisahau kabisa" — ifuate muundo, mandhari na lugha ya dashibodi."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        self.user = User.objects.create_user('juma_l', 'jl@example.com', 'Sahihi-Kabisa-2026')
+        self.cb = ChatbotClient.objects.create(user=self.user, full_name='Juma', business_name='Duka',
+                                               email='jl@example.com', ui_language='sw')
+        self.client.force_login(self.user)
+
+    def test_uses_chosen_design_and_theme(self):
+        self.client.cookies['jb_look'] = 'bold.ivory'
+        r = self.client.get('/chatbot/setup/')
+        self.assertContains(r, 'data-skin="ivory" data-design="bold"')
+        html = r.content.decode()
+        self.assertIn('html[data-skin=ivory]{', html)      # vigezo vile vile vya dashibodi
+        self.assertIn('id="jbLook"', html)                  # kitufe cha Look
+        self.assertIn('data-jb-look', html)
+        self.assertNotIn('fas fa-', html)                   # hakuna Font Awesome ya kusubiri
+
+    def test_swahili_owner_sees_swahili_without_extra_queries(self):
+        wizard_state.prime(self.user, self.cb.pk, 'sw')
+        with self.assertNumQueries(0):
+            r = self.client.get('/chatbot/setup/')
+        self.assertContains(r, 'Tueleze kuhusu biashara yako')
+        self.assertContains(r, 'lang="sw"')
+        self.client.get('/chatbot/lang/en/')
+        r = self.client.get('/chatbot/setup/')
+        self.assertContains(r, 'Tell us about your business')
+
+    def test_errors_come_back_in_swahili(self):
+        r = self.client.post('/chatbot/setup/?step=1', {'action': 'save_step1', 'bot_name': '',
+                             'business_name': 'Duka', 'description': 'x'}, **FETCH)
+        self.assertEqual(r.json()['errors']['bot_name'], 'Ipe bot yako jina.')
+
+    def test_dashboard_look_picker_still_works(self):
+        BotConfig.objects.create(client=self.cb, bot_name='A', business_name='B', description='C', status='active')
+        html = self.client.get('/chatbot/website/').content.decode()
+        self.assertEqual(html.count('id="jbLook"'), 1)
+        self.assertIn("document.cookie='jb_look='", html)

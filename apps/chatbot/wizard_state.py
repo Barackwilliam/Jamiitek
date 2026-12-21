@@ -48,14 +48,15 @@ def _load(user):
     from .models import ChatbotClient
     rows = list(ChatbotClient.objects.filter(user=user)
                 .order_by('-bots__created_at')
-                .values('id', *[f'bots__{f}' for f in BOT_FIELDS])[:1])
+                .values('id', 'ui_language', *[f'bots__{f}' for f in BOT_FIELDS])[:1])
     if not rows:
         return None
     row = rows[0]
     bot = None
     if row['bots__id'] is not None:
         bot = {f: row[f'bots__{f}'] for f in BOT_FIELDS}
-    return {'client_id': row['id'], 'bot': bot}
+    # Lugha ya dashibodi: wizard inaitumia bila swali jingine la database
+    return {'client_id': row['id'], 'bot': bot, 'ui_language': row['ui_language']}
 
 
 def _services(bot_id):
@@ -92,7 +93,8 @@ def get(user, with_services=False):
             if member_of(user) is not None:
                 return {'client_id': None, 'bot': None, 'services': [], 'member': True}
             from .views import _get_or_create_client
-            state = {'client_id': _get_or_create_client(user).pk, 'bot': None}
+            client = _get_or_create_client(user)
+            state = {'client_id': client.pk, 'bot': None, 'ui_language': client.ui_language}
         _save(user.pk, state)
     if with_services and 'services' not in state:
         state = dict(state, services=_services(state['bot']['id']) if state['bot'] else [])
@@ -100,9 +102,9 @@ def get(user, with_services=False):
     return state
 
 
-def prime(user, client_id):
+def prime(user, client_id, ui_language='en'):
     """Baada ya kujisajili: client mpya, hana bot — wizard ifunguke bila swali lolote."""
-    _save(user.pk, {'client_id': client_id, 'bot': None, 'services': []})
+    _save(user.pk, {'client_id': client_id, 'bot': None, 'services': [], 'ui_language': ui_language})
     # Mtumiaji naye RAM: ukurasa wa kwanza baada ya kujisajili usisubiri
     # swali la auth_user (~0.2s) — apps/security.py get_user inasoma hapa.
     from django.conf import settings
