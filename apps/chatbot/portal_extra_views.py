@@ -270,3 +270,87 @@ def chatbot_language(request, lang):
                                            require_https=request.is_secure()):
         nxt = '/chatbot/dashboard/'
     return redirect(nxt)
+
+
+# ─────────────────────────────────────────────
+# KUFUTA MAZUNGUMZO NA WAGENI (William, Des 21 2026)
+# ─────────────────────────────────────────────
+# Mmiliki pekee. Kila id inakaguliwa kuwa ya bot za akaunti hii; ujumbe
+# unafutwa pamoja na mazungumzo (CASCADE), oda/tiketi/miadi zinabaki na
+# `conversation` tupu (SET_NULL).
+BULK_LIMIT = 300
+
+
+def _bulk_guard(request):
+    from django.http import JsonResponse
+    if request.method != 'POST':
+        return None, JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
+    if account.is_member(request):
+        return None, JsonResponse({'ok': False, 'error': 'Only the account owner can delete chats.'}, status=403)
+    client, bot = account.resolve(request)
+    if not client:
+        return None, JsonResponse({'ok': False, 'error': 'No account'}, status=404)
+    return client, None
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_conversations_delete(request):
+    """POST ids=<uuid> (moja au nyingi) — inafuta mazungumzo kwa kudumu. JSON."""
+    import uuid
+    from django.http import JsonResponse
+    from .models import Conversation
+    client, err = _bulk_guard(request)
+    if err:
+        return err
+    ids = []
+    for raw in request.POST.getlist('ids')[:BULK_LIMIT]:
+        try:
+            ids.append(uuid.UUID(str(raw)))
+        except (ValueError, TypeError):
+            continue
+    if not ids:
+        return JsonResponse({'ok': False, 'error': 'Pick at least one chat.'}, status=400)
+    qs = Conversation.objects.filter(pk__in=ids, bot__client=client)
+    found = [str(i) for i in qs.values_list('pk', flat=True)]
+    deleted = len(found)
+    with transaction.atomic():
+        qs.delete()
+    logger.info('[%s] mmiliki amefuta mazungumzo %d', client.pk, deleted)
+    return JsonResponse({'ok': True, 'deleted': deleted, 'ids': found})
+
+
+@login_required(login_url='chatbot_login')
+def chatbot_visitors_delete(request):
+    """
+    POST items=<bot_id>:<key> (moja au nyingi), chats=1 (hiari) — inaondoa
+    wageni kwenye orodha ya Visitors, na chats zao ukitaka. JSON.
+    Mgeni aliye bado kwenye tovuti anarudi kwenye orodha kwa ishara inayofuata.
+    """
+    import re
+    from django.http import JsonResponse
+    from . import pulse
+    from .models import Conversation, WebVisitor
+    client, err = _bulk_guard(request)
+    if err:
+        return err
+    bot_ids = {str(b) for b in BotConfig.objects.filter(client=client).values_list('pk', flat=True)}
+    pairs = set()
+    for raw in request.POST.getlist('items')[:BULK_LIMIT]:
+        bid, _, key = str(raw).partition(':')
+        key = re.sub(r'[^a-zA-Z0-9]', '', key)[:20]
+        if bid in bot_ids and key.startswith('w') and len(key) >= 7:
+            pairs.add((bid, key))
+    if not pairs:
+        return JsonResponse({'ok': False, 'error': 'Pick at least one visitor.'}, status=400)
+    with_chats = str(request.POST.get('chats', '')).lower() in ('1', 'true', 'on')
+    visitors = chats = 0
+    with transaction.atomic():
+        for bid, key in pairs:
+            visitors += WebVisitor.objects.filter(bot_id=bid, key=key).delete()[1].get('chatbot.WebVisitor', 0)
+            if with_chats:
+                chats += Conversation.objects.filter(bot_id=bid, customer_phone=key).delete()[1].get('chatbot.Conversation', 0)
+    for bid, key in pairs:
+        pulse.gone(bid, key)
+    logger.info('[%s] mmiliki amefuta wageni %d, chats %d', client.pk, visitors, chats)
+    return JsonResponse({'ok': True, 'deleted': visitors, 'chats': chats,
+                         'items': [f'{b}:{k}' for b, k in sorted(pairs)]})

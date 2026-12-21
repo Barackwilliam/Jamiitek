@@ -50,6 +50,7 @@ urlpatterns = [
     # Conversation.id ni UUID, si int. Ikiwa <int:>, ukurasa wa dashboard
     # unaanguka kwa NoReverseMatch mara tu bot inapopata mazungumzo ya
     # kwanza — yaani kwa kila mteja halisi.
+    path('conversations/delete/',               extra.chatbot_conversations_delete, name='chatbot_conversations_delete'),
     path('conversations/<uuid:conv_id>/',       views.chatbot_conversation_detail, name='chatbot_conversation_detail'),
     path('conversations/<uuid:conv_id>/resume/', views.chatbot_resume,          name='chatbot_resume'),
     path('conversations/<uuid:conv_id>/reply/',  views.chatbot_conversation_reply,    name='chatbot_conversation_reply'),
@@ -58,6 +59,7 @@ urlpatterns = [
     path('tickets/',                               requires('tickets')(views.chatbot_tickets),               name='chatbot_tickets'),
     path('tickets/<int:number>/',                  requires('tickets')(views.chatbot_ticket_action),         name='chatbot_ticket_action'),
     path('visitors/',                              requires('visitors')(views.chatbot_visitors),              name='chatbot_visitors'),
+    path('visitors/delete/',                       requires('visitors')(extra.chatbot_visitors_delete), name='chatbot_visitors_delete'),
     path('visitors/<str:key>/invite/',             requires('visitors')(views.chatbot_visitor_invite),        name='chatbot_visitor_invite'),
     path('contacts/',                              requires('contacts')(views.chatbot_contacts),              name='chatbot_contacts'),
     path('deals/',                                 requires('deals')(views.chatbot_deals),                 name='chatbot_deals'),
@@ -74,6 +76,7 @@ urlpatterns = [
     path('web/<uuid:bot_id>/rate/', webchat.web_rate,      name='web_rate'),
     path('web/<uuid:bot_id>/seen/', webchat.web_seen,      name='web_seen'),
     path('web/<uuid:bot_id>/gone/', webchat.web_gone,      name='web_gone'),
+    path('web/<uuid:bot_id>/clear/', webchat.web_clear,    name='web_clear'),
     path('live/',                   views.chatbot_live,    name='chatbot_live'),
     path('c/<uuid:bot_id>/',        webchat.web_direct,    name='web_direct'),
     path('website/settings/', owner_only(views.chatbot_widget_settings), name='chatbot_widget_settings'),

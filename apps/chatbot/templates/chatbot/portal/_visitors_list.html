@@ -3,7 +3,8 @@
   <span class="vs-count dim"><b>{{ counts.today }}</b> today</span>
 </div>
 {% for v in visitors %}
-<div class="vs-row" data-key="{{ v.key }}" data-url="{% url 'chatbot_visitor_invite' v.key %}?bot={{ v.bot_id }}">
+<div class="vs-row" data-key="{{ v.key }}" data-item="{{ v.bot_id }}:{{ v.key }}" data-url="{% url 'chatbot_visitor_invite' v.key %}?bot={{ v.bot_id }}">
+  <span class="vs-check" aria-hidden="true"><i class="fas fa-check"></i></span>
   <span class="vs-dot {% if v.state == 'waiting' %}warn{% endif %}"></span>
   <div class="vs-main">
     <div class="vs-who">

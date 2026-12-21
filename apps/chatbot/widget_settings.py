@@ -57,6 +57,8 @@ TEXT = {
             'call': 'Piga simu', 'powered': 'Inaendeshwa na',
             'rate_q': 'Je, mazungumzo haya yamekusaidia?', 'rate_thanks': 'Asante kwa maoni yako!',
             'hours': 'Saa za kazi', 'joined': 'amejiunga na mazungumzo',
+            'clear': 'Futa chat', 'clear_q': 'Futa mazungumzo haya na uanze upya?',
+            'clear_yes': 'Futa', 'clear_no': 'Hapana', 'reply': 'Jibu',
         },
         'server': {
             'unavailable': 'Samahani, huduma hii haipatikani kwa sasa.',
@@ -92,6 +94,8 @@ TEXT = {
             'call': 'Call', 'powered': 'Powered by',
             'rate_q': 'Did this chat help you?', 'rate_thanks': 'Thank you for your feedback!',
             'hours': 'Office hours', 'joined': 'joined the chat',
+            'clear': 'Delete chat', 'clear_q': 'Delete this chat and start again?',
+            'clear_yes': 'Delete', 'clear_no': 'Cancel', 'reply': 'Reply',
         },
         'server': {
             'unavailable': 'Sorry, this service is not available right now.',

@@ -82,6 +82,22 @@
 .qr-form input,.qr-form textarea{background:color-mix(in srgb,var(--ink) 4%,transparent);border:1.5px solid color-mix(in srgb,var(--ink) 8%,transparent);border-radius:9px;padding:8px 11px;color:var(--text);font-size:12.5px;font-family:inherit;resize:vertical}
 .qr-err{display:none;color:var(--red,var(--bad));font-size:12px;margin-top:8px}
 
+/* KUFUTA (mmiliki): chagua chat moja au nyingi */
+.sel-btn{margin-left:auto}
+.cv-check{display:none;width:24px;height:24px;border-radius:7px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);
+  align-items:center;justify-content:center;flex-shrink:0;font-size:11px;color:transparent;transition:background .12s,border-color .12s}
+.sel-mode .cv-check{display:flex}
+.sel-mode .conv-item{cursor:pointer;user-select:none}
+.conv-item.picked{background:color-mix(in srgb,var(--bad) 7%,transparent)}
+.conv-item.picked .cv-check{background:var(--bad);border-color:var(--bad);color:#fff}
+.sel-bar{position:sticky;bottom:12px;z-index:20;margin:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;
+  background:var(--panel,var(--card));border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sel-bar[hidden]{display:none}
+.sel-n{font-weight:700;color:var(--text);font-size:13px;margin-right:auto}
+.sel-q{flex-basis:100%;font-size:12.5px;color:var(--text2);line-height:1.5}
+.sel-q[hidden]{display:none}
+.btn-del{background:var(--bad);color:#fff;border:none}
+.btn-del:disabled{opacity:.45}
 /* ── MOBILE ── */
 @media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){
@@ -170,7 +186,8 @@
 
 <!-- LIST -->
 <div class="jt-card f1" style="padding:0">
-  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-inbox" style="color:var(--purple)"></i> Inbox · Website and WhatsApp</span></div>
+  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-inbox" style="color:var(--purple)"></i> Inbox · Website and WhatsApp</span>
+    {% if conversations and not portal_is_member %}<button type="button" class="jt-btn btn-ghost btn-sm sel-btn" id="selBtn"><i class="fas fa-check-square"></i> Select</button>{% endif %}</div>
   <div class="filter-wrap">
     <button class="f-pill active" data-f="all">All</button>
     <button class="f-pill" data-f="waiting">🤝 Waiting<span class="n">{{ waiting_count }}</span></button>
@@ -185,12 +202,15 @@
     {% endif %}
     <div class="s-wrap"><i class="fas fa-search" style="color:var(--text3);font-size:12px"></i><input type="text" id="convSearch" placeholder="Search name, number, ref or message..."></div>
   </div>
+  <div class="list-note" id="delNote" hidden role="status" style="color:var(--green);border-top:none;border-bottom:1px solid var(--border)"></div>
   <div id="convList">
     {% for conv in conversations %}
     <a href="/chatbot/conversations/{{ conv.id }}/" class="conv-item" data-jt-modal
        data-channel="{{ conv.channel }}" data-handoff="{{ conv.is_human_handoff|yesno:'1,0' }}" data-banned="{{ conv.is_banned|yesno:'1,0' }}"
        data-tags="|{{ conv.tags|join:'|' }}|"
+       data-id="{{ conv.id }}"
        data-search="{{ conv.customer_name|lower }} {{ conv.wa_contact_name|lower }} {{ conv.ref|lower }} {{ conv.tags|join:' ' }} {{ conv.last_text|lower|truncatechars:200 }}">
+      <span class="cv-check" aria-hidden="true"><i class="fas fa-check"></i></span>
       <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
       <div style="flex:1;min-width:0">
         <div class="conv-name">{% if conv.customer_name %}{{ conv.customer_name }}{% elif conv.wa_contact_name %}{{ conv.wa_contact_name }}{% elif conv.channel == 'web' %}Website visitor{% else %}{{ conv.customer_phone }}{% endif %}</div>
@@ -212,6 +232,22 @@
     <div class="no-match" id="noMatch">No conversations match this filter.</div>
   </div>
   {% if is_truncated %}<div class="list-note">Showing your latest {{ list_limit }} conversations.</div>{% endif %}
+  {% if not portal_is_member %}
+  <form class="sel-bar" id="selBar" hidden data-jt-skip data-url="{% url 'chatbot_conversations_delete' %}">
+    {% csrf_token %}
+    <span class="sel-n" id="selN">0 selected</span>
+    <button type="button" class="jt-btn btn-ghost btn-sm" id="selAll">Select all shown</button>
+    <button type="button" class="jt-btn btn-sm btn-del" id="selDel" disabled><i class="fas fa-trash"></i> Delete</button>
+    <button type="button" class="jt-btn btn-ghost btn-sm" id="selCancel">Cancel</button>
+    <div class="sel-q" id="selQ" hidden>
+      <span id="selQt"></span>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="jt-btn btn-sm btn-del" id="selYes"></button>
+        <button type="button" class="jt-btn btn-ghost btn-sm" id="selNo">Keep them</button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
 </div>
 <script>
 {
@@ -277,6 +313,64 @@
       const fd = new FormData(); fd.append('action', 'delete'); fd.append('key', b.dataset.del);
       fd.append('csrfmiddlewaretoken', qf.querySelector('[name=csrfmiddlewaretoken]').value);
       send(fd);
+    });
+  }
+  // ── Kufuta chat moja au nyingi (mmiliki) ─────────────────────
+  const selBtn = document.getElementById('selBtn'), bar = document.getElementById('selBar');
+  if (selBtn && bar) {
+    const list = document.getElementById('convList');
+    const n = document.getElementById('selN'), del = document.getElementById('selDel');
+    const q = document.getElementById('selQ'), qt = document.getElementById('selQt'), yes = document.getElementById('selYes');
+    const picked = () => list.querySelectorAll('.conv-item.picked');
+    let on = false;
+    function count() {
+      const k = picked().length;
+      n.textContent = k + ' selected'; del.disabled = !k; q.hidden = true;
+    }
+    function mode(v) {
+      on = v; list.classList.toggle('sel-mode', v); bar.hidden = !v;
+      selBtn.hidden = v;
+      if (!v) list.querySelectorAll('.conv-item.picked').forEach(r => r.classList.remove('picked'));
+      count();
+    }
+    selBtn.addEventListener('click', () => mode(true));
+    document.getElementById('selCancel').addEventListener('click', () => mode(false));
+    document.getElementById('selNo').addEventListener('click', () => { q.hidden = true; });
+    document.getElementById('selAll').addEventListener('click', () => {
+      rows().forEach(r => { if (r.style.display !== 'none') r.classList.add('picked'); }); count();
+    });
+    // Ukiwa unachagua, kubonyeza safu kunaichagua badala ya kuifungua
+    list.addEventListener('click', e => {
+      if (!on) return;
+      const r = e.target.closest('.conv-item'); if (!r) return;
+      e.preventDefault(); e.stopPropagation();
+      r.classList.toggle('picked'); count();
+    }, true);
+    del.addEventListener('click', () => {
+      const k = picked().length; if (!k) return;
+      qt.textContent = (k === 1 ? 'Delete this chat for good?' : 'Delete these ' + k + ' chats for good?')
+        + ' All their messages are removed. Orders, tickets and bookings stay.';
+      yes.textContent = k === 1 ? 'Yes, delete 1 chat' : 'Yes, delete ' + k + ' chats';
+      q.hidden = false;
+    });
+    yes.addEventListener('click', () => {
+      const fd = new FormData();
+      fd.append('csrfmiddlewaretoken', bar.querySelector('[name=csrfmiddlewaretoken]').value);
+      picked().forEach(r => fd.append('ids', r.dataset.id));
+      yes.disabled = true; yes.textContent = 'Deleting…';
+      fetch(bar.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.json().catch(() => ({ok: false})))
+        .then(d => {
+          yes.disabled = false;
+          if (!d.ok) { qt.textContent = d.error || 'Could not delete. Try again.'; return; }
+          const gone = new Set(d.ids || []);
+          list.querySelectorAll('.conv-item').forEach(r => { if (gone.has(r.dataset.id)) r.remove(); });
+          mode(false); apply();
+          const note = document.getElementById('delNote');
+          if (note) { note.textContent = d.deleted === 1 ? 'Deleted 1 chat.' : 'Deleted ' + d.deleted + ' chats.'; note.hidden = false;
+                      setTimeout(() => { note.hidden = true; }, 6000); }
+        })
+        .catch(() => { yes.disabled = false; qt.textContent = 'No connection. Try again.'; });
     });
   }
 }

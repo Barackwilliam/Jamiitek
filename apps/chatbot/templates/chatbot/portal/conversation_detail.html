@@ -25,6 +25,14 @@
 .chat-cname{font-weight:800;font-size:14px;color:var(--text)}
 .chat-cmeta{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px}
 
+.cv-del{border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);background:none;color:var(--bad);border-radius:8px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer}
+.cv-del:hover{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.cv-del-q{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--bad) 7%,transparent);font-size:12.5px;color:var(--text)}
+.cv-del-q[hidden]{display:none}
+.cv-del-q span{flex:1 1 220px}
+.cv-del-yes{background:var(--bad);color:#fff;border:none}
+@media(max-width:600px){.cv-del span{display:none}}
 /* MESSAGES */
 .chat-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--bg);scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 6%,transparent) transparent}
 .chat-body::-webkit-scrollbar{width:4px}
@@ -181,8 +189,18 @@
         {% if conv.open_ticket %}<a class="jt-badge b-trial" href="{% url 'chatbot_tickets' %}" title="Open ticket" style="text-decoration:none">🎫 TICKET #{{ conv.open_ticket }}</a>{% endif %}
         {% if conv.rating %}<span class="jt-badge {% if conv.rating == 'up' %}b-active{% else %}b-suspended{% endif %}" title="Customer rating">{% if conv.rating == 'up' %}👍 RATED GOOD{% else %}👎 RATED BAD{% endif %}</span>{% endif %}
         <span id="handoffBadge" class="jt-badge b-trial" style="{% if not conv.is_human_handoff %}display:none{% endif %}"><span class="live-dot"></span>BOT PAUSED</span>
+        {% if not portal_is_member %}<button type="button" class="cv-del" id="cvDel" title="Delete this chat"><i class="fas fa-trash"></i><span> Delete</span></button>{% endif %}
       </span>
     </div>
+    {% if not portal_is_member %}
+    <form class="cv-del-q" id="cvDelQ" hidden data-jt-skip data-url="{% url 'chatbot_conversations_delete' %}" data-back="{% url 'chatbot_conversations' %}" data-id="{{ conv.id }}">
+      {% csrf_token %}
+      <span id="cvDelT">Delete this chat for good? All its messages are removed. Orders, tickets and bookings stay.</span>
+      <button type="button" class="jt-btn btn-sm cv-del-yes" id="cvDelYes">Yes, delete</button>
+      <button type="button" class="jt-btn btn-ghost btn-sm" id="cvDelNo">Keep it</button>
+    </form>
+    {% endif %}
+    
     <div class="chat-body" id="chatBody">
       {% for msg in messages %}
         {% if msg.role == 'system' %}
@@ -256,6 +274,33 @@
     if (count) count.textContent = String(Number(count.textContent || 0) + 1);
   }
 
+
+  // ── Kufuta chat hii (mmiliki) ─────────────────────────────
+  const dq = document.getElementById('cvDelQ');
+  if (dq) {
+    document.getElementById('cvDel').addEventListener('click', () => { dq.hidden = !dq.hidden; });
+    document.getElementById('cvDelNo').addEventListener('click', () => { dq.hidden = true; });
+    const yes = document.getElementById('cvDelYes');
+    yes.addEventListener('click', () => {
+      const fd = new FormData();
+      fd.append('csrfmiddlewaretoken', dq.querySelector('[name=csrfmiddlewaretoken]').value);
+      fd.append('ids', dq.dataset.id);
+      yes.disabled = true; yes.textContent = 'Deleting…';
+      fetch(dq.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.json().catch(() => ({ok: false})))
+        .then(d => {
+          if (!d.ok) { yes.disabled = false; yes.textContent = 'Yes, delete';
+                       document.getElementById('cvDelT').textContent = d.error || 'Could not delete. Try again.'; return; }
+          // Ndani ya popup: ifunge na uondoe safu kwenye orodha. Ukurasa mzima: rudi Conversations.
+          const modal = form.closest('.jt-modal');
+          const row = document.querySelector('#convList .conv-item[data-id="' + dq.dataset.id + '"]');
+          if (row) row.remove();
+          const x = modal && modal.querySelector('.jt-modal-x');
+          if (x) x.click(); else location.href = dq.dataset.back;
+        })
+        .catch(() => { yes.disabled = false; yes.textContent = 'Yes, delete'; });
+    });
+  }
   function setHandoff(on) { if (badge) badge.style.display = on ? '' : 'none'; }
 
   // Jumbe mpya zinajileta zenyewe. setTimeout (si setInterval) na kusimama
