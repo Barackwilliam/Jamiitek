@@ -46,7 +46,8 @@ class PulseStoreTests(SimpleTestCase):
 
     def test_token_is_signed_and_expires(self):
         tok = pulse.token('b1')
-        self.assertEqual(pulse.check(tok), 'b1')
+        self.assertEqual(pulse.check(tok), ['b1'])
+        self.assertEqual(pulse.check(pulse.token(['b1', 'b2'])), ['b1', 'b2'])
         bid, exp, sig = tok.split('.')
         self.assertIsNone(pulse.check(f'b2.{exp}.{sig}'))
         self.assertIsNone(pulse.check('takataka'))
@@ -164,3 +165,43 @@ class DeliveredSoundTests(_WidgetMixin, TestCase):
         self.client.force_login(self.bot.client.user)
         html = self.client.get('/chatbot/dashboard/').content.decode()
         self.assertIn("ev.kind==='delivered'", html)
+
+
+class AccountWideOnlineTests(_WidgetMixin, TestCase):
+    """
+    William (Des 21 2026): simu 2 zilifungua tovuti yake, dashibodi ikaonyesha 0.
+    Tovuti ilitumia bot moja; dashibodi ilikuwa kwenye bot mpya zaidi ya akaunti.
+    """
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import caches
+        caches['fast'].clear()
+        pulse.reset()
+
+    def test_visitor_on_another_bot_of_the_account_is_counted(self):
+        import re
+        from apps.chatbot.models import BotConfig
+        newer = BotConfig.objects.create(client=self.bot.client, bot_name='Mpya', business_name='Duka Bora',
+                                         status='active', is_active=True)
+        self.client.force_login(self.bot.client.user)
+        html = self.client.get('/chatbot/dashboard/').content.decode()
+        self.assertIn(newer.bot_name, html)                       # dashibodi iko kwenye bot mpya
+        tok = re.search(r'data-pulse="([^"]+)"', html).group(1)
+        self.assertEqual(sorted(pulse.check(tok)), sorted([str(self.bot.id), str(newer.id)]))
+        # Simu mbili zinafungua tovuti inayotumia bot ya zamani, bila kitambulisho cha awali
+        for raw in ('aaaaaa111111', 'bbbbbb222222'):
+            self.client.post(f'/chatbot/web/{self.bot.id}/seen/', json.dumps({'visitor': raw}),
+                             content_type='application/json')
+        r = self.client.get('/chatbot/live/', {'k': tok})
+        self.assertEqual(r.json()['online'], 2)
+
+    def test_widget_gives_a_new_visitor_an_id_before_the_first_ping(self):
+        js = self.widget_js()
+        self.assertIn('if (!getVisitor()) setVisitor(newVisitor());', js)
+
+
+class SitePingTests(TestCase):
+    def test_jamiitek_pages_ping_at_once_with_the_widget_id(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn("k='jt_wc_'+b", html)
+        self.assertIn("sendBeacon('/chatbot/web/'+b+'/seen/'", html)

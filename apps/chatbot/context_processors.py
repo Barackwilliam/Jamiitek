@@ -61,7 +61,11 @@ def portal(request):
         if bot is None:
             return {}
         from . import pulse
-        return {'k': pulse.token(bot.pk), 'online': pulse.online(bot.pk)}
+        # Bot zote za akaunti: tovuti inaweza kutumia bot tofauti na iliyochaguliwa
+        bids = pulse.account_bots(_load(request)[1]) or [str(bot.pk)]
+        if str(bot.pk) not in bids:
+            bids.append(str(bot.pk))
+        return {'k': pulse.token(bids), 'online': sum(pulse.online(b) for b in bids)}
 
     from .account import is_member
     return {'jb_look': look(request),

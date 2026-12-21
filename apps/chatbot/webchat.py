@@ -762,11 +762,19 @@ _WIDGET_JS = r"""
   function tx(k, dflt) { return T[k] || dflt; }
   var LS_RATED = 'jt_wc_rated_' + CFG.botId;
 
+  var memVisitor = '';   // localStorage ikizuiwa (private mode), kitambulisho kinabaki hapa
   function getVisitor() {
-    try { return localStorage.getItem(LS_KEY) || ''; } catch (e) { return ''; }
+    try { return localStorage.getItem(LS_KEY) || memVisitor; } catch (e) { return memVisitor; }
   }
   function setVisitor(v) {
+    if (v) memVisitor = v;
     try { if (v) localStorage.setItem(LS_KEY, v); } catch (e) {}
+  }
+  function newVisitor() {
+    var a = '', c = window.crypto || window.msCrypto;
+    try { var b = new Uint8Array(8); c.getRandomValues(b); for (var i = 0; i < 8; i++) a += ('0' + b[i].toString(16)).slice(-2); }
+    catch (e) { a = (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 16); }
+    return a;
   }
   // Alama: mgeni alikuwa anasubiri binadamu. Akirudi kwenye ukurasa,
   // tunauliza mara moja kama amejibiwa — hata kabla hajafungua dirisha.
@@ -1070,6 +1078,9 @@ _WIDGET_JS = r"""
   function beat() {
     if (document.hidden || beats >= 180 || !CFG.seenUrl) return;
     beats++;
+    // Mgeni mpya anapewa kitambulisho hapa hapa: seva inamhesabu "online"
+    // mara moja (kwenye RAM), kabla ya kusoma database.
+    if (!getVisitor()) setVisitor(newVisitor());
     fetch(CFG.seenUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ visitor: getVisitor(), url: String(location.href), title: document.title || '',
