@@ -32,14 +32,16 @@ SYNC_DEAD_HOURS = 6
 
 
 class Alert:
-    __slots__ = ('key', 'level', 'title', 'body', 'website')
+    __slots__ = ('key', 'level', 'title', 'body', 'website', 'every')
 
-    def __init__(self, key, level, title, body, website):
+    def __init__(self, key, level, title, body, website, every=None):
         self.key = key
         self.level = level
         self.title = title
         self.body = body
         self.website = website
+        # Muda wa kutorudia alert hii (badala ya COOLDOWN ya level yake)
+        self.every = every
 
     def as_message(self):
         icon = {'critical': '🔴', 'warning': '🟡', 'info': '🔵'}[self.level]
@@ -84,9 +86,11 @@ def _rule_domain_expiry(w, cfg):
         auto = dom.auto_renew
 
     if days < 0:
+        # William (Des 22 2026): domain iliyoisha ni alert MOJA kwa siku, si kila saa 6
+        # (mmexy.com ilileta alerts 4 kwa siku tangu Des 11).
         yield Alert(f'domexp:{w.pk}', 'critical', 'Domain IMEISHA',
                     f'Ilipitwa siku {abs(days)} zilizopita ({expiry}). '
-                    'Site inaweza kuzimika wakati wowote.', w)
+                    'Site inaweza kuzimika wakati wowote.', w, every=timedelta(days=1))
     elif not auto:
         level = 'critical' if days <= 7 else 'warning'
         yield Alert(f'domexp:{w.pk}', level, 'Domain inakaribia kuisha',
@@ -181,7 +185,7 @@ def collect(website=None):
 
 
 def _recently_sent(alert):
-    since = timezone.now() - COOLDOWN[alert.level]
+    since = timezone.now() - (getattr(alert, 'every', None) or COOLDOWN[alert.level])
     return IntegrationAuditLog.objects.filter(
         action='alert', created_at__gte=since,
         detail__key=alert.key).exists()
