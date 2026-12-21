@@ -2284,3 +2284,44 @@ class NewsroomFactsTest(TestCase):
         self.assertIn('Kilimanjaro won', text)
         self.assertNotIn('beer', text)
         self.assertNotIn('Subscribe', text)
+
+
+class ExpiredDomainDailyAlertTest(TestCase):
+    """William (Des 22 2026): domain iliyoisha (mmexy.com) ilileta alert kila saa 6; sasa ni mara moja kwa siku."""
+
+    def setUp(self):
+        import datetime
+        from .models import Client, DomainRecord, ManagedWebsite
+        today = datetime.date.today()
+        c = Client.objects.create(name='Mmexy', email='m@x.co.tz')
+        self.site = ManagedWebsite.objects.create(client=c, name='mmexy.com', url='https://mmexy.com', status='active',
+                                                  hosting_start_date=today, hosting_end_date=today + datetime.timedelta(days=100),
+                                                  monthly_cost=1)
+        DomainRecord.objects.create(website=self.site, domain_name='mmexy.com',
+                                    registration_date=today - datetime.timedelta(days=400),
+                                    expiry_date=today - datetime.timedelta(days=11), renewal_cost=1)
+
+    def _expired(self):
+        from . import alerts
+        return [a for a in alerts.collect(self.site) if a.key.startswith('domexp:')]
+
+    def test_expired_domain_alert_waits_a_day_not_six_hours(self):
+        import datetime
+        from django.utils import timezone
+        from . import alerts
+        from .models import IntegrationAuditLog
+        found = self._expired()
+        self.assertEqual([a.title for a in found], ['Domain IMEISHA'])
+        with mock.patch('apps.alerts.notify'):
+            self.assertEqual(len(alerts.dispatch(found)), 1)
+            log = IntegrationAuditLog.objects.filter(action='alert').latest('created_at')
+            IntegrationAuditLog.objects.filter(pk=log.pk).update(created_at=timezone.now() - datetime.timedelta(hours=7))
+            self.assertEqual(alerts.dispatch(self._expired()), [])        # saa 7 baadaye: bado
+            IntegrationAuditLog.objects.filter(pk=log.pk).update(created_at=timezone.now() - datetime.timedelta(hours=25))
+            self.assertEqual(len(alerts.dispatch(self._expired())), 1)    # siku moja baadaye: ndiyo
+
+    def test_other_critical_alerts_still_repeat_every_six_hours(self):
+        from . import alerts
+        a = alerts.Alert('down:1', 'critical', 'Site iko chini', 'x', self.site)
+        self.assertIsNone(a.every)
+        self.assertEqual(alerts.COOLDOWN['critical'].total_seconds(), 6 * 3600)
