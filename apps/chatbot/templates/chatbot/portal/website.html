@@ -431,10 +431,10 @@
   <div class="code-card">
     <span class="code-label"><i class="fas fa-flask"></i>&nbsp; Try it now</span>
     <p style="font-size:13.5px;color:var(--text-2);line-height:1.6;margin:0 0 14px">
-      Click to preview the chat exactly as your customers will see it. (The button appears at the
-      bottom-right of this page.)</p>
+      Click to preview the chat exactly as your customers will see it. (The button appears in the
+      bottom corner of this page. Tap again after a change to see the new look.)</p>
     <div class="try-row">
-      <button class="jt-btn btn-green" id="tryBtn" onclick="loadWidget()">
+      <button class="jt-btn btn-green" id="tryBtn" onclick="window.loadWidget()">
         <i class="fas fa-play"></i>&nbsp; Show the chat button
       </button>
       <a class="jt-btn btn-ghost" href="{{ bot_page }}" target="_blank" rel="noopener">
@@ -545,7 +545,11 @@
                              headers:{'X-Requested-With':'XMLHttpRequest'}})
       .then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Could not save. Try again.'}; }); })
       .then(function(d){
-        if (d.ok){ msg.className = 'set-msg ok'; msg.textContent = 'Saved. Your website chat uses these settings within a minute or two.'; }
+        if (d.ok){
+          msg.className = 'set-msg ok';
+          msg.textContent = 'Saved. Your website shows the new look the next time a page is opened.';
+          if (document.getElementById('jamiibot-widget') && window.loadWidget) window.loadWidget();
+        }
         else { msg.className = 'set-msg err'; msg.textContent = d.error || 'Could not save. Try again.'; }
       })
       .catch(function(){ msg.className = 'set-msg err'; msg.textContent = 'No connection. Try again.'; })
@@ -656,17 +660,21 @@ function copySnippet(){
     s.removeAllRanges();
   }
 }
-function loadWidget(){
+// Kila mara inapakia kidirisha upya kwa mpangilio wa sasa: logo au muundo
+// mpya unaonekana hapa hapa bila kupakia ukurasa (Des 21: kilibaki cha zamani).
+window.loadWidget = function(){
   var btn = document.getElementById('tryBtn');
-  if (window.__jamiiBotLoaded){
-    btn.innerHTML = '<i class="fas fa-check"></i>&nbsp; It\'s at the bottom-right ↘';
-    return;
-  }
+  if (window.__jamiiBotStop) window.__jamiiBotStop();
+  var old = document.getElementById('jamiibot-widget');
+  if (old) old.parentNode.removeChild(old);
+  window.__jamiiBotLoaded = false;
   var s = document.createElement('script');
   s.src = "{{ widget_src }}?v=" + Date.now(); s.defer = true;
   document.body.appendChild(s);
-  btn.innerHTML = '<i class="fas fa-check"></i>&nbsp; Look bottom-right ↘';
-  btn.disabled = true;
-}
+  if (btn) btn.innerHTML = '<i class="fas fa-rotate"></i>&nbsp; Showing · tap to refresh';
+};
+// Baada ya kupakia logo mpya ukurasa huu unarudi bila kupakia upya kabisa:
+// kidirisha cha majaribio kilichokuwa wazi kinabadilishwa na kipya.
+if (document.getElementById('jamiibot-widget')) window.loadWidget();
 </script>
 {% endblock %}

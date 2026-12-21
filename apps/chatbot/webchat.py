@@ -890,6 +890,18 @@ _WIDGET_JS = r"""
   // Chat ya moja kwa moja: jibu la binadamu linafika kwa kuuliza server
   var cursor = '', handoff = false, live = false, seen = {}, pollTimer = null, polling = false;
   var vv = window.visualViewport;
+  // Dashibodi ya mmiliki inaondoa kidirisha hiki na kupakia kipya baada ya
+  // kubadilisha logo au muundo (Des 21: kidirisha cha majaribio kilibaki cha zamani).
+  var stopped = false, beatTimer = null;
+  window.__jamiiBotStop = function () {
+    stopped = true;
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
+    try { host.parentNode.removeChild(host); } catch (e) {}
+    if (opened) document.documentElement.style.overflow = '';
+    window.__jamiiBotLoaded = false;
+    window.__jamiiBotStop = null;
+  };
   // Salamu ya kiotomatiki iliyobonyezwa: inatumwa server iwe ujumbe wa kwanza
   var pendingTrigger = '';
 
@@ -1076,7 +1088,7 @@ _WIDGET_JS = r"""
 
   function schedulePoll(ms) {
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
-    if (!getVisitor()) return;
+    if (stopped || !getVisitor()) return;
     var wait = typeof ms === 'number' ? ms : pollDelay();
     if (!wait && ms !== 0) return;
     pollTimer = setTimeout(poll, wait);
@@ -1159,7 +1171,7 @@ _WIDGET_JS = r"""
   // ya mgeni. Inasimama baada ya saa 3 kwenye ukurasa mmoja.
   var beats = 0;
   function beat() {
-    if (document.hidden || beats >= 180 || !CFG.seenUrl) return;
+    if (stopped || document.hidden || beats >= 180 || !CFG.seenUrl) return;
     beats++;
     // Mgeni mpya anapewa kitambulisho hapa hapa: seva inamhesabu "online"
     // mara moja (kwenye RAM), kabla ya kusoma database.
@@ -1178,12 +1190,12 @@ _WIDGET_JS = r"""
     .catch(function () {});
   }
   beat();
-  setInterval(beat, 60000);
+  beatTimer = setInterval(beat, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) beat(); });
   // Mgeni akifunga ukurasa, dashibodi ya mmiliki inaona papo hapo
   window.addEventListener('pagehide', function () {
     var v = getVisitor();
-    if (!v || !CFG.goneUrl || !navigator.sendBeacon) return;
+    if (stopped || !v || !CFG.goneUrl || !navigator.sendBeacon) return;
     try { navigator.sendBeacon(CFG.goneUrl, new Blob([JSON.stringify({ visitor: v })], { type: 'text/plain' })); } catch (e) {}
   });
 
