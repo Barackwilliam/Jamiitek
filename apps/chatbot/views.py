@@ -1856,19 +1856,10 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
             greeting = re.sub(r'\s+([!?.,])', r'\1', greeting)
             greeting = re.sub(r'\s{2,}', ' ', greeting)
         greeting = greeting.strip()
+        # Salamu peke yake (swali moja). Jina na namba vinaulizwa na AI baadaye,
+        # wakati unaofaa (apps/chatbot/flow.py) — si mara moja kama "lango".
         _send_and_save(wa, conv, from_phone, greeting)
-
-        if bot.collect_name and not conv.customer_name:
-            # Ask for name
-            ask_name_msg = bot.ask_name_msg
-            _send_and_save(wa, conv, from_phone, ask_name_msg)
-            _set_conv_state(conv, 'collect_name')
-        elif bot.collect_phone and not conv.metadata.get('phone_collected'):
-            ask_phone_msg = "Tafadhali nipe namba yako ya simu ili tuweze kuwasiliana nawe. 📱"
-            _send_and_save(wa, conv, from_phone, ask_phone_msg)
-            _set_conv_state(conv, 'collect_phone')
-        else:
-            _set_conv_state(conv, 'chat')
+        _set_conv_state(conv, 'chat')
         return
 
     # ── State: COLLECT_NAME ────────────────────────────────────────
@@ -2069,6 +2060,10 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     if len(final_text) > 1500:
         final_text = final_text[:1500] + ' …'
 
+    # Kumbuka jina/namba aliyotoa mgeni sasa hivi (flow.py) kabla AI haijajibu
+    from . import flow
+    flow.learn(bot, conv, text)
+
     # AI response
     ai     = BotAIEngine(bot)
     result = ai.get_response(conv, final_text)
@@ -2082,6 +2077,7 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
         ai_model=result.get('model', ''),
         latency_ms=result.get('latency_ms', 0),
     )
+    flow.after_reply(conv, reply)
 
     if sub and result.get('success'):
         plans.use_message(bot)
