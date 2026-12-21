@@ -848,11 +848,15 @@ def chatbot_conversations(request):
     total_msgs    = c['msgs']
 
     # Wanaosubiri binadamu wanatangulia — hao ndio wanaoweza kuondoka.
-    # Hakuna anayesubiri (kawaida)? Hakuna swali.
-    waiting = (inbox.decorate(convs.filter(is_human_handoff=True).order_by('handoff_at'))
-               if c['waiting'] else [])
-
-    rows = inbox.decorate(inbox.with_last_message(convs)[:inbox.LIST_LIMIT])
+    # Orodha na wanaosubiri vinatoka kwenye swali MOJA: wanaosubiri wote
+    # kwanza, kisha wa karibuni. Safu LIST_LIMIT za karibuni zaidi kati ya
+    # wote lazima ziwe ndani ya seti hii, kwa hiyo zinapangwa upya hapa.
+    from django.db.models import F
+    both = inbox.decorate(inbox.with_last_message(convs).order_by(
+        F('is_human_handoff').desc(), '-last_message_at')[:inbox.LIST_LIMIT + c['waiting']])
+    waiting = sorted((r for r in both if r.is_human_handoff),
+                     key=lambda r: r.handoff_at or r.last_message_at)
+    rows = sorted(both, key=lambda r: r.last_message_at, reverse=True)[:inbox.LIST_LIMIT]
     all_tags = sorted({t for r in rows for t in (r.tags or [])})
 
     return render(request, 'chatbot/portal/conversations.html', {
@@ -981,15 +985,26 @@ def chatbot_contacts(request):
         w.writerows(crm.csv_rows(rows))
         return resp
 
-    rows = crm.contacts(bot, q=q, tag=tag, channel=channel)
-    from django.db.models import Count, Q
-    totals = bot.conversations.aggregate(
-        total=Count('id'), web=Count('id', filter=Q(customer_phone__startswith='w')),
-        banned=Count('id', filter=Q(is_banned=True)))
+    # Safu, hesabu za vichujio na tag: swali MOJA (awali 5). Tag za kichujio
+    # zinatoka kwenye safu zilizopo; orodha ikiwa imechujwa au ni tupu tu
+    # ndipo database inaulizwa tena.
+    rows = crm.contacts(bot, q=q, tag=tag, channel=channel, totals=True)
+    if rows:
+        r0 = rows[0]
+        totals = {'total': r0._t_total or 0, 'web': r0._t_web or 0, 'banned': r0._t_banned or 0}
+    else:
+        from django.db.models import Count, Q
+        totals = bot.conversations.aggregate(
+            total=Count('id'), web=Count('id', filter=Q(customer_phone__startswith='w')),
+            banned=Count('id', filter=Q(is_banned=True)))
     totals['whatsapp'] = totals['total'] - totals['web']
+    if q or tag or channel or len(rows) >= crm.LIST_LIMIT:
+        tag_choices = crm.tag_options(bot)
+    else:
+        tag_choices = sorted({t for r in rows for t in (r.tags or [])})
     return render(request, 'chatbot/portal/contacts.html', {
         'client': client, 'bot': bot, 'contacts': rows, 'q': q, 'tag': tag,
-        'channel': channel, 'tags': crm.tag_options(bot), 'totals': totals,
+        'channel': channel, 'tags': tag_choices, 'totals': totals,
         'list_limit': crm.LIST_LIMIT, 'is_truncated': len(rows) >= crm.LIST_LIMIT,
         'filtered': bool(q or tag or channel),
     })
@@ -1084,7 +1099,14 @@ def chatbot_conversation_detail(request, conv_id):
     client, bot = _client_and_bot(request)
     if not bot:
         return redirect('chatbot_setup_wizard')
-    conv   = get_object_or_404(Conversation, id=conv_id, bot=bot)
+    # Ticket iliyo wazi inakuja pamoja na mazungumzo (badala ya swali la
+    # ziada kutoka kwenye template)
+    from django.db.models import OuterRef, Subquery
+    from .models import Ticket
+    open_ticket = (Ticket.objects.filter(conversation=OuterRef('pk'), status='open')
+                   .order_by('-created_at').values('number')[:1])
+    conv   = get_object_or_404(Conversation.objects.annotate(open_ticket=Subquery(open_ticket)),
+                               id=conv_id, bot=bot)
 
     # ── Namba ya kufungua WhatsApp ─────────────────────────────────
     # WhatsApp sasa inatumia LID (tarakimu 15) badala ya namba kwa
@@ -2806,9 +2828,14 @@ def chatbot_knowledge(request):
         d.body = documents.body_of(d.content)
     # "Jaribu swali": taarifa zipi bot ingetumia (bila kuita AI)
     # Orodha mbili tu (si maswali manne ya hesabu tofauti)
-    open_gaps = list(gaps.filter(status__in=['open', 'drafted']))
-    answered = list(gaps.filter(status='answered')[:20])
-    answered_count = (len(answered) if len(answered) < 20
+    # Maswali yote (wazi + yaliyojibiwa) kwa swali MOJA, kisha yanagawanywa.
+    # Kikomo kikifikiwa tu ndipo hesabu ya yaliyojibiwa inaulizwa kando.
+    GAP_CAP = 2000
+    every = list(gaps.filter(status__in=['open', 'drafted', 'answered'])[:GAP_CAP])
+    open_gaps = [g for g in every if g.status != 'answered']
+    all_answered = [g for g in every if g.status == 'answered']
+    answered = all_answered[:20]
+    answered_count = (len(all_answered) if len(every) < GAP_CAP
                       else gaps.filter(status='answered').count())
     trial = None
     question = (request.GET.get('jaribu') or '').strip()[:300]

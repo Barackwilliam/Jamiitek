@@ -95,7 +95,8 @@ def chatbot_bots(request):
     client, current = account.resolve(request)
     if not client:
         return redirect('chatbot_setup_wizard')
-    bots = list(BotConfig.objects.filter(client=client).order_by('created_at'))
+    # Bot zote, kifurushi chao na bot ya kwanza (_jb_primary) kwa swali MOJA
+    bots = list(account.bots_with_extras(client=client).order_by('created_at'))
 
     if request.method == 'POST':
         action = request.POST.get('action', '')
@@ -115,14 +116,17 @@ def chatbot_bots(request):
             return redirect('/chatbot/setup/?step=1&edit=1')
         return redirect('chatbot_bots')
 
-    primary = plans.primary_bot(client) if bots else None
+    # Bot ya kwanza yenye kifurushi, na idadi ya bot, kutoka kwenye orodha
+    # iliyopo (awali maswali 5 zaidi: primary_bot mara 2, count, tier…)
+    primary = next((b for b in bots if b.pk == b._jb_primary), None)
+    max_bots = plans.MAX_BOTS.get(plans.tier(primary), 1) if primary else 1
     return render(request, 'chatbot/portal/bots.html', {
         'bot': current,
         'bots': bots,
         'current': current,
         'primary': primary,
-        'can_add': plans.can_add_bot(client),
-        'max_bots': plans.MAX_BOTS.get(plans.tier(primary), 1) if primary else 1,
+        'can_add': bool(primary) and len(bots) < max_bots,
+        'max_bots': max_bots,
     })
 
 
