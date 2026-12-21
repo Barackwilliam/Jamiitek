@@ -121,3 +121,46 @@ class LookCookieTests(_WidgetMixin, TestCase):
         self.client.cookies['jb_look'] = '"><script>.x'
         self.assertIn('data-skin="royal" data-design="studio"',
                       self.client.get('/chatbot/dashboard/').content.decode())
+
+
+class DeliveredSoundTests(_WidgetMixin, TestCase):
+    """William (Des 21 2026): aliyetuma anasikia mlio ujumbe ukishamfikia mwenzake."""
+    def setUp(self):
+        super().setUp()
+        pulse.reset()
+
+    def events(self, start):
+        return [e for e in pulse.snapshot(self.bot.id, start)['events']]
+
+    def test_dashboard_hears_when_the_visitor_got_the_reply(self):
+        from apps.chatbot import livechat
+        livechat.human_reply(self.web, 'Nipo hapa')
+        start = pulse.snapshot(self.bot.id)['seq']
+        self.assertEqual(self.events(start), [])          # bado haijamfikia mgeni
+        r = self.client.get(f'/chatbot/web/{self.bot.id}/poll/', {'visitor': RAW})
+        self.assertEqual([m['text'] for m in r.json()['messages']], ['Nipo hapa'])
+        self.assertEqual([(e['kind'], e['ch']) for e in self.events(start)], [('delivered', 'web')])
+        start = pulse.snapshot(self.bot.id)['seq']
+        self.client.get(f'/chatbot/web/{self.bot.id}/poll/', {'visitor': RAW, 'after': r.json()['cursor']})
+        self.assertEqual(self.events(start), [])          # mara moja tu
+
+    def test_dashboard_hears_when_whatsapp_took_the_reply(self):
+        from apps.chatbot import livechat
+        from apps.chatbot.models import Conversation
+        from apps.tests_jamiibot_live import _wa
+        conv = Conversation.objects.create(bot=self.bot, customer_phone='255711999888')
+        start = pulse.snapshot(self.bot.id)['seq']
+        with mock.patch('apps.chatbot.bridge.BaileysHandler', return_value=_wa(ok=False)):
+            livechat.human_reply(conv, 'Mzigo utafika kesho')
+        self.assertEqual(self.events(start), [])          # haikufika: hakuna mlio
+        with mock.patch('apps.chatbot.bridge.BaileysHandler', return_value=_wa()):
+            livechat.human_reply(conv, 'Mzigo utafika kesho')
+        self.assertEqual([(e['kind'], e['ch']) for e in self.events(start)], [('delivered', 'whatsapp')])
+
+    def test_widget_and_dashboard_carry_both_sounds(self):
+        js = self.widget_js()
+        self.assertIn("ding('out')", js)
+        self.assertIn("ding('in')", js)
+        self.client.force_login(self.bot.client.user)
+        html = self.client.get('/chatbot/dashboard/').content.decode()
+        self.assertIn("ev.kind==='delivered'", html)

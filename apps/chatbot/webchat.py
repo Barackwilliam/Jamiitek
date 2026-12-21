@@ -522,6 +522,10 @@ def web_poll(request, bot_id):
     msgs = livechat.pending(conv, cursor)
     if msgs:
         cursor = msgs[-1].created_at
+        if any(m.ai_model == livechat.HUMAN for m in msgs):
+            # Jibu la mmiliki limemfikia mgeni: dashibodi inapiga mlio wa 'umefika'
+            from . import pulse
+            pulse.event(bot.id, 'delivered', {'conv': str(conv.id), 'ch': 'web'})
 
     resp = _cors(JsonResponse({
         'messages': [{'id': str(m.id), 'text': m.content,
@@ -897,7 +901,8 @@ _WIDGET_JS = r"""
       if (d.visitor) setVisitor(d.visitor);
       if (d.cursor && !cursor) cursor = d.cursor;
       setState(d);
-      renderSequential(d.replies || [CFG.greeting], 0, function () { schedulePoll(0); });
+      quietIn = true;
+      renderSequential(d.replies || [CFG.greeting], 0, function () { quietIn = false; schedulePoll(0); });
     })
     .catch(function () {
       typing.remove();
@@ -914,9 +919,10 @@ _WIDGET_JS = r"""
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: text, visitor: getVisitor() })
     })
-    .then(function (r) { return r.json(); })
+    .then(function (r) { if (r.ok) ding('out'); return r.json(); })
     .then(function (d) {
       typing.remove();
+      lastIn = Date.now() - 1200;   // mlio wa jibu usigongane na wa 'umefika'
       if (d.visitor) setVisitor(d.visitor);
       // Ujumbe wa nje ya saa za kazi umerudi hapa; poll isiurudie
       if (d.cursor) cursor = d.cursor;
@@ -1100,6 +1106,33 @@ _WIDGET_JS = r"""
     }, delay);
   }
 
+  // ── Mlio (William, Des 21 2026): anayepokea anasikia mlio, na aliyetuma
+  // anasikia mlio mdogo ujumbe wake ukishafika. Kivinjari kinaruhusu sauti
+  // baada ya mgeni kugusa kidirisha tu, kwa hiyo AudioContext inaundwa hapo.
+  var actx = null, lastIn = 0, quietIn = false;
+  function unlockSound() {
+    try {
+      if (!actx) { var C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  }
+  function ding(kind) {
+    if (!actx || actx.state !== 'running') return;
+    try {
+      var t = actx.currentTime, notes = kind === 'out' ? [660, 990] : [880, 1320];
+      notes.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), at = t + i * (kind === 'out' ? .07 : .12);
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(kind === 'out' ? 0.09 : 0.16, at + .02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + (kind === 'out' ? .18 : .35));
+        o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + .4);
+      });
+    } catch (e) {}
+  }
+  root.addEventListener('pointerdown', unlockSound, { passive: true });
+  root.addEventListener('keydown', unlockSound);
+
   // ── UI helpers ─────────────────────────────────────────────
   function addBubble(text, dir, human) {
     var b = document.createElement('div');
@@ -1114,6 +1147,7 @@ _WIDGET_JS = r"""
     if (dir === 'in' && !opened) {
       unread++; badge.textContent = unread; badge.style.display = 'flex';
     }
+    if (dir === 'in' && !quietIn && Date.now() - lastIn > 1500) { lastIn = Date.now(); ding('in'); }
   }
 
   function addCall(number) {

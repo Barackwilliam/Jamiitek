@@ -799,7 +799,17 @@ setTimeout(function(){document.querySelectorAll('.jt-msg').forEach(function(m){m
         o.connect(g);g.connect(audio.destination);o.start(t+i*.12);o.stop(t+i*.12+.4)});
     }catch(_){}
   }
-  document.addEventListener('pointerdown',function(){try{if(audio&&audio.state==='suspended')audio.resume()}catch(_){}},{passive:true});
+  /* Mlio mdogo: jibu lako limemfikia mteja (kidirisha kimelichukua / WhatsApp imelipokea) */
+  function sent(){
+    try{
+      if(!audio){var C=window.AudioContext||window.webkitAudioContext; if(!C)return; audio=new C()}
+      var t=audio.currentTime;
+      [660,990].forEach(function(f,i){var o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;
+        g.gain.setValueAtTime(0.0001,t+i*.07);g.gain.exponentialRampToValueAtTime(0.1,t+i*.07+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+i*.07+.18);
+        o.connect(g);g.connect(audio.destination);o.start(t+i*.07);o.stop(t+i*.07+.25)});
+    }catch(_){}
+  }
+  document.addEventListener('pointerdown',function(){try{if(!audio){var C=window.AudioContext||window.webkitAudioContext;if(C)audio=new C()}if(audio&&audio.state==='suspended')audio.resume()}catch(_){}},{passive:true});
   function title(){
     if(baseTitle===null)baseTitle=document.title.replace(/^\(\d+\) /,'');
     document.title=(unread?'('+unread+') ':'')+baseTitle;
@@ -834,7 +844,7 @@ setTimeout(function(){document.querySelectorAll('.jt-msg').forEach(function(m){m
       if(x.status===403){K=null;return}
       try{var d=JSON.parse(x.responseText)}catch(_){return}
       online(d.online||0);
-      if(last>=0)(d.events||[]).forEach(toast);
+      if(last>=0)(d.events||[]).forEach(function(ev){if(ev.kind==='delivered')sent();else toast(ev)});
       last=d.seq||last;
     };
     x.onerror=x.ontimeout=function(){busy=false};
