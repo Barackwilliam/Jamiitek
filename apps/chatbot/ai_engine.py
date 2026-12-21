@@ -298,6 +298,11 @@ class BotAIEngine:
                 ),
             })
 
+        # Mtiririko: tunachojua kuhusu mgeni (jina, namba) na kanuni za
+        # kuuliza swali moja kwa wakati (apps/chatbot/flow.py).
+        from . import flow
+        messages.append({"role": "system", "content": flow.context_text(self.bot, conversation)})
+
         # Oda za mteja huyu — ukweli kutoka database, si kumbukumbu ya AI.
         from . import brain
         orders = brain.orders_text(conversation)

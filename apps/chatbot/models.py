@@ -11,11 +11,6 @@ from django.core.validators import RegexValidator
 from apps.crypto import EncryptedJSONField, mask
 
 
-# Swali la jina baada ya salamu — Kiswahili cha kawaida, si tafsiri ya "By the way".
-ASK_NAME_SW = "Naomba nikufahamu, jina lako nani? 😊"
-ASK_NAME_EN = "May I have your name? 😊"
-
-
 # ─────────────────────────────────────────────
 # SUBSCRIPTION PLANS
 # ─────────────────────────────────────────────
@@ -403,15 +398,6 @@ class BotConfig(models.Model):
     @property
     def is_connected(self):
         return self.connection_status == 'connected'
-
-    @property
-    def ask_name_msg(self):
-        """Swali la jina baada ya salamu (WhatsApp na chat ya website).
-
-        Zamani lilikuwa "Kwa njia, nikuite nani?" — tafsiri ya neno kwa neno
-        ya "By the way"; kwa Kiswahili inasomeka kama kosa ("njia" badala ya "jina").
-        """
-        return ASK_NAME_EN if self.language == 'en' else ASK_NAME_SW
 
     def build_system_prompt(self, question='', context=''):
         """

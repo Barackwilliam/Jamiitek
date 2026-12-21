@@ -361,19 +361,10 @@ def web_chat(request, bot_id):
         if is_new:
             Message.objects.create(conversation=conv, role='assistant', content=greeting,
                                    ai_model=triggers.AI_MODEL if opener else '')
+            # Salamu peke yake (swali moja). Jina na namba vinaulizwa na AI
+            # baadaye, wakati unaofaa (apps/chatbot/flow.py).
             meta = conv.metadata or {}
-            if bot.collect_name and not conv.customer_name:
-                ask = bot.ask_name_msg
-                replies.append(ask)
-                Message.objects.create(conversation=conv, role='assistant', content=ask)
-                meta['state'] = 'collect_name'
-            elif bot.collect_phone and not meta.get('phone_collected'):
-                ask = "Tafadhali nipe namba yako ya simu ili tuweze kuwasiliana nawe. 📱"
-                replies.append(ask)
-                Message.objects.create(conversation=conv, role='assistant', content=ask)
-                meta['state'] = 'collect_phone'
-            else:
-                meta['state'] = 'chat'
+            meta['state'] = 'chat'
             conv.metadata = meta
             conv.save(update_fields=['metadata'])
         else:
