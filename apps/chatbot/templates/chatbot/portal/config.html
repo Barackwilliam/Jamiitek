@@ -1,79 +1,79 @@
 {% extends 'chatbot/portal/base.html' %}
-{% block title %}Configure — {{ bot.bot_name }}{% endblock %}
-{% block page_title %}Configure Bot{% endblock %}
-{% block breadcrumb %}{{ bot.bot_name }} / Settings{% endblock %}
+{% load jb_i18n %}
+{% block title %}{% t "Configure Bot" %} — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}{% t "Configure Bot" %}{% endblock %}
+{% block breadcrumb %}{{ bot.bot_name }}{% endblock %}
 {% block content %}
 <style>
-@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.f0{animation:fadeUp .3s ease both}.f1{animation:fadeUp .3s .06s ease both}
+/* Mipangilio ya bot (Des 21 2026): muundo wa dashibodi mpya */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.f0{animation:fadeUp .3s var(--jt-ease) both}.f1{animation:fadeUp .3s .05s var(--jt-ease) both}
+@media(prefers-reduced-motion:reduce){.f0,.f1,.tab-pane{animation:none!important}}
 
-/* TABS */
-.cfg-tabs{display:flex;gap:4px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:24px;flex-wrap:wrap}
-.cfg-tab{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);border:none;background:transparent;font-family:var(--body)}
-.cfg-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
-.cfg-tab.active{background:linear-gradient(135deg,rgba(245,166,35,.2),rgba(245,166,35,.1));color:var(--text);border:1px solid rgba(245,166,35,.25);box-shadow:0 2px 12px rgba(245,166,35,.15)}
-.cfg-tab i{font-size:13px;opacity:.8}
-.tab-pane{display:none;animation:fadeUp .25s ease both}
+/* VICHUPO */
+.cfg-tabs{display:flex;gap:4px;background:rgba(255,255,255,.035);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.cfg-tabs::-webkit-scrollbar{display:none}
+.cfg-tab{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 15px;border-radius:10px;border:1px solid transparent;background:none;font:600 13.5px/1 var(--body);color:var(--text-2);cursor:pointer;white-space:nowrap;flex-shrink:0;
+  transition:background .15s var(--jt-ease),color .15s var(--jt-ease)}
+@media(hover:hover){.cfg-tab:hover{color:var(--text);background:rgba(255,255,255,.05)}}
+.cfg-tab.active{background:var(--gold);color:#1a1100;box-shadow:0 6px 18px -8px rgba(245,166,35,.7)}
+.cfg-tab i{font-size:13px}
+.tab-pane{display:none;animation:fadeUp .22s var(--jt-ease) both}
 .tab-pane.active{display:block}
 
-/* SECTION DIVIDER */
-.cfg-section{display:flex;align-items:center;gap:12px;margin:22px 0 16px}
-.cfg-section span{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;white-space:nowrap}
-.cfg-section::before,.cfg-section::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.05)}
+/* KIGAWANYO */
+.cfg-section{display:flex;align-items:center;gap:12px;margin:22px 0 14px}
+.cfg-section span{font:600 13px/1 var(--head);color:var(--text-2);white-space:nowrap}
+.cfg-section::after{content:'';flex:1;height:1px;background:var(--border)}
 
-/* ITEM CARDS */
-.item-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:background .15s var(--jt-ease),color .15s var(--jt-ease)}
-.item-card:hover{border-color:rgba(245,166,35,.2);background:rgba(245,166,35,.03)}
-.item-ico{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
-.item-title{font-weight:700;color:var(--text);font-size:13px}
-.item-meta{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px}
-.item-price{font-family:var(--mono);font-size:11px;color:var(--green);margin-top:3px}
-.del-btn{width:32px;height:32px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.15);color:rgba(239,68,68,.6);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);flex-shrink:0;margin-left:auto}
-.del-btn:hover{background:rgba(239,68,68,.2);color:var(--red);border-color:rgba(239,68,68,.3)}
+/* VITU (huduma, FAQ…) */
+.item-card{display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:8px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.035);transition:border-color .15s var(--jt-ease)}
+@media(hover:hover){.item-card:hover{border-color:var(--border-s)}}
+.item-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.item-title{font-weight:600;color:var(--text);font-size:14px}
+.item-meta{font-size:12.5px;color:var(--text-3);margin-top:2px}
+.item-price{font-size:12.5px;font-weight:600;color:#86EFAC;margin-top:3px}
+.del-btn{width:38px;height:38px;border-radius:11px;background:var(--red-d);border:1px solid rgba(240,106,96,.25);color:#FCA5A5;display:grid;place-items:center;font-size:13px;cursor:pointer;flex-shrink:0}
+@media(hover:hover){.del-btn:hover{background:var(--red);color:#fff}}
 
-/* ADD BOX */
-.add-box{background:rgba(255,255,255,.02);border:1.5px dashed rgba(255,255,255,.07);border-radius:14px;padding:20px;transition:border-color .2s}
-.add-box:focus-within{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.03)}
-.add-box-head{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+/* KUONGEZA */
+.add-box{border-radius:16px;padding:18px;background:rgba(255,255,255,.025);border:1.5px dashed var(--border-2);transition:border-color .15s}
+.add-box:focus-within{border-color:rgba(245,166,35,.5);border-style:solid}
+.add-box-head{font:600 14px/1.3 var(--head);color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
 
-/* TOGGLE */
-.toggle-block{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+/* SWICHI */
+.toggle-block{border-radius:16px;border:1px solid var(--border);background:rgba(255,255,255,.03);overflow:hidden}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer}
 .toggle-row:last-child{border-bottom:none}
-.toggle-row:hover{background:rgba(255,255,255,.02)}
-.tl{font-weight:600;color:var(--text);font-size:13.5px}
-.ts{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
-.toggle-sw{position:relative;width:44px;height:25px;flex-shrink:0}
-.toggle-sw input{display:none}
-.toggle-sw .slider{position:absolute;inset:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.07);border-radius:100px;cursor:pointer;transition:.3s}
-.toggle-sw input:checked + .slider{background:var(--green);border-color:transparent;box-shadow:0 0 10px rgba(34,197,94,.4)}
-.toggle-sw .slider::before{content:'';position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.3s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
-.toggle-sw input:checked + .slider::before{left:21px}
+.tl{font-weight:600;color:var(--text);font-size:14px}
+.ts{font-size:12.5px;color:var(--text-3);margin-top:3px;line-height:1.45}
+.toggle-sw{position:relative;width:48px;height:28px;flex-shrink:0}
+.toggle-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.toggle-sw .slider{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:99px;transition:background .2s var(--jt-ease)}
+.toggle-sw input:checked + .slider{background:var(--green)}
+.toggle-sw input:focus-visible + .slider{outline:2px solid var(--gold);outline-offset:2px}
+.toggle-sw .slider::before{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s var(--jt-ease);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.toggle-sw input:checked + .slider::before{transform:translateX(20px)}
 
-/* WEBHOOK BOX */
-.webhook-card{background:rgba(34,197,94,.04);border:1px solid rgba(34,197,94,.12);border-radius:13px;padding:16px}
-.wh-label{font-family:var(--mono);font-size:10px;color:rgba(34,197,94,.5);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
-.wh-url{font-family:var(--mono);font-size:12px;color:var(--green);word-break:break-all;line-height:1.6}
-.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--green);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);margin-top:8px}
-.copy-btn:hover{background:rgba(34,197,94,.15)}
+/* WEBHOOK */
+.webhook-card{border-radius:14px;padding:16px;background:rgba(8,22,40,.6);border:1px solid var(--border-2)}
+.wh-label{font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:8px}
+.wh-url{font-family:var(--mono);font-size:12.5px;color:var(--text);word-break:break-all;line-height:1.6}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;background:var(--gold-d);border:1px solid rgba(245,166,35,.3);border-radius:10px;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer}
 
-/* ── MOBILE ── */
 @media(max-width:600px){
-  .cfg-tabs{gap:3px}
-  .cfg-tab{padding:8px 11px;font-size:12px}
   .item-card{flex-wrap:wrap}
-  .toggle-row{gap:10px}
 }
 </style>
 
 <!-- TAB NAVIGATION -->
 <div class="cfg-tabs f0">
-  <button class="cfg-tab active" onclick="showTab('basic',this)"><i class="fas fa-robot"></i> Identity</button>
-  <button class="cfg-tab" onclick="showTab('messages',this)"><i class="fas fa-comment-dots"></i> Messages</button>
-  <button class="cfg-tab" onclick="showTab('services',this)"><i class="fas fa-briefcase"></i> Services <span style="font-family:var(--mono);font-size:10px;opacity:.6">({{ services|length }})</span></button>
-  <button class="cfg-tab" onclick="showTab('faqs',this)"><i class="fas fa-question-circle"></i> FAQs <span style="font-family:var(--mono);font-size:10px;opacity:.6">({{ faqs|length }})</span></button>
-  <button class="cfg-tab" onclick="showTab('whatsapp',this)"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</button>
-  <button class="cfg-tab" onclick="showTab('ai',this)"><i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6"></i> AI</button>
+  <button type="button" class="cfg-tab active" onclick="showTab('basic',this)"><i class="fas fa-robot"></i> {% t "Identity" %}</button>
+  <button type="button" class="cfg-tab" onclick="showTab('messages',this)"><i class="fas fa-comment-dots"></i> {% t "Messages" %}</button>
+  <button type="button" class="cfg-tab" onclick="showTab('services',this)"><i class="fas fa-briefcase"></i> {% t "Services" %} <span style="font-size:12px;opacity:.7">({{ services|length }})</span></button>
+  <button type="button" class="cfg-tab" onclick="showTab('faqs',this)"><i class="fas fa-question-circle"></i> FAQs <span style="font-size:12px;opacity:.7">({{ faqs|length }})</span></button>
+  <button type="button" class="cfg-tab" onclick="showTab('whatsapp',this)"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+  <button type="button" class="cfg-tab" onclick="showTab('ai',this)"><i class="fas fa-wand-magic-sparkles"></i> AI</button>
 </div>
 
 <!-- ══ IDENTITY TAB ══════════════════════════════════════ -->
@@ -118,9 +118,9 @@
     <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-comment-dots" style="color:var(--cyan)"></i> Bot Messages</span></div>
     <div class="jt-card-body">
       <form method="post">{% csrf_token %}<input type="hidden" name="section" value="messages">
-        <div class="mb-3"><label class="f-label" style="color:var(--green)">Greeting Message</label><textarea name="greeting_msg" class="f-input">{{ bot.greeting_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">Sent to every new customer</div></div>
-        <div class="mb-3"><label class="f-label" style="color:var(--yellow)">Fallback Message</label><textarea name="fallback_msg" class="f-input">{{ bot.fallback_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When AI can't understand</div></div>
-        <div class="mb-4"><label class="f-label" style="color:#F5A623">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
+        <div class="mb-3"><label class="f-label" style="color:var(--green)">Greeting Message</label><textarea name="greeting_msg" class="f-input">{{ bot.greeting_msg }}</textarea><div style="font-size:12px;color:var(--text3);margin-top:5px">Sent to every new customer</div></div>
+        <div class="mb-3"><label class="f-label" style="color:var(--yellow)">Fallback Message</label><textarea name="fallback_msg" class="f-input">{{ bot.fallback_msg }}</textarea><div style="font-size:12px;color:var(--text3);margin-top:5px">When AI can't understand</div></div>
+        <div class="mb-4"><label class="f-label" style="color:#F5A623">Human Handoff</label><textarea name="human_handoff_msg" class="f-input">{{ bot.human_handoff_msg }}</textarea><div style="font-size:12px;color:var(--text3);margin-top:5px">When customer wants a real person</div></div>
         <div class="cfg-section"><span>Data Collection</span></div>
         <div class="toggle-block mb-4">
           <div class="toggle-row"><div><div class="tl">Ask for customer name</div><div class="ts">Bot asks "What's your name?" at start</div></div><label class="toggle-sw"><input type="checkbox" name="collect_name" {% if bot.collect_name %}checked{% endif %}><span class="slider"></span></label></div>
@@ -223,7 +223,7 @@
       </div>
       {% endif %}
       <div class="jt-card" style="background:rgba(37,211,102,.03);border-color:rgba(37,211,102,.1)">
-        <div class="jt-card-body" style="padding:14px 16px;font-family:var(--mono);font-size:11px;color:var(--text3);line-height:1.7">
+        <div class="jt-card-body" style="padding:14px 16px;font-size:12.5px;color:var(--text3);line-height:1.7">
           <div style="color:var(--green);font-weight:700;margin-bottom:8px">Setup Guide</div>
           1. Go to <a href="https://developers.facebook.com" target="_blank" style="color:var(--cyan)">developers.facebook.com</a><br>
           2. Your App → WhatsApp → API Setup<br>
@@ -239,7 +239,7 @@
 <!-- ══ AI TAB ═══════════════════════════════════════════ -->
 <div class="tab-pane" id="tab-ai">
   <div class="jt-card f1" style="max-width:640px">
-    <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6"></i> Your bot's AI</span></div>
+    <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-wand-magic-sparkles" style="color:var(--gold)"></i> Your bot's AI</span></div>
     <div class="jt-card-body">
       <p class="ts mb-3" style="color:var(--text2);line-height:1.7">JamiiTek AI is free and included: Gemini Flash for natural Swahili, with Groq as backup. To use another AI, choose it and paste your own API key. If your key fails, the bot replies with Groq.</p>
       <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="section" value="ai">

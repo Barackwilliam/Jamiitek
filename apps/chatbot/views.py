@@ -1095,9 +1095,19 @@ def chatbot_reports(request):
     except ValueError:
         days = 7
     rep = crm.report(bot, days)
+    # Chati zinachorwa na HTML/CSS (awali Chart.js ~200KB kutoka CDN kila ziara)
+    peak = max([d['web'] + d['wa'] for d in rep['daily']] + [1])
+    day_bars = [{**d, 'n': d['web'] + d['wa'],
+                 'web_pct': round(d['web'] * 100 / peak), 'wa_pct': round(d['wa'] * 100 / peak),
+                 'label': d['date'] if (len(rep['daily']) <= 7 or i % 5 == 0 or i == len(rep['daily']) - 1) else ''}
+                for i, d in enumerate(rep['daily'])]
+    hpeak = max(rep['hours'] + [1])
+    hour_bars = [{'h': h, 'n': n, 'pct': round(n * 100 / hpeak), 'label': f'{h:02d}' if h % 6 == 0 else ''}
+                 for h, n in enumerate(rep['hours'])]
     return render(request, 'chatbot/portal/reports.html', {
         'client': client, 'bot': bot, 'r': rep, 'periods': crm.PERIODS,
         'daily_json': json.dumps(rep['daily']), 'hours_json': json.dumps(rep['hours']),
+        'day_bars': day_bars, 'hour_bars': hour_bars,
     })
 
 

@@ -1,98 +1,101 @@
 {% extends 'chatbot/portal/base.html' %}
-{% block title %}Conversations — {{ bot.bot_name }}{% endblock %}
-{% block page_title %}Conversations{% endblock %}
-{% block breadcrumb %}{{ bot.bot_name }} / Chats{% endblock %}
+{% load jb_i18n %}
+{% block title %}{% t "Conversations" %} — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}{% t "Conversations" %}{% endblock %}
+{% block breadcrumb %}{% t "Website and WhatsApp in one inbox" %}{% endblock %}
 {% block content %}
 <style>
-@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.f0{animation:fadeUp .3s ease both}.f1{animation:fadeUp .3s .06s ease both}
+/* Mazungumzo (Des 21 2026): muundo wa dashibodi mpya, simu kwanza */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.f0{animation:fadeUp .3s var(--jt-ease) both}.f1{animation:fadeUp .3s .05s var(--jt-ease) both}
+@media(prefers-reduced-motion:reduce){.f0,.f1{animation:none}}
 
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
-.sc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease)}
-.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac,var(--green))}
-.sc:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.sc-ico{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:10px}
-.sc-val{font-family:var(--head);font-size:26px;font-weight:900;color:var(--text);line-height:1;margin-bottom:3px}
-.sc-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.sc{padding:15px 17px;border-radius:16px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));box-shadow:var(--shadow);display:flex;align-items:center;gap:12px}
+.sc-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.sc-val{font:800 22px/1 var(--head);letter-spacing:-.5px;color:var(--text)}
+.sc-lbl{font-size:12px;color:var(--text-2);margin-top:4px}
 
 /* WANAOSUBIRI BINADAMU */
-.wait-panel{background:linear-gradient(140deg,rgba(245,158,11,.11),rgba(245,158,11,.02));
-  border:1.5px solid rgba(245,158,11,.28);border-radius:16px;padding:20px 22px;margin-bottom:20px}
-.wait-h{display:flex;align-items:center;gap:11px;margin-bottom:5px}
-.wait-h i{color:var(--yellow);font-size:17px}
-.wait-t{font-family:var(--head);font-size:16px;color:var(--text);font-weight:800}
-.wait-sub{font-size:12.5px;color:var(--text-2);line-height:1.6;margin-bottom:15px}
-.wait-row{display:flex;align-items:center;gap:13px;padding:12px 0;border-top:1px solid rgba(245,158,11,.14)}
-.wait-who{flex:1;min-width:0}
-.wait-nm{font-size:13.5px;color:var(--text);font-weight:600}
-.wait-mt{font-family:var(--mono);font-size:10.5px;color:var(--text-3);margin-top:2px}
-.wait-btn{border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.12);color:var(--green);
-  border-radius:9px;padding:8px 15px;font-size:12.5px;font-weight:600;cursor:pointer;
-  font-family:inherit;white-space:nowrap}
-.wait-btn:hover{background:rgba(34,197,94,.2)}
-.wait-tip{font-size:11.5px;color:var(--text-3);margin-top:14px;line-height:1.6}
-.wait-tip code{background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;font-size:11px}
+.wait-panel{border-radius:18px;padding:18px 20px;margin-bottom:18px;border:1px solid rgba(242,181,68,.35);
+  background:radial-gradient(120% 140% at 0% 0%,rgba(242,181,68,.16),transparent 60%),rgba(255,255,255,.02);box-shadow:var(--shadow)}
+.wait-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.wait-h i{color:var(--yellow);font-size:16px}
+.wait-t{font:700 16px/1.3 var(--head);color:var(--text)}
+.wait-sub{font-size:13px;color:var(--text-2);line-height:1.55;margin-bottom:12px}
+.wait-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(242,181,68,.16)}
+.wait-who{flex:1;min-width:0;color:inherit}
+.wait-nm{font-size:14px;color:var(--text);font-weight:600}
+.wait-mt{font-size:12px;color:var(--text-3);margin-top:2px}
+.wait-row form{margin:0}
+.wait-btn{min-height:40px;border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.13);color:#86EFAC;border-radius:11px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+@media(hover:hover){.wait-btn:hover{background:rgba(34,197,94,.22)}}
+.wait-tip{font-size:12px;color:var(--text-3);margin-top:10px;line-height:1.6}
+.wait-tip code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:5px;font-size:11.5px;color:var(--text-2)}
 
-/* FILTER */
-.filter-wrap{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border)}
-.f-pill{padding:6px 14px;border-radius:100px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease);font-family:var(--mono)}
-.f-pill.active{background:rgba(245,166,35,.2);border-color:rgba(245,166,35,.4);color:#c4b5fd}
-.f-pill:hover:not(.active){border-color:rgba(255,255,255,.15);color:var(--text)}
-.s-wrap{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:9px;padding:7px 13px;flex:1;max-width:280px}
-.s-wrap:focus-within{border-color:rgba(245,166,35,.3)}
-.s-wrap input{border:none;outline:none;font-size:13px;color:var(--text);background:transparent;flex:1}
-.s-wrap input::placeholder{color:var(--text3)}
+/* VICHUJIO */
+.filter-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
+.f-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px;border-radius:99px;border:1px solid var(--border-2);background:rgba(255,255,255,.04);font:600 12.5px/1 var(--body);color:var(--text-2);cursor:pointer;transition:background .15s var(--jt-ease),color .15s var(--jt-ease),border-color .15s var(--jt-ease)}
+.f-pill.active{background:var(--gold);border-color:var(--gold);color:#1a1100}
+@media(hover:hover){.f-pill:hover:not(.active){border-color:var(--border-s);color:var(--text)}}
+.f-pill .n{opacity:.65;font-weight:700}
+.s-wrap{display:flex;align-items:center;gap:8px;background:rgba(8,22,40,.85);border:1.5px solid var(--border-2);border-radius:11px;padding:0 12px;min-height:40px;flex:1 1 220px;max-width:340px;margin-left:auto}
+.s-wrap:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,166,35,.12)}
+.s-wrap input{border:none;outline:none;font-size:15px;color:var(--text);background:transparent;flex:1;min-width:0}
+.s-wrap input::placeholder{color:var(--text-3)}
+.tag-sel{min-height:36px;background:rgba(8,22,40,.85);border:1px solid var(--border-2);border-radius:99px;padding:5px 12px;color:var(--text);font-size:12.5px}
 
-/* CONV ITEM */
-.conv-item{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .12s;text-decoration:none;color:inherit;position:relative}
-.conv-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;opacity:0;transition:opacity .2s;background:linear-gradient(180deg,var(--purple),var(--cyan))}
-.conv-item:hover{background:rgba(255,255,255,.025)}
-.conv-item:hover::before{opacity:1}
+/* SAFU */
+.conv-item{display:flex;align-items:center;gap:13px;padding:13px 18px;border-bottom:1px solid var(--border);color:inherit;position:relative;transition:background .12s}
+@media(hover:hover){.conv-item:hover{background:var(--card-s)}}
 .conv-item:last-child{border-bottom:none}
-.conv-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(245,166,35,.2)}
-.conv-name{font-weight:700;color:var(--text);font-size:13.5px;line-height:1.2}
-.conv-phone{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px}
-.conv-preview{font-size:12px;color:var(--text2);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px}
-.conv-time{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap}
-.msg-count{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--purple);background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.2);padding:3px 8px;border-radius:6px}
-
-.ch-ico{font-size:10px}
-.ch-web{color:var(--cyan)}
+.conv-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 16px/1 var(--head);flex-shrink:0;background:var(--gold-d);color:var(--gold);position:relative}
+.conv-item[data-channel="whatsapp"] .conv-av{background:rgba(37,211,102,.14);color:#4ADE80}
+.conv-av .ch{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:var(--bg);border:1px solid var(--border-2)}
+.conv-name{font-weight:600;color:var(--text);font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-phone{font-size:12px;color:var(--text-3);margin-top:2px}
+.conv-preview{font-size:13px;color:var(--text-2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-time{font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.msg-count{display:inline-block;font-size:11px;font-weight:700;color:var(--gold);background:var(--gold-d);padding:2px 8px;border-radius:99px}
+.ch-ico{font-size:11px}
+.ch-web{color:var(--gold)}
 .ch-wa{color:#25d366}
 .tag-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
-.tag-chip{font-family:var(--mono);font-size:9.5px;color:var(--text2);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:5px;padding:1px 6px}
-.f-pill .n{opacity:.6;margin-left:4px}
-.tag-sel{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:9px;padding:6px 10px;color:var(--text);font-size:12px;font-family:var(--mono)}
-.list-note{font-family:var(--mono);font-size:10.5px;color:var(--text3);padding:10px 20px;border-top:1px solid var(--border)}
-.no-match{display:none;padding:28px 20px;text-align:center;font-size:12.5px;color:var(--text3)}
+.tag-chip{font-size:11px;color:var(--text-2);background:rgba(255,255,255,.06);border-radius:99px;padding:2px 8px}
+.list-note{font-size:12px;color:var(--text-3);padding:11px 18px;border-top:1px solid var(--border)}
+.no-match{display:none;padding:28px 20px;text-align:center;font-size:13.5px;color:var(--text-3)}
 
-/* QUICK REPLIES */
-.qr-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 18px}
+/* MAJIBU YA HARAKA */
+.qr-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 18px;min-height:52px}
 .qr-card summary::-webkit-details-marker{display:none}
-.qr-card summary .qr-hint{margin-left:auto;font-size:11.5px;color:var(--text3)}
+.qr-card summary .qr-hint{margin-left:auto;font-size:12px;color:var(--text-3)}
+.qr-card[open] summary .qr-hint i{transform:rotate(180deg)}
 .qr-body{padding:0 18px 16px;border-top:1px solid var(--border)}
-.qr-help{font-size:12px;color:var(--text2);line-height:1.6;margin:12px 0}
-.qr-help code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:11px}
-.qr-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.04)}
-.qr-key{font-family:var(--mono);font-size:12px;color:var(--purple);min-width:90px}
-.qr-text{flex:1;font-size:12.5px;color:var(--text);white-space:pre-wrap;word-break:break-word}
-.qr-del{border:none;background:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 6px}
-.qr-del:hover{color:var(--red,#ef4444)}
-.qr-form{display:grid;grid-template-columns:140px 1fr auto;gap:8px;margin-top:12px}
-.qr-form input,.qr-form textarea{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:9px;padding:8px 11px;color:var(--text);font-size:12.5px;font-family:inherit;resize:vertical}
-.qr-err{display:none;color:var(--red,#ef4444);font-size:12px;margin-top:8px}
+.qr-help{font-size:13px;color:var(--text-2);line-height:1.6;margin:12px 0}
+.qr-help code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;font-size:12px}
+.qr-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)}
+.qr-key{font-size:13px;font-weight:600;color:var(--gold);min-width:90px}
+.qr-text{flex:1;font-size:13.5px;color:var(--text);white-space:pre-wrap;word-break:break-word}
+.qr-del{width:36px;height:36px;border-radius:10px;border:1px solid transparent;background:none;color:var(--text-3);cursor:pointer;font-size:13px;flex-shrink:0}
+@media(hover:hover){.qr-del:hover{color:var(--red);border-color:rgba(240,106,96,.3)}}
+.qr-form{display:grid;grid-template-columns:150px 1fr auto;gap:8px;margin-top:12px}
+.qr-form input,.qr-form textarea{min-height:42px;background:rgba(8,22,40,.85);border:1.5px solid var(--border-2);border-radius:11px;padding:9px 12px;color:var(--text);font-size:15px;font-family:inherit;resize:vertical;outline:none}
+.qr-form input:focus,.qr-form textarea:focus{border-color:var(--gold)}
+.qr-err{display:none;color:#FCA5A5;font-size:13px;margin-top:8px}
 
-/* ── MOBILE ── */
-@media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:991px){.stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
-  .conv-preview{max-width:52vw}
-  .conv-item{gap:11px;padding:13px 14px}
-  .conv-time,.msg-count{display:none}
-  .wait-row{flex-wrap:wrap}
-  .wait-btn{width:100%}
+  .sc{padding:12px 13px;gap:10px}.sc-ico{width:34px;height:34px}.sc-val{font-size:19px}
+  .conv-item{gap:11px;padding:12px 14px}
+  .msg-count{display:none}
+  .wait-row{flex-wrap:wrap}.wait-row form,.wait-btn{width:100%}
   .qr-form{grid-template-columns:1fr}
+  .filter-wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:10px 12px}
+  .filter-wrap::-webkit-scrollbar{display:none}
+  .f-pill,.tag-sel{flex-shrink:0}
+  .s-wrap{order:-1;flex:0 0 100%;max-width:none;margin:0}
+  .filter-wrap{flex-wrap:wrap}
 }
-@media(max-width:400px){.stats-row{grid-template-columns:1fr}}
 </style>
 
 <!-- STATS -->
@@ -133,36 +136,35 @@
 {% endif %}
 
 <div class="stats-row f0">
-  <div class="sc" style="--ac:var(--purple)"><div class="sc-ico" style="background:var(--purple-d);color:var(--purple)"><i class="fas fa-comments"></i></div><div class="sc-val">{{ total_convs }}</div><div class="sc-lbl">Total</div></div>
-  <div class="sc" style="--ac:var(--green)"><div class="sc-ico" style="background:var(--green-d);color:var(--green)"><i class="fas fa-comment-dots"></i></div><div class="sc-val">{{ total_msgs }}</div><div class="sc-lbl">Messages</div></div>
-  <div class="sc" style="--ac:var(--cyan)"><div class="sc-ico" style="background:var(--cyan-d);color:var(--cyan)"><i class="fas fa-users"></i></div><div class="sc-val">{{ unique_customers }}</div><div class="sc-lbl">Customers</div></div>
-  <div class="sc" style="--ac:var(--yellow)"><div class="sc-ico" style="background:var(--yellow-d);color:var(--yellow)"><i class="fas fa-clock"></i></div><div class="sc-val">{{ today_convs }}</div><div class="sc-lbl">Today</div></div>
+  <div class="sc"><div class="sc-ico" style="background:var(--gold-d);color:var(--gold)"><i class="fas fa-comments"></i></div><div><div class="sc-val">{{ total_convs }}</div><div class="sc-lbl">{% t "Conversations" %}</div></div></div>
+  <div class="sc"><div class="sc-ico" style="background:var(--green-d);color:var(--green)"><i class="fas fa-message"></i></div><div><div class="sc-val">{{ total_msgs }}</div><div class="sc-lbl">{% t "All messages" %}</div></div></div>
+  <div class="sc"><div class="sc-ico" style="background:rgba(56,189,248,.13);color:#7DD3FC"><i class="fas fa-users"></i></div><div><div class="sc-val">{{ unique_customers }}</div><div class="sc-lbl">{% t "Customers" %}</div></div></div>
+  <div class="sc"><div class="sc-ico" style="background:var(--yellow-d);color:var(--yellow)"><i class="fas fa-clock"></i></div><div><div class="sc-val">{{ today_convs }}</div><div class="sc-lbl">{% t "New today" %}</div></div></div>
 </div>
 
 <!-- QUICK REPLIES -->
 <details class="jt-card qr-card f1" style="padding:0;margin-bottom:16px">
   <summary>
     <i class="fas fa-bolt" style="color:var(--yellow)"></i>
-    <span class="jt-card-title" style="margin:0">Quick replies</span>
-    <span class="qr-hint" id="qrCount">{{ quick_replies|length }} saved · Manage</span>
+    <span class="jt-card-title" style="margin:0">{% t "Quick replies" %}</span>
+    <span class="qr-hint"><span id="qrCount">{{ quick_replies|length }} {% t "saved" %}</span> <i class="fas fa-chevron-down" style="margin-left:6px;transition:transform .2s"></i></span>
   </summary>
   <div class="qr-body">
     <div class="qr-help">
-      Save answers you send often. In any conversation, type <code>/</code> in the reply box
-      and pick one, or type <code>/price</code> to find it fast.
+      {% t "Save answers you send often. In any conversation, type / in the reply box and pick one." %}
     </div>
     <div id="qrList">
       {% for q in quick_replies %}
       <div class="qr-row" data-key="{{ q.key }}"><span class="qr-key">/{{ q.key }}</span><span class="qr-text">{{ q.text }}</span><button type="button" class="qr-del" title="Delete" data-del="{{ q.key }}"><i class="fas fa-trash"></i></button></div>
       {% empty %}
-      <div class="qr-row" id="qrEmpty"><span class="qr-text" style="color:var(--text3)">No quick replies yet.</span></div>
+      <div class="qr-row" id="qrEmpty"><span class="qr-text" style="color:var(--text-3)">{% t "No quick replies yet." %}</span></div>
       {% endfor %}
     </div>
     <form class="qr-form" id="qrForm" data-jt-skip data-url="{% url 'chatbot_quick_replies' %}">
       {% csrf_token %}
-      <input name="key" maxlength="20" placeholder="Name, e.g. price" required>
-      <textarea name="text" rows="1" maxlength="1000" placeholder="Reply text" required></textarea>
-      <button type="submit" class="jt-btn btn-primary btn-sm"><i class="fas fa-plus"></i> Save</button>
+      <input name="key" maxlength="20" placeholder="{% t "Name, e.g. price" %}" required>
+      <textarea name="text" rows="1" maxlength="1000" placeholder="{% t "Reply text" %}" required></textarea>
+      <button type="submit" class="jt-btn btn-gold" id="qrSave"><i class="fas fa-plus"></i> {% t "Save" %}</button>
     </form>
     <div class="qr-err" id="qrErr"></div>
   </div>
@@ -170,20 +172,20 @@
 
 <!-- LIST -->
 <div class="jt-card f1" style="padding:0">
-  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-inbox" style="color:var(--purple)"></i> Inbox · Website and WhatsApp</span></div>
+  <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-inbox" style="color:var(--gold)"></i> {% t "Inbox" %}</span></div>
   <div class="filter-wrap">
-    <button class="f-pill active" data-f="all">All</button>
-    <button class="f-pill" data-f="waiting">🤝 Waiting<span class="n">{{ waiting_count }}</span></button>
-    <button class="f-pill" data-f="web"><i class="fas fa-globe ch-web"></i> Website<span class="n">{{ counts.web }}</span></button>
-    <button class="f-pill" data-f="whatsapp"><i class="fab fa-whatsapp ch-wa"></i> WhatsApp<span class="n">{{ counts.whatsapp }}</span></button>
-    {% if counts.banned %}<button class="f-pill" data-f="banned">🚫 Banned<span class="n">{{ counts.banned }}</span></button>{% endif %}
+    <button type="button" class="f-pill active" data-f="all">{% t "All" %}</button>
+    <button type="button" class="f-pill" data-f="waiting"><i class="fas fa-hand"></i> {% t "Waiting" %}<span class="n">{{ waiting_count }}</span></button>
+    <button type="button" class="f-pill" data-f="web"><i class="fas fa-globe"></i> {% t "Website" %}<span class="n">{{ counts.web }}</span></button>
+    <button type="button" class="f-pill" data-f="whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp<span class="n">{{ counts.whatsapp }}</span></button>
+    {% if counts.banned %}<button type="button" class="f-pill" data-f="banned"><i class="fas fa-ban"></i> {% t "Banned" %}<span class="n">{{ counts.banned }}</span></button>{% endif %}
     {% if all_tags %}
     <select class="tag-sel" id="tagSel" aria-label="Filter by tag">
-      <option value="">All tags</option>
+      <option value="">{% t "All tags" %}</option>
       {% for t in all_tags %}<option value="{{ t }}">#{{ t }}</option>{% endfor %}
     </select>
     {% endif %}
-    <div class="s-wrap"><i class="fas fa-search" style="color:var(--text3);font-size:12px"></i><input type="text" id="convSearch" placeholder="Search name, number, ref or message..."></div>
+    <div class="s-wrap"><i class="fas fa-search" style="color:var(--text-3);font-size:13px"></i><input type="search" id="convSearch" placeholder="{% t "Search name, number or message" %}" aria-label="{% t "Search" %}"></div>
   </div>
   <div id="convList">
     {% for conv in conversations %}
@@ -191,27 +193,27 @@
        data-channel="{{ conv.channel }}" data-handoff="{{ conv.is_human_handoff|yesno:'1,0' }}" data-banned="{{ conv.is_banned|yesno:'1,0' }}"
        data-tags="|{{ conv.tags|join:'|' }}|"
        data-search="{{ conv.customer_name|lower }} {{ conv.wa_contact_name|lower }} {{ conv.ref|lower }} {{ conv.tags|join:' ' }} {{ conv.last_text|lower|truncatechars:200 }}">
-      <div class="conv-av">{{ conv.customer_name|first|upper|default:"?" }}</div>
+      <div class="conv-av">{% if conv.customer_name %}{{ conv.customer_name|first|upper }}{% elif conv.wa_contact_name %}{{ conv.wa_contact_name|first|upper }}{% elif conv.channel == 'web' %}<i class="fas fa-globe"></i>{% else %}<i class="fab fa-whatsapp"></i>{% endif %}</div>
       <div style="flex:1;min-width:0">
-        <div class="conv-name">{% if conv.customer_name %}{{ conv.customer_name }}{% elif conv.wa_contact_name %}{{ conv.wa_contact_name }}{% elif conv.channel == 'web' %}Website visitor{% else %}{{ conv.customer_phone }}{% endif %}</div>
-        <div class="conv-phone">{% if conv.channel == 'web' %}<i class="fas fa-globe ch-web"></i> Website · ref {{ conv.ref }}{% else %}<i class="fab fa-whatsapp ch-wa"></i> {{ conv.customer_phone }}{% endif %}</div>
-        {% if conv.last_text %}<div class="conv-preview">{% if conv.last_role == 'assistant' %}<span style="color:var(--text3)">↩ </span>{% endif %}{{ conv.last_text|truncatechars:120 }}</div>{% endif %}
+        <div class="conv-name">{% if conv.customer_name %}{{ conv.customer_name }}{% elif conv.wa_contact_name %}{{ conv.wa_contact_name }}{% elif conv.channel == 'web' %}{% t "Website visitor" %}{% else %}{{ conv.customer_phone }}{% endif %}</div>
+        <div class="conv-phone">{% if conv.channel == 'web' %}<i class="fas fa-globe ch-web"></i> {% t "Website" %} · ref {{ conv.ref }}{% else %}<i class="fab fa-whatsapp ch-wa"></i> {{ conv.customer_phone }}{% endif %}</div>
+        {% if conv.last_text %}<div class="conv-preview">{% if conv.last_role == 'assistant' %}<span style="color:var(--text-3)"><i class="fas fa-reply" style="font-size:10px"></i> </span>{% endif %}{{ conv.last_text|truncatechars:120 }}</div>{% endif %}
         {% if conv.tags %}<div class="tag-chips">{% for t in conv.tags %}<span class="tag-chip">#{{ t }}</span>{% endfor %}</div>{% endif %}
       </div>
       <div style="text-align:right;flex-shrink:0">
         <div class="conv-time">{{ conv.last_message_at|date:"d M H:i"|default:"—" }}</div>
-        <div class="msg-count" style="margin-top:5px">{{ conv.message_count }} msgs</div>
-        {% if conv.is_human_handoff %}<div style="margin-top:4px"><span class="jt-badge b-trial" style="font-size:9px">WAITING</span></div>{% endif %}
-        {% if conv.is_banned %}<div style="margin-top:4px"><span class="jt-badge b-suspended" style="font-size:9px">BANNED</span></div>{% endif %}
+        <div style="margin-top:5px"><span class="msg-count">{{ conv.message_count }}</span></div>
+        {% if conv.is_human_handoff %}<div style="margin-top:4px"><span class="jt-badge b-trial">{% t "Waiting" %}</span></div>{% endif %}
+        {% if conv.is_banned %}<div style="margin-top:4px"><span class="jt-badge b-suspended">{% t "Banned" %}</span></div>{% endif %}
         {% if conv.rating %}<div style="margin-top:4px;font-size:13px" title="Customer rating">{% if conv.rating == 'up' %}👍{% else %}👎{% endif %}</div>{% endif %}
       </div>
     </a>
     {% empty %}
-    <div class="jt-empty"><div class="ei">💬</div><p>No conversations yet.<br>Customers appear here once they message your bot on WhatsApp or your website.</p></div>
+    <div class="jt-empty"><div class="ei"><i class="fas fa-comments"></i></div><p>{% t "No conversations yet. Customers appear here as soon as they message your bot." %}</p></div>
     {% endfor %}
-    <div class="no-match" id="noMatch">No conversations match this filter.</div>
+    <div class="no-match" id="noMatch">{% t "No conversations match this filter." %}</div>
   </div>
-  {% if is_truncated %}<div class="list-note">Showing your latest {{ list_limit }} conversations.</div>{% endif %}
+  {% if is_truncated %}<div class="list-note">{% t "Showing your latest" %} {{ list_limit }}.</div>{% endif %}
 </div>
 <script>
 {
@@ -253,17 +255,21 @@
     qList.innerHTML = items.length ? items.map(q =>
       '<div class="qr-row" data-key="' + esc(q.key) + '"><span class="qr-key">/' + esc(q.key) + '</span><span class="qr-text">'
       + esc(q.text) + '</span><button type="button" class="qr-del" title="Delete" data-del="' + esc(q.key) + '"><i class="fas fa-trash"></i></button></div>'
-    ).join('') : '<div class="qr-row"><span class="qr-text" style="color:var(--text3)">No quick replies yet.</span></div>';
-    qCount.textContent = items.length + ' saved · Manage';
+    ).join('') : '<div class="qr-row"><span class="qr-text" style="color:var(--text-3)">{% t "No quick replies yet." %}</span></div>';
+    qCount.textContent = items.length + ' {% t "saved" %}';
   }
+  const qBtn = document.getElementById('qrSave');
   function send(fd) {
     qErr.style.display = 'none';
+    // Kitufe kinaonyesha kinafanya kazi na hakibonyezeki tena mpaka jibu lifike
+    if (window.jt && qBtn) window.jt.busy(qBtn, '');
     return fetch(qf.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin',
                                   headers: {'X-Requested-With': 'XMLHttpRequest'}})
       .then(r => r.json().catch(() => ({ok: false, error: 'Something went wrong. Try again.'})))
       .then(d => { if (!d.ok) { qErr.textContent = d.error || 'Not saved. Try again.'; qErr.style.display = 'block'; return false; }
                    render(d.items); return true; })
-      .catch(() => { qErr.textContent = 'No connection. Try again.'; qErr.style.display = 'block'; return false; });
+      .catch(() => { qErr.textContent = 'No connection. Try again.'; qErr.style.display = 'block'; return false; })
+      .finally(() => { if (window.jt && qBtn) window.jt.done(qBtn); });
   }
   if (qf) {
     qf.addEventListener('submit', e => {

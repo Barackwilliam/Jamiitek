@@ -1,123 +1,122 @@
 {% extends 'chatbot/portal/base.html' %}
-{% load humanize %}
-{% block title %}Contacts — {{ bot.bot_name }}{% endblock %}
-{% block page_title %}Contacts{% endblock %}
-{% block breadcrumb %}{{ bot.bot_name }} / Contacts{% endblock %}
+{% load humanize jb_i18n %}
+{% block title %}{% t "Contacts" %} — {{ bot.bot_name }}{% endblock %}
+{% block page_title %}{% t "Contacts" %}{% endblock %}
+{% block breadcrumb %}{% t "Everyone who chatted with your bot" %}{% endblock %}
 {% block content %}
 <style>
-.cx-intro{font-size:13px;color:var(--text2);line-height:1.65;margin:0 0 16px;max-width:760px}
-.cx-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+/* Wateja (Des 21 2026): kadi kwa kila mteja, simu kwanza */
+.cx-intro{font-size:13.5px;color:var(--text-2);line-height:1.6;margin:0 0 14px;max-width:760px}
+.cx-card{border-radius:18px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));box-shadow:var(--shadow);overflow:hidden}
 .cx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
-.cx-tab{padding:6px 13px;border-radius:100px;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);
-  font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono);text-decoration:none;white-space:nowrap}
-.cx-tab.active{background:rgba(245,166,35,.14);border-color:rgba(245,166,35,.4);color:var(--gold)}
+.cx-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.cx-tab{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px;border-radius:99px;border:1px solid var(--border-2);background:rgba(255,255,255,.04);
+  font-size:12.5px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.cx-tab b{font-weight:700;opacity:.7}
+.cx-tab.active{background:var(--gold);border-color:var(--gold);color:#1a1100}
+@media(hover:hover){.cx-tab:hover:not(.active){border-color:var(--border-s);color:var(--text)}}
 .cx-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
-.cx-in{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:9px;color:var(--text);
-  padding:7px 11px;font-size:13px;font-family:inherit;min-width:0}
-.cx-in:focus{outline:none;border-color:rgba(34,197,94,.4)}
-.cx-btn{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);border-radius:9px;
-  padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;
-  display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.cx-btn.green{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.12);color:var(--green)}
-.cx-table{width:100%;border-collapse:collapse}
-.cx-table th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--text3);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
-.cx-table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;vertical-align:top}
-.cx-table tr:last-child td{border-bottom:none}
-.cx-table tr.banned td{opacity:.55}
-.cx-name{font-weight:700;color:var(--text);text-decoration:none}
-.cx-name:hover{color:var(--green)}
-.cx-sub{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-top:3px}
-.cx-ch{font-size:13px;margin-right:5px}
-.cx-ch .fa-whatsapp{color:#25D366}.cx-ch .fa-globe{color:var(--blue,#60a5fa)}
-.cx-tag{display:inline-block;font-size:10.5px;font-weight:600;color:var(--purple);background:rgba(139,92,246,.1);
-  border:1px solid rgba(139,92,246,.22);border-radius:6px;padding:1px 7px;margin:0 4px 4px 0;text-decoration:none}
-.cx-note{font-size:12px;color:var(--text2);margin-top:4px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-search{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:11px;background:rgba(8,22,40,.85);border:1.5px solid var(--border-2);min-width:220px}
+.cx-search:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,166,35,.12)}
+.cx-search input{border:0;outline:0;background:transparent;color:var(--text);font-size:15px;flex:1;min-width:0}
+.cx-search i{color:var(--text-3);font-size:13px}
+.cx-sel{min-height:40px;background:rgba(8,22,40,.85);border:1.5px solid var(--border-2);border-radius:11px;color:var(--text);padding:0 12px;font-size:14px}
+
+.cx-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) 150px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.cx-row:last-child{border-bottom:0}
+.cx-row.banned{opacity:.55}
+.cx-head{padding:10px 18px;font-size:11.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.6px}
+.cx-who{display:flex;align-items:center;gap:12px;min-width:0}
+.cx-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;font:700 15px/1 var(--head);background:var(--gold-d);color:var(--gold)}
+.cx-av.wa{background:rgba(37,211,102,.14);color:#4ADE80}
+.cx-name{display:block;font-weight:600;font-size:14.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(hover:hover){.cx-name:hover{color:var(--gold)}}
+.cx-sub{font-size:12px;color:var(--text-3);margin-top:2px}
 .cx-links{display:flex;gap:6px;flex-wrap:wrap}
-.cx-link{font-size:12px;color:var(--text);text-decoration:none;border:1px solid var(--border);border-radius:7px;padding:4px 9px;
-  display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cx-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:10px;border:1px solid var(--border-2);background:rgba(255,255,255,.04);font-size:13px;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .cx-link .fa-whatsapp{color:#25D366}
-.cx-num{font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap}
+@media(hover:hover){.cx-link:hover{border-color:var(--border-s)}}
+.cx-tag{display:inline-block;font-size:11.5px;font-weight:600;color:var(--gold);background:var(--gold-d);border-radius:99px;padding:3px 9px;margin:0 4px 4px 0}
+.cx-note{font-size:12.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-num{font-size:12.5px;color:var(--text-2)}
 .cx-num b{color:var(--text)}
-.cx-empty{padding:42px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:1.7}
-.cx-empty i{font-size:26px;color:var(--green);display:block;margin-bottom:10px}
-.cx-foot{padding:10px 16px;font-size:12px;color:var(--text3);border-top:1px solid var(--border)}
-.cx-wrap{overflow-x:auto}
-@media(max-width:760px){
-  .cx-table thead{display:none}
-  .cx-table,.cx-table tbody,.cx-table tr,.cx-table td{display:block;width:100%}
-  .cx-table tr{border-bottom:1px solid rgba(255,255,255,.06);padding:10px 4px}
-  .cx-table td{border:none;padding:4px 12px}
-  .cx-form{margin-left:0;width:100%}.cx-form .cx-in{flex:1}
+.cx-paid{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:#86EFAC}
+.cx-deal{font-size:12px;color:var(--gold);font-weight:600}
+.cx-empty{padding:44px 20px;text-align:center;color:var(--text-3);font-size:14px;line-height:1.7}
+.cx-empty i{font-size:30px;color:var(--gold);display:block;margin-bottom:10px;opacity:.7}
+.cx-foot{padding:11px 18px;font-size:12.5px;color:var(--text-3);border-top:1px solid var(--border)}
+@media(max-width:991px){
+  .cx-head{display:none}
+  .cx-row{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:14px 14px}
+  .cx-row .cx-c2{grid-column:1/-1}
+  .cx-row .cx-c3{grid-column:1/-1}
+  .cx-row .cx-c3:empty{display:none}
+  .cx-row .cx-c4{grid-column:2;grid-row:1;text-align:right}
+  .cx-form{margin-left:0;width:100%}
+  .cx-search{flex:1;min-width:0}
+  .cx-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
+  .cx-tabs::-webkit-scrollbar{display:none}
 }
 </style>
 
-<p class="cx-intro">
-  Everyone who has chatted with your bot, on your website or on WhatsApp. Phone numbers and emails are collected
-  from their chats, tickets and orders. Add tags and notes from a customer's chat page, and download the list for Excel.
-</p>
+<p class="cx-intro">{% t "Phone numbers and emails are collected from chats, tickets and orders. Add tags and notes from a customer's chat, and download the list for Excel." %}</p>
 
 <div class="cx-card">
   <div class="cx-bar">
-    <a class="cx-tab {% if not channel %}active{% endif %}" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if tag %}tag={{ tag|urlencode }}{% endif %}">All ({{ totals.total }})</a>
-    <a class="cx-tab {% if channel == 'web' %}active{% endif %}" href="?channel=web{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}">Website ({{ totals.web }})</a>
-    <a class="cx-tab {% if channel == 'whatsapp' %}active{% endif %}" href="?channel=whatsapp{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}">WhatsApp ({{ totals.whatsapp }})</a>
-    {% if totals.banned %}<a class="cx-tab {% if channel == 'banned' %}active{% endif %}" href="?channel=banned">Banned ({{ totals.banned }})</a>{% endif %}
+    <div class="cx-tabs">
+      <a class="cx-tab {% if not channel %}active{% endif %}" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if tag %}tag={{ tag|urlencode }}{% endif %}">{% t "All" %} <b>{{ totals.total }}</b></a>
+      <a class="cx-tab {% if channel == 'web' %}active{% endif %}" href="?channel=web{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}"><i class="fas fa-globe"></i> {% t "Website" %} <b>{{ totals.web }}</b></a>
+      <a class="cx-tab {% if channel == 'whatsapp' %}active{% endif %}" href="?channel=whatsapp{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}"><i class="fab fa-whatsapp"></i> WhatsApp <b>{{ totals.whatsapp }}</b></a>
+      {% if totals.banned %}<a class="cx-tab {% if channel == 'banned' %}active{% endif %}" href="?channel=banned"><i class="fas fa-ban"></i> {% t "Banned" %} <b>{{ totals.banned }}</b></a>{% endif %}
+    </div>
     <form class="cx-form" method="get">
       {% if channel %}<input type="hidden" name="channel" value="{{ channel }}">{% endif %}
-      <input class="cx-in" type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Name, number, email or note">
+      <label class="cx-search"><i class="fas fa-magnifying-glass"></i><input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="{% t "Name, number, email or note" %}" aria-label="{% t "Search" %}"></label>
       {% if tags %}
-      <select class="cx-in" name="tag" onchange="this.form.submit()">
-        <option value="">All tags</option>
+      <select class="cx-sel" name="tag" onchange="this.form.requestSubmit?this.form.requestSubmit():this.form.submit()" aria-label="Tag">
+        <option value="">{% t "All tags" %}</option>
         {% for t in tags %}<option value="{{ t }}" {% if t == tag %}selected{% endif %}>{{ t }}</option>{% endfor %}
       </select>
       {% endif %}
-      <button class="cx-btn" type="submit"><i class="fas fa-magnifying-glass"></i> Search</button>
-      <a class="cx-btn green" href="?export=csv{% if channel %}&channel={{ channel }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}"><i class="fas fa-file-arrow-down"></i> Export CSV</a>
+      <button class="jt-btn btn-ghost" type="submit"><i class="fas fa-magnifying-glass"></i> {% t "Search" %}</button>
+      <a class="jt-btn btn-ghost" href="?export=csv{% if channel %}&channel={{ channel }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% if tag %}&tag={{ tag|urlencode }}{% endif %}" data-jt-full><i class="fas fa-file-arrow-down" style="color:var(--green)"></i> {% t "Export CSV" %}</a>
     </form>
   </div>
 
   {% if contacts %}
-  <div class="cx-wrap">
-  <table class="cx-table">
-    <thead><tr><th>Customer</th><th>Reach them</th><th>Tags &amp; notes</th><th>Activity</th><th>Last seen</th></tr></thead>
-    <tbody>
-    {% for c in contacts %}
-    <tr class="{% if c.is_banned %}banned{% endif %}">
-      <td>
-        <span class="cx-ch">{% if c.channel == 'web' %}<i class="fas fa-globe"></i>{% else %}<i class="fab fa-whatsapp"></i>{% endif %}</span>
+  <div class="cx-row cx-head"><span>{% t "Customer" %}</span><span>{% t "Reach them" %}</span><span>{% t "Tags and notes" %}</span><span>{% t "Activity" %}</span></div>
+  {% for c in contacts %}
+  <div class="cx-row{% if c.is_banned %} banned{% endif %}">
+    <div class="cx-who">
+      <div class="cx-av{% if c.channel != 'web' %} wa{% endif %}">{% if c.display_name %}{{ c.display_name|first|upper }}{% endif %}</div>
+      <div style="min-width:0">
         <a class="cx-name" href="{% url 'chatbot_conversation_detail' c.id %}" data-jt-modal>{{ c.display_name }}</a>
-        <div class="cx-sub">{% if c.channel == 'web' %}Website · ref {{ c.ref }}{% else %}WhatsApp{% endif %}{% if c.rating == 'up' %} · <i class="fas fa-thumbs-up" style="color:var(--green)"></i>{% elif c.rating == 'down' %} · <i class="fas fa-thumbs-down" style="color:var(--red,#ef4444)"></i>{% endif %}{% if c.is_banned %} · banned{% endif %}</div>
-      </td>
-      <td>
-        <div class="cx-links">
-          {% if c.tel %}<a class="cx-link" href="tel:{{ c.tel }}"><i class="fas fa-phone"></i> {{ c.tel }}</a>
-          <a class="cx-link" href="{{ c.wa_link }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i></a>{% endif %}
-          {% if c.email %}<a class="cx-link" href="mailto:{{ c.email }}"><i class="fas fa-envelope"></i> {{ c.email }}</a>{% endif %}
-          {% if not c.tel and not c.email %}<span class="cx-sub">No number or email yet</span>{% endif %}
-        </div>
-      </td>
-      <td>
-        {% for t in c.tags %}<a class="cx-tag" href="?tag={{ t|urlencode }}">{{ t }}</a>{% endfor %}
-        {% if c.notes %}<div class="cx-note" title="{{ c.notes }}">{{ c.notes }}</div>{% endif %}
-        {% if not c.tags and not c.notes %}<span class="cx-sub">—</span>{% endif %}
-      </td>
-      <td class="cx-num">
-        <b>{{ c.message_count }}</b> msgs{% if c.n_tickets %} · <b>{{ c.n_tickets }}</b> ticket{{ c.n_tickets|pluralize }}{% endif %}{% if c.n_orders %} · <b>{{ c.n_orders }}</b> order{{ c.n_orders|pluralize }}{% endif %}
-        {% if c.spent %}<div class="cx-sub">Paid TZS {{ c.spent|intcomma }}</div>{% endif %}
-        {% if c.n_deals %}<div class="cx-sub"><a href="{% url 'chatbot_deals' %}" style="color:inherit">{{ c.n_deals }} deal{{ c.n_deals|pluralize }}</a></div>{% else %}<div class="cx-sub"><a href="{% url 'chatbot_deals' %}?conv={{ c.id }}" style="color:var(--text3)">+ Add deal</a></div>{% endif %}
-      </td>
-      <td class="cx-num">{{ c.last_message_at|timesince }} ago<div class="cx-sub">since {{ c.started_at|date:"j M Y" }}</div></td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+        <div class="cx-sub">{% if c.channel == 'web' %}<i class="fas fa-globe"></i> {% t "Website" %} · {{ c.ref }}{% else %}<i class="fab fa-whatsapp"></i> WhatsApp{% endif %}{% if c.rating == 'up' %} · <i class="fas fa-thumbs-up" style="color:var(--green)"></i>{% elif c.rating == 'down' %} · <i class="fas fa-thumbs-down" style="color:var(--red)"></i>{% endif %}{% if c.is_banned %} · {% t "Banned" %}{% endif %}</div>
+      </div>
+    </div>
+    <div class="cx-c2">
+      <div class="cx-links">
+        {% if c.tel %}<a class="cx-link" href="tel:{{ c.tel }}"><i class="fas fa-phone"></i> {{ c.tel }}</a>
+        <a class="cx-link" href="{{ c.wa_link }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>{% endif %}
+        {% if c.email %}<a class="cx-link" href="mailto:{{ c.email }}"><i class="fas fa-envelope"></i> {{ c.email }}</a>{% endif %}
+        {% if not c.tel and not c.email %}<span class="cx-sub">{% t "No number or email yet" %}</span>{% endif %}
+      </div>
+    </div>
+    <div class="cx-c3">{% for t in c.tags %}<a class="cx-tag" href="?tag={{ t|urlencode }}">{{ t }}</a>{% endfor %}{% if c.notes %}<div class="cx-note" title="{{ c.notes }}">{{ c.notes }}</div>{% endif %}</div>
+    <div class="cx-c4 cx-num">
+      <div><b>{{ c.message_count }}</b> {% t "messages" %}</div>
+      <div class="cx-sub">{{ c.last_message_at|timesince }}</div>
+      {% if c.n_tickets or c.n_orders %}<div class="cx-sub">{% if c.n_tickets %}{{ c.n_tickets }} {% t "tickets" %}{% endif %}{% if c.n_tickets and c.n_orders %} · {% endif %}{% if c.n_orders %}{{ c.n_orders }} {% t "orders" %}{% endif %}</div>{% endif %}
+      {% if c.spent %}<span class="cx-paid">TZS {{ c.spent|intcomma }}</span>{% endif %}
+      <div>{% if c.n_deals %}<a class="cx-deal" href="{% url 'chatbot_deals' %}">{{ c.n_deals }} {% t "deals" %}</a>{% else %}<a class="cx-deal" href="{% url 'chatbot_deals' %}?conv={{ c.id }}">+ {% t "Add deal" %}</a>{% endif %}</div>
+    </div>
   </div>
-  {% if is_truncated %}<div class="cx-foot">Showing the {{ list_limit }} most recent. Search to find older customers, or export the list.</div>{% endif %}
+  {% endfor %}
+  {% if is_truncated %}<div class="cx-foot">{% t "Showing the most recent customers. Search to find older ones, or export the list." %}</div>{% endif %}
   {% else %}
   <div class="cx-empty">
     <i class="fas fa-address-book"></i>
-    {% if filtered %}No customers match. <a href="{% url 'chatbot_contacts' %}" style="color:var(--green)">Show everyone</a>{% else %}No customers yet. They appear here after their first chat with your bot.{% endif %}
+    {% if filtered %}{% t "No customers match." %} <a href="{% url 'chatbot_contacts' %}" style="color:var(--gold);font-weight:600">{% t "Show everyone" %}</a>{% else %}{% t "No customers yet. They appear here after their first chat with your bot." %}{% endif %}
   </div>
   {% endif %}
 </div>
