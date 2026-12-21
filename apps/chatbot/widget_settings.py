@@ -21,6 +21,8 @@ from django.utils import timezone
 DEFAULT_COLOR = '#00A884'
 COLORS = ['#00A884', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0F172A']
 POSITIONS = ('right', 'left')
+# Muundo wa kidirisha (angalia STYLE() kwenye webchat.py). Classic = ule wa zamani.
+STYLES = ('classic', 'clean', 'royal')
 LANGS = ('sw', 'en')
 RESCUE_CHOICES = (1, 2, 3, 5, 10, 15, 30)
 DEFAULT_HOURS = {'on': False, 'days': [0, 1, 2, 3, 4], 'start': '08:00', 'end': '17:00'}
@@ -54,7 +56,7 @@ TEXT = {
             'team': 'Timu yetu', 'net_error': 'Samahani, mtandao umekwama. Tafadhali jaribu tena.',
             'call': 'Piga simu', 'powered': 'Inaendeshwa na',
             'rate_q': 'Je, mazungumzo haya yamekusaidia?', 'rate_thanks': 'Asante kwa maoni yako!',
-            'hours': 'Saa za kazi',
+            'hours': 'Saa za kazi', 'joined': 'amejiunga na mazungumzo',
         },
         'server': {
             'unavailable': 'Samahani, huduma hii haipatikani kwa sasa.',
@@ -89,7 +91,7 @@ TEXT = {
             'team': 'Our team', 'net_error': 'Sorry, the connection failed. Please try again.',
             'call': 'Call', 'powered': 'Powered by',
             'rate_q': 'Did this chat help you?', 'rate_thanks': 'Thank you for your feedback!',
-            'hours': 'Office hours',
+            'hours': 'Office hours', 'joined': 'joined the chat',
         },
         'server': {
             'unavailable': 'Sorry, this service is not available right now.',
@@ -278,6 +280,11 @@ def _bool(v):
     return str(v).lower() in ('1', 'true', 'on', 'yes')
 
 
+def style(bot):
+    s = getattr(bot, 'widget_style', '') or 'classic'
+    return s if s in STYLES else 'classic'
+
+
 def save(bot, data):
     """
     Inahifadhi mipangilio kutoka POST. Inarudisha (settings_dict, kosa).
@@ -289,6 +296,9 @@ def save(bot, data):
     pos = data.get('position') or 'right'
     if pos not in POSITIONS:
         return None, 'Pick left or right.'
+    sty = data.get('style') or style(bot)
+    if sty not in STYLES:
+        return None, 'Pick a chat style.'
     lng = data.get('lang') or 'sw'
     if lng not in LANGS:
         return None, 'Pick Kiswahili or English.'
@@ -326,13 +336,14 @@ def save(bot, data):
 
     bot.widget_color = col.upper()
     bot.widget_position = pos
+    bot.widget_style = sty
     bot.widget_lang = lng
     bot.widget_hours = {'on': on, 'days': days, 'start': start, 'end': end}
     bot.widget_hide_offline = hide_offline
     bot.widget_rating = _bool(data.get('rating'))
     bot.widget_hide_branding = hide_branding
     bot.rescue_minutes = rescue
-    bot.save(update_fields=['widget_color', 'widget_position', 'widget_lang', 'widget_hours',
+    bot.save(update_fields=['widget_color', 'widget_position', 'widget_style', 'widget_lang', 'widget_hours',
                             'widget_hide_offline', 'widget_rating', 'widget_hide_branding',
                             'rescue_minutes'])
     return as_dict(bot), ''
@@ -342,6 +353,7 @@ def as_dict(bot):
     return {
         'color': color(bot),
         'position': bot.widget_position if bot.widget_position in POSITIONS else 'right',
+        'style': style(bot),
         'lang': lang(bot),
         'hours': hours(bot),
         'hide_offline': bool(bot.widget_hide_offline),

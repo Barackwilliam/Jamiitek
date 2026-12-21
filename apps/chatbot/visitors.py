@@ -180,6 +180,12 @@ def invite(bot, key, text):
     conv, _ = Conversation.objects.get_or_create(
         bot=bot, customer_phone=key,
         defaults={'metadata': {'state': 'chat'}})
+    # Salamu ile ile mara mbili inaonekana kama kosa kwa mgeni (ilitokea
+    # Des 21: "Say hi" ilibonyezwa tena baada ya mazungumzo kuanza).
+    since = timezone.now() - timedelta(hours=12)
+    if conv.messages.filter(role='assistant', ai_model=livechat.HUMAN, content=text,
+                            created_at__gte=since).exists():
+        return None, 'You already sent this greeting to this visitor.'
     msg, err = livechat.human_reply(conv, text, via='visitors')
     if err:
         return None, err

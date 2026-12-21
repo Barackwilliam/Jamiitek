@@ -256,3 +256,82 @@ class WidgetScriptTextTests(_VisitorMixin, TestCase):
         js = self.widget_js()
         for bit in ('jt-teaser', 'function beat(', 'pendingTrigger', 'visibilitychange'):
             self.assertIn(bit, js)
+
+
+class ChatLayoutTests(_VisitorMixin, TestCase):
+    """Des 21: ujumbe ulikaa vibaya na salamu ya "Say hi" ilijirudia."""
+
+    def test_same_greeting_twice_is_refused(self):
+        new_raw = 'feed00beef33'
+        self.seen(visitor=new_raw)
+        self.login()
+        url = f'/chatbot/visitors/w{new_raw}/invite/'
+        self.assertEqual(self.client.post(url, {'text': 'Habari! Karibu.'}).status_code, 200)
+        r = self.client.post(url, {'text': 'Habari! Karibu.'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('already', r.json()['error'])
+        # Ujumbe mwingine unapita
+        self.assertEqual(self.client.post(url, {'text': 'Niambie tatizo lako'}).status_code, 200)
+
+    def test_widget_groups_messages_and_marks_join(self):
+        js = self.widget_js()
+        for bit in ('lastKind', 'jt-note', "' first' : ' next'", 'float:right', "'joined'"):
+            self.assertIn(bit, js)
+        self.assertNotIn('padding:7px 10px 18px', js)
+
+    def test_dashboard_puts_customer_left_and_you_right(self):
+        from apps.chatbot.models import Conversation, Message
+        from apps.chatbot import livechat
+        conv = Conversation.objects.create(bot=self.bot, customer_phone='w' + 'feed00beef44')
+        Message.objects.create(conversation=conv, role='user', content='Bei gani?\nNa hosting?')
+        Message.objects.create(conversation=conv, role='assistant', content='Inaanzia 180,000')
+        Message.objects.create(conversation=conv, role='assistant', content='Karibu', ai_model=livechat.HUMAN)
+        self.login()
+        html = self.client.get(f'/chatbot/conversations/{conv.id}/').content.decode()
+        self.assertIn('.msg-row.bot{align-self:flex-end;flex-direction:row-reverse}', html)
+        self.assertIn('class="bubble bot human"', html)
+        self.assertIn('Bei gani?\nNa hosting?', html)
+
+
+class ChatStyleTests(_VisitorMixin, TestCase):
+    """William (Des 21): "Weka zote 3 mteja achague yeye mwenyewe"."""
+
+    def save(self, **kw):
+        data = {'color': '#00A884', 'position': 'right', 'lang': 'sw', 'rescue_minutes': '3', 'rating': '1'}
+        data.update(kw)
+        return self.client.post('/chatbot/website/settings/', data)
+
+    def test_default_is_classic(self):
+        self.assertEqual(self.widget_cfg()['style'], 'classic')
+
+    def test_owner_picks_each_style(self):
+        self.login()
+        for k in ('clean', 'royal', 'classic'):
+            r = self.save(style=k)
+            self.assertEqual(r.status_code, 200, r.content)
+            self.bot.refresh_from_db()
+            self.assertEqual(self.bot.widget_style, k)
+            self.assertEqual(self.widget_cfg()['style'], k)
+
+    def test_unknown_style_refused(self):
+        self.login()
+        r = self.save(style='pink')
+        self.assertNotEqual(r.status_code, 200)
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.widget_style, 'classic')
+
+    def test_saving_without_style_keeps_it(self):
+        self.login()
+        self.save(style='royal')
+        self.save()
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.widget_style, 'royal')
+
+    def test_picker_on_add_to_website(self):
+        self.login()
+        html = self.client.get('/chatbot/website/').content.decode()
+        for k in ('classic', 'clean', 'royal'):
+            self.assertIn(f'name="style" value="{k}"', html)
+        js = self.widget_js()
+        self.assertIn("CFG.style === 'clean'", js)
+        self.assertIn("CFG.style === 'royal'", js)

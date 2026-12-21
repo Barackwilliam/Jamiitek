@@ -215,6 +215,8 @@ class BotConfig(models.Model):
                                           help_text="Accent colour of the website chat (#RRGGBB)")
     widget_position    = models.CharField(max_length=5, default='right',
                                           help_text="right | left")
+    widget_style       = models.CharField(max_length=10, default='classic',
+                                          help_text="Look of the website chat: classic | clean | royal")
     widget_lang        = models.CharField(max_length=2, default='sw',
                                           help_text="Language of the chat window's own text: sw | en")
     # {"on": bool, "days": [0..6] (0 = Jumatatu), "start": "08:00", "end": "17:00"}

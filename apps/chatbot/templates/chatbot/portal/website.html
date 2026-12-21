@@ -89,6 +89,31 @@
 .paid-tag{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--gold);
   border:1px solid var(--border-s);border-radius:5px;padding:1px 6px;margin-left:6px}
 
+/* chat style picker */
+.sty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sty-o input{position:absolute;opacity:0;pointer-events:none}
+.sty-c{display:flex;flex-direction:column;gap:4px;height:100%;padding:10px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;
+  transition:border-color .15s,background .15s,transform .12s}
+.sty-o:active .sty-c{transform:scale(.97)}
+.sty-o input:checked+.sty-c{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.sty-o input:focus-visible+.sty-c{outline:2px solid var(--gold);outline-offset:2px}
+.sty-c b{font-size:13px;color:var(--text)}.sty-c small{font-size:11.5px;color:var(--text-3);line-height:1.35}
+.sty-sw{display:flex;flex-direction:column;gap:3px;padding:7px;border-radius:8px;height:52px;margin-bottom:4px}
+.sty-sw i{display:block;height:9px;border-radius:5px;width:62%}.sty-sw i:nth-child(2){align-self:flex-end;width:48%}
+.sty-classic{background:#0B141A}.sty-classic i{background:#202C33}.sty-classic i:nth-child(2){background:#005C4B}
+.sty-clean{background:#F4F6FA;border:1px solid #E7EBF0}.sty-clean i{background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.12)}.sty-clean i:nth-child(2){background:#00A884}
+.sty-royal{background:#0E1530}.sty-royal i{background:rgba(255,255,255,.1)}.sty-royal i:nth-child(2){background:linear-gradient(135deg,#D4AF37,#F5D77A)}
+@media(max-width:520px){.sty{grid-template-columns:1fr}.sty-c{flex-direction:row;align-items:center;flex-wrap:wrap}.sty-sw{width:64px;margin:0 8px 0 0}.sty-c small{flex-basis:100%}}
+.pv-stage.st-clean .pv-panel{background:#F4F6FA}
+.pv-stage.st-clean .pv-head{border-bottom:1px solid #E7EBF0}
+.pv-stage.st-clean .pv-b{border-radius:12px}
+.pv-stage.st-clean .pv-b.in{background:#fff;color:#1A2A33;box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.pv-stage.st-clean .pv-rate,.pv-stage.st-clean .pv-brand{background:#fff;color:#5B6B77}
+.pv-stage.st-royal .pv-panel{background:#0E1530;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(212,175,55,.25)}
+.pv-stage.st-royal .pv-head{border-bottom:1px solid rgba(212,175,55,.25)}
+.pv-stage.st-royal .pv-b{border-radius:11px}
+.pv-stage.st-royal .pv-b.in{background:rgba(255,255,255,.07);color:#EDE8D8}
+.pv-stage.st-royal .pv-rate,.pv-stage.st-royal .pv-brand{background:#0B1128;color:#B9B3A0}
 /* live preview */
 .pv{position:sticky;top:16px}
 .pv-stage{position:relative;height:330px;border-radius:14px;border:1px solid var(--border);
@@ -213,6 +238,15 @@
     <div class="set-grid">
       <form id="wsForm" data-jt-skip data-url="{% url 'chatbot_widget_settings' %}" novalidate>
         {% csrf_token %}
+        <div class="set-row">
+          <span class="set-lbl">Chat style</span>
+          <p class="set-hint">How the chat window looks on your website. You can change it any time.</p>
+          <div class="sty">
+            {% for k, name, note in styles %}<label class="sty-o"><input type="radio" name="style" value="{{ k }}" {% if wset.style == k %}checked{% endif %}>
+              <span class="sty-c"><span class="sty-sw sty-{{ k }}"><i></i><i></i><i></i></span><b>{{ name }}</b><small>{{ note }}</small></span></label>{% endfor %}
+          </div>
+        </div>
+
         <div class="set-row">
           <span class="set-lbl">Colour{% if not wset.can_color %}<span class="paid-tag">FROM TZS 1,000</span>{% endif %}</span>
           <p class="set-hint">Used for the top bar, the send button and the ring around the chat button.{% if not wset.can_color %} The Free plan uses JamiiBot green. <a href="{% url 'chatbot_billing' %}" style="color:var(--gold)">See plans</a>{% endif %}</p>
@@ -406,8 +440,22 @@
     var hoursOn = on('hours_on');
     hoursBox.hidden = !hoursOn;
     form.querySelectorAll('.sw').forEach(function(b){ b.classList.toggle('on', b.dataset.c === c); });
-    var head = $('pvHead'); head.style.background = c; head.style.color = ct;
-    $('pvStatus').style.color = ct === '#FFFFFF' ? 'rgba(255,255,255,.82)' : 'rgba(11,20,26,.72)';
+    var st = val('style') || 'classic', stage = $('pvStage');
+    ['classic','clean','royal'].forEach(function(k){ stage.classList.toggle('st-' + k, k === st); });
+    var head = $('pvHead'), out = $('pvOut');
+    if (st === 'clean') {
+      head.style.background = '#fff'; head.style.color = '#111B21';
+      $('pvStatus').style.color = '#5B6B77';
+      out.style.background = c; out.style.color = ct;
+    } else if (st === 'royal') {
+      head.style.background = 'linear-gradient(135deg,#16204A,#0E1530)'; head.style.color = '#F3EBD3';
+      $('pvStatus').style.color = '#B9B3A0';
+      out.style.background = 'linear-gradient(135deg,#D4AF37,#F5D77A)'; out.style.color = '#1B1606';
+    } else {
+      head.style.background = c; head.style.color = ct;
+      $('pvStatus').style.color = ct === '#FFFFFF' ? 'rgba(255,255,255,.82)' : 'rgba(11,20,26,.72)';
+      out.style.background = ''; out.style.color = '';
+    }
     $('pvStatus').textContent = previewOffline ? t.offline : t.online;
     $('pvDot').style.background = previewOffline ? '#9AA5AD' : (ct === '#FFFFFF' ? '#7CFFB2' : '#0B7A55');
     var days = Array.prototype.map.call(form.querySelectorAll('[name=days]:checked'), function(x){ return +x.value; });
@@ -420,7 +468,7 @@
     $('pvRate').textContent = t.rate;
     $('pvBrand').hidden = on('hide_branding');
     $('pvBrand').textContent = t.powered;
-    $('pvLaunch').style.boxShadow = '0 0 0 3px ' + c + ',0 6px 16px rgba(0,0,0,.4)';
+    $('pvLaunch').style.boxShadow = '0 0 0 3px ' + (st === 'royal' ? '#D4AF37' : c) + ',0 6px 16px rgba(0,0,0,.4)';
     $('pvStage').classList.toggle('left', val('position') === 'left');
     $('pvCap').innerHTML = hoursOn
       ? 'Preview: <a href="#" id="pvToggle" style="color:var(--gold)">' + (previewOffline ? 'show inside office hours' : 'show outside office hours') + '</a>'

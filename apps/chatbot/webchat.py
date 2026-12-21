@@ -730,6 +730,7 @@ def web_widget_js(request, bot_id):
         'color':        color,
         'colorText':    ws.text_on(color),
         'position':     bot.widget_position if bot.widget_position in ws.POSITIONS else 'right',
+        'style':        ws.style(bot),
         'lang':         ws.lang(bot),
         't':            ws.ui_text(bot),
         'offline':      not is_open,
@@ -1145,14 +1146,38 @@ _WIDGET_JS = r"""
   root.addEventListener('keydown', unlockSound);
 
   // ── UI helpers ─────────────────────────────────────────────
+  // Ujumbe mfululizo wa mtu mmoja unakaa pamoja: jina juu ya wa kwanza tu,
+  // na mstari mdogo unaonyesha mtoa huduma alipoingia kwenye mazungumzo.
+  var lastKind = '', joined = false;
+  function addNote(text) {
+    var n = document.createElement('div');
+    n.className = 'jt-note';
+    n.innerHTML = '<span>' + esc(text) + '</span>';
+    body.appendChild(n);
+    lastKind = '';
+  }
   function addBubble(text, dir, human) {
+    var kind = dir === 'out' ? 'out' : (human ? 'team' : 'bot');
+    if (kind === 'team' && !joined) {
+      joined = true;
+      addNote(teamName() + ' ' + tx('joined', 'amejiunga na mazungumzo'));
+    }
+    var first = kind !== lastKind;
+    lastKind = kind;
     var b = document.createElement('div');
-    b.className = 'jt-msg ' + dir + (human ? ' human' : '');
+    b.className = 'jt-msg ' + dir + (human ? ' human' : '') + (first ? ' first' : ' next');
     // Picha ya bidhaa: "[[img:https://...]]\nmaelezo" (WebHandler.send_image)
     var img = '', m = /^\[\[img:(https:\/\/[^\]\s"'<>]+)\]\]\n?/.exec(text);
     if (m) { img = '<img class="jt-pic" src="' + esc(m[1]) + '" alt="" loading="lazy">'; text = text.slice(m[0].length); }
-    var who = human ? '<span class="jt-who">' + esc(CFG.businessName || tx('team', 'Timu yetu')) + '</span>' : '';
-    b.innerHTML = '<div class="jt-bubble">' + who + img + fmt(text) + '<span class="jt-time">' + now() + '</span></div>';
+    var who = '', av = '';
+    if (dir === 'in') {
+      if (first) who = '<span class="jt-who ' + kind + '">' + esc(kind === 'team' ? teamName() : (CFG.botName || 'JamiiBot')) + '</span>';
+      // Picha ndogo ya anayeongea (inaonekana kwenye muundo wa Clean na Royal)
+      av = !first ? '<span class="jt-av gap"></span>'
+         : kind === 'team' ? '<span class="jt-av team">' + esc(initials(teamName())) + '</span>'
+         : '<span class="jt-av bot"><img src="' + esc(CFG.logo) + '" alt=""></span>';
+    }
+    b.innerHTML = av + '<div class="jt-bubble">' + who + img + fmt(text) + '<span class="jt-time">' + now() + '</span></div>';
     body.appendChild(b);
     scroll();
     if (dir === 'in' && !opened) {
@@ -1161,10 +1186,17 @@ _WIDGET_JS = r"""
     if (dir === 'in' && !quietIn && Date.now() - lastIn > 1500) { lastIn = Date.now(); ding('in'); }
   }
 
+  function teamName() { return CFG.businessName || tx('team', 'Timu yetu'); }
+  function initials(n) {
+    var w = String(n || '').trim().split(/\s+/);
+    return ((w[0] || 'T').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase();
+  }
+
   function addCall(number) {
     var tel = number.replace(/[^\d+]/g, '');
     var b = document.createElement('div');
-    b.className = 'jt-msg in';
+    b.className = 'jt-msg in first';
+    lastKind = '';
     b.innerHTML = '<a class="jt-callbtn" href="tel:' + tel + '">📞 ' + esc(tx('call', 'Piga simu')) + ' ' + esc(number) + '</a>';
     body.appendChild(b);
     scroll();
@@ -1172,7 +1204,7 @@ _WIDGET_JS = r"""
 
   function showTyping() {
     var t = document.createElement('div');
-    t.className = 'jt-msg in';
+    t.className = 'jt-msg in first';
     t.innerHTML = '<div class="jt-bubble jt-typing"><span></span><span></span><span></span></div>';
     body.appendChild(t); scroll();
     return t;
@@ -1279,19 +1311,31 @@ _WIDGET_JS = r"""
     + '.jt-close:hover{color:#E9EDEF;background:rgba(255,255,255,.08)}'
     // body — dark
     + '.jt-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 12px;'
-    +   'display:flex;flex-direction:column;gap:7px;background:#0B141A;'
+    +   'display:flex;flex-direction:column;gap:2px;background:#0B141A;'
     +   'background-image:radial-gradient(rgba(255,255,255,.02) 1px,transparent 1px);background-size:26px 26px}'
     + '.jt-msg{display:flex;max-width:82%}'
     + '.jt-msg.in{align-self:flex-start}'
     + '.jt-msg.out{align-self:flex-end}'
+    + '.jt-msg.first{margin-top:6px}'
+    + '.jt-note{align-self:center;text-align:center;margin:10px 0 2px}'
+    + '.jt-note span{display:inline-block;background:#182229;color:#AEBAC1;font-size:11.5px;padding:4px 12px;border-radius:9px}'
     + '.jt-pic{display:block;width:100%;max-width:240px;border-radius:6px;margin:-2px 0 6px;background:#111B21}'
-    + '.jt-bubble{position:relative;padding:7px 10px 18px;border-radius:9px;font-size:14.5px;line-height:1.42;color:#E9EDEF;'
+    + '.jt-bubble{position:relative;padding:7px 10px 8px;border-radius:9px;font-size:14.5px;line-height:1.42;color:#E9EDEF;'
     +   'box-shadow:0 1px 1px rgba(0,0,0,.25);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;animation:jt-in .18s ease}'
-    + '.jt-msg.in .jt-bubble{background:#202C33;border-top-left-radius:2px}'
-    + '.jt-msg.out .jt-bubble{background:#005C4B;border-top-right-radius:2px}'
+    + '.jt-msg.in .jt-bubble{background:#202C33}'
+    + '.jt-msg.out .jt-bubble{background:#005C4B}'
+    + '.jt-msg.in.first .jt-bubble{border-top-left-radius:2px}'
+    + '.jt-msg.out.first .jt-bubble{border-top-right-radius:2px}'
     + '.jt-bubble a{color:#53BDEB}'
     + '.jt-who{display:block;font-size:12px;font-weight:700;color:#53BDEB;margin-bottom:2px}'
-    + '.jt-time{position:absolute;right:8px;bottom:4px;font-size:10.5px;color:#8696A0}'
+    + '.jt-who.bot{color:#06CF9C}'
+    + '.jt-av{display:none;width:28px;height:28px;border-radius:50%;flex:0 0 auto;align-self:flex-end;overflow:hidden;'
+    +   'align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#fff}'
+    + '.jt-av img{width:100%;height:100%;object-fit:cover;display:block}'
+    + '.jt-av.gap{visibility:hidden}'
+    // Saa inakaa mwisho wa mstari wa mwisho (kama WhatsApp), si chini peke yake
+    + '.jt-time{float:right;margin:7px 0 -4px 10px;font-size:10.5px;line-height:1;color:#8696A0;white-space:nowrap}'
+    + '.jt-msg.out .jt-time{color:rgba(233,237,239,.65)}'
     // typing
     + '.jt-typing{padding:12px 14px;display:flex;gap:4px;align-items:center}'
     + '.jt-typing span{width:7px;height:7px;border-radius:50%;background:#8696A0;display:inline-block;animation:jt-blink 1.2s infinite}'
@@ -1321,7 +1365,74 @@ _WIDGET_JS = r"""
     + '@media(max-width:480px){.jt-panel{width:100vw;max-width:100vw;left:0;right:0;top:0;bottom:0;'
     +   'height:100vh;height:100dvh;max-height:none;border-radius:0}'
     +   '.jt-launcher{bottom:16px;right:16px}}'
-    + THEME();
+    + THEME() + STYLE();
+  }
+
+  // Muundo wa kidirisha aliochagua mmiliki: classic (WhatsApp, giza),
+  // clean (nyeupe) au royal (bluu ya giza na dhahabu). Classic ni CSS ya msingi.
+  function STYLE() {
+    var c = /^#[0-9a-fA-F]{6}$/.test(CFG.color || '') ? CFG.color : '#00A884';
+    var ct = CFG.colorText === '#FFFFFF' ? '#FFFFFF' : '#0B141A';
+    if (CFG.style === 'clean') return ''
+      + '.jt-panel{background:#F4F6FA;box-shadow:0 12px 44px rgba(16,24,40,.22)}'
+      + '.jt-head{background:#fff;color:#111B21;border-bottom:1px solid #E7EBF0}'
+      + '.jt-status,.jt-close{color:#5B6B77}.jt-close:hover{color:#111B21;background:#F0F2F5}'
+      + '.jt-dot{background:#16C784;box-shadow:none}'
+      + '.jt-avatar{box-shadow:0 0 0 2px ' + c + '}'
+      + '.jt-body{background:#F4F6FA;background-image:none;gap:3px;padding:14px 12px 12px 10px}'
+      + '.jt-msg{align-items:flex-end;gap:6px;max-width:86%}'
+      + '.jt-av{display:flex}.jt-av.team{background:' + c + ';color:' + ct + '}.jt-av.bot{background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.12)}'
+      + '.jt-bubble{border-radius:18px;padding:9px 13px;color:#1A2A33;box-shadow:none}'
+      + '.jt-msg.in .jt-bubble{background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08)}'
+      + '.jt-msg.out .jt-bubble{background:' + c + ';color:' + ct + '}'
+      + '.jt-msg.in.first .jt-bubble{border-top-left-radius:18px}.jt-msg.out.first .jt-bubble{border-top-right-radius:18px}'
+      + '.jt-msg.in.next .jt-bubble{border-top-left-radius:6px}.jt-msg.out.next .jt-bubble{border-top-right-radius:6px}'
+      + '.jt-who.team{color:#0B7A55}.jt-who.bot{color:#6B7A86}'
+      + '.jt-time{color:#98A4AE}.jt-msg.out .jt-time{color:' + ct + ';opacity:.75}'
+      + '.jt-bubble a{color:#0B6BCB}.jt-msg.out .jt-bubble a{color:' + ct + ';text-decoration:underline}'
+      + '.jt-pic{background:#EEF1F5}'
+      + '.jt-note span{background:#E3F6EF;color:#0B7A55;font-weight:600}'
+      + '.jt-typing span{background:#98A4AE}'
+      + '.jt-form{background:#fff;border-top:1px solid #E7EBF0}'
+      + '.jt-input{background:#F1F3F6;color:#111B21}.jt-input::placeholder{color:#98A4AE}'
+      + '.jt-brand{background:#fff;color:#98A4AE}.jt-brand:hover{color:#111B21}'
+      + '.jt-hours{background:#FFF8E6;color:#7A5B00}'
+      + '.jt-rate{background:#fff;color:#5B6B77;border-top:1px solid #E7EBF0}'
+      + '.jt-rate button{background:#F1F3F6;border-color:#E7EBF0}';
+    if (CFG.style === 'royal') {
+      var gold = 'linear-gradient(135deg,#D4AF37,#F5D77A)';
+      return ''
+      + '.jt-panel{background:#0E1530;box-shadow:0 12px 44px rgba(0,0,0,.55),0 0 0 1px rgba(212,175,55,.18)}'
+      + '.jt-head{background:linear-gradient(135deg,#16204A,#0E1530);color:#F3EBD3;border-bottom:1px solid rgba(212,175,55,.25)}'
+      + '.jt-status,.jt-close{color:#B9B3A0}.jt-close:hover{color:#F3EBD3;background:rgba(255,255,255,.08)}'
+      + '.jt-dot{background:#F5D77A;box-shadow:0 0 8px #F5D77A}.jt-dot.off{background:#7D8597;box-shadow:none}'
+      + '.jt-avatar{box-shadow:0 0 0 2px #D4AF37}'
+      + '.jt-body{background:radial-gradient(circle at 85% 0,rgba(212,175,55,.10),transparent 45%),#0E1530;gap:3px;padding:14px 12px 12px 10px}'
+      + '.jt-msg{align-items:flex-end;gap:6px;max-width:86%}'
+      + '.jt-av{display:flex}.jt-av.team{background:' + gold + ';color:#0E1530}.jt-av.bot{background:#fff;box-shadow:0 0 0 1px rgba(212,175,55,.45)}'
+      + '.jt-bubble{border-radius:16px;padding:9px 13px;box-shadow:none}'
+      + '.jt-msg.in .jt-bubble{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#EDE8D8}'
+      + '.jt-msg.out .jt-bubble{background:' + gold + ';color:#1B1606;box-shadow:0 6px 18px rgba(212,175,55,.22)}'
+      + '.jt-msg.in.first .jt-bubble{border-top-left-radius:16px}.jt-msg.out.first .jt-bubble{border-top-right-radius:16px}'
+      + '.jt-msg.in.next .jt-bubble{border-top-left-radius:5px}.jt-msg.out.next .jt-bubble{border-top-right-radius:5px}'
+      + '.jt-who.team{color:#F5D77A}.jt-who.bot{color:#8FA0D8}'
+      + '.jt-time{color:#8E8AA0}.jt-msg.out .jt-time{color:rgba(27,22,6,.6)}'
+      + '.jt-bubble a{color:#F5D77A}.jt-msg.out .jt-bubble a{color:#1B1606;text-decoration:underline}'
+      + '.jt-pic{background:#141C3D}'
+      + '.jt-note span{background:rgba(212,175,55,.12);color:#F5D77A;border:1px solid rgba(212,175,55,.3)}'
+      + '.jt-typing span{background:#B9B3A0}'
+      + '.jt-form{background:#0B1128;border-top:1px solid rgba(255,255,255,.06)}'
+      + '.jt-input{background:rgba(255,255,255,.06);color:#EDE8D8}.jt-input::placeholder{color:#8E8AA0}'
+      + '.jt-send,.jt-send:hover{background:' + gold + ';color:#0E1530}'
+      + '.jt-callbtn{background:' + gold + ';color:#1B1606}'
+      + '.jt-launcher{box-shadow:0 0 0 3px #D4AF37,0 6px 20px rgba(0,0,0,.4)}'
+      + '.jt-teaser{border-top-color:#D4AF37}'
+      + '.jt-brand{background:#0B1128;color:#7D8597}.jt-brand:hover{color:#F3EBD3}.jt-brand b{color:#F5D77A}'
+      + '.jt-hours{background:#141C3D;color:#B9B3A0}'
+      + '.jt-rate{background:#0B1128;color:#B9B3A0;border-top-color:rgba(255,255,255,.06)}'
+      + '.jt-rate button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}';
+    }
+    return '';
   }
 
   // Rangi na upande alivyochagua mmiliki (zinafunika CSS ya msingi hapo juu)
