@@ -469,3 +469,16 @@ class ChatNotFlashTests(_VisitorMixin, TestCase):
         self.assertNotIn('class="jt-msgs"', html)
         self.assertNotIn('[user] Nisaidie', html)
         self.assertIn('Nisaidie kujua huduma', html)   # bado iko ndani ya chat
+
+
+class IconUploadButtonTests(_VisitorMixin, TestCase):
+    """Des 22: kitufe cha kupakia icon ya chat hakikuonekana."""
+
+    def test_upload_button_is_a_coloured_button(self):
+        from unittest import mock
+        self.login()
+        with mock.patch('apps.chatbot.widget_settings.can_icon', return_value=True):
+            html = self.client.get('/chatbot/website/').content.decode()
+        self.assertIn('id="iconUp"', html)
+        self.assertIn('class="jt-btn btn-primary btn-sm" id="iconUp"', html)
+        self.assertIn('Choose image', html)

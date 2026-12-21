@@ -114,6 +114,9 @@
 .pv-stage.st-royal .pv-b{border-radius:11px}
 .pv-stage.st-royal .pv-b.in{background:rgba(255,255,255,.07);color:#EDE8D8}
 .pv-stage.st-royal .pv-rate,.pv-stage.st-royal .pv-brand{background:#0B1128;color:#B9B3A0}
+.icon-pick{position:relative;overflow:hidden;cursor:pointer}
+.icon-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.icon-name{font-size:12.5px;color:var(--text-2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* live preview */
 .pv{position:sticky;top:16px}
 .pv-stage{position:relative;height:330px;border-radius:14px;border:1px solid var(--border);
@@ -341,9 +344,22 @@
           <form method="post" action="{% url 'chatbot_widget_icon' %}" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             {% csrf_token %}
             <img src="{% if wset.icon %}{{ wset.icon }}{% else %}/static/img/jamiibot-icon.png{% endif %}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff">
-            <input type="file" name="icon" accept="image/png,image/jpeg,image/webp" required style="font-size:12.5px;color:var(--text-2)">
-            <button type="submit" class="copy-btn">Upload</button>
-            {% if wset.icon %}<button type="submit" name="remove" value="1" formnovalidate class="copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-2)">Use JamiiBot icon</button>{% endif %}
+            <label class="jt-btn btn-ghost btn-sm icon-pick"><i class="fas fa-image"></i>&nbsp; Choose image
+              <input type="file" name="icon" id="iconFile" accept="image/png,image/jpeg,image/webp" required></label>
+            <span class="icon-name" id="iconName">No image chosen</span>
+            <button type="submit" class="jt-btn btn-primary btn-sm" id="iconUp" disabled><i class="fas fa-upload"></i>&nbsp; Upload</button>
+            {% if wset.icon %}<button type="submit" name="remove" value="1" formnovalidate class="jt-btn btn-ghost btn-sm">Use JamiiBot icon</button>{% endif %}
+            <script>
+            (function(){
+              var f = document.getElementById('iconFile'), n = document.getElementById('iconName'), b = document.getElementById('iconUp');
+              if (!f) return;
+              f.addEventListener('change', function(){
+                var file = f.files && f.files[0];
+                n.textContent = file ? file.name : 'No image chosen';
+                b.disabled = !file;
+              });
+            })();
+            </script>
           </form>
           {% endif %}
         </div>
