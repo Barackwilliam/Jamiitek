@@ -12,43 +12,43 @@
 .plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 @media(max-width:1100px){.plan-grid{grid-template-columns:repeat(2,1fr)}}
 .plan-opt{cursor:pointer;position:relative}
-.plan-card{border:1.5px solid var(--border);border-radius:16px;padding:20px 16px;text-align:center;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);background:rgba(255,255,255,.02);position:relative;overflow:hidden}
-.plan-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(245,166,35,.5),transparent);opacity:0;transition:opacity .2s}
-.plan-card:hover{border-color:rgba(245,166,35,.3);transform:translateY(-2px)}
+.plan-card{border:1.5px solid var(--border);border-radius:16px;padding:20px 16px;text-align:center;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);background:color-mix(in srgb,var(--ink) 2%,transparent);position:relative;overflow:hidden}
+.plan-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 50%,transparent),transparent);opacity:0;transition:opacity .2s}
+.plan-card:hover{border-color:color-mix(in srgb,var(--acc) 30%,transparent);transform:translateY(-2px)}
 .plan-card:hover::before{opacity:1}
-.plan-card.current{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.04);box-shadow:0 0 24px rgba(34,197,94,.08)}
+.plan-card.current{border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 4%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--ok) 8%,transparent)}
 .plan-card.current::before{background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:1}
-.plan-badge{position:absolute;top:-1px;right:14px;background:linear-gradient(135deg,var(--green),#16A34A);color:#000;font-family:var(--mono);font-size:9px;font-weight:800;padding:3px 10px;border-radius:0 0 8px 8px;letter-spacing:.5px}
+.plan-badge{position:absolute;top:-1px;right:14px;background:linear-gradient(135deg,var(--green),var(--ok));color:var(--on-ok);font-family:var(--mono);font-size:9px;font-weight:800;padding:3px 10px;border-radius:0 0 8px 8px;letter-spacing:.5px}
 .plan-name{font-family:var(--head);font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px}
 .plan-price{font-family:var(--head);font-size:28px;font-weight:900;color:var(--purple);line-height:1}
 .plan-unit{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:14px}
-.plan-feat{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-family:var(--mono);font-size:10px;color:var(--text2);text-align:left}
+.plan-feat{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 4%,transparent);font-family:var(--mono);font-size:10px;color:var(--text2);text-align:left}
 .plan-feat:last-child{border-bottom:none}
 .plan-feat i{color:var(--green);font-size:10px;flex-shrink:0}
-.plan-select-btn{display:block;width:100%;padding:8px;background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.25);border-radius:9px;font-family:var(--mono);font-size:11px;font-weight:700;color:#F5A623;cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);margin-top:12px}
-.plan-select-btn:hover{background:rgba(245,166,35,.25);color:#FFC456}
-.plan-select-btn.current-btn{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.2);color:var(--green)}
+.plan-select-btn{display:block;width:100%;padding:8px;background:color-mix(in srgb,var(--acc) 12%,transparent);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);border-radius:9px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--acc);cursor:pointer;transition:background .2s var(--jt-ease),border-color .2s var(--jt-ease),transform .2s var(--jt-ease);margin-top:12px}
+.plan-select-btn:hover{background:color-mix(in srgb,var(--acc) 25%,transparent);color:var(--acc2)}
+.plan-select-btn.current-btn{background:color-mix(in srgb,var(--ok) 8%,transparent);border-color:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--green)}
 
 /* USAGE BAR */
-.usage-block{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:16px}
-.ubar{height:8px;background:rgba(255,255,255,.07);border-radius:100px;overflow:hidden;margin:10px 0 6px}
+.usage-block{background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--border);border-radius:12px;padding:16px}
+.ubar{height:8px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:100px;overflow:hidden;margin:10px 0 6px}
 .ubar-fill{height:100%;border-radius:100px;transition:width 1.2s ease}
 
 /* PAY FORM */
-.pay-form-card{background:rgba(34,197,94,.04);border:1.5px solid rgba(34,197,94,.18);border-radius:16px;overflow:hidden}
-.pay-form-head{padding:14px 20px;border-bottom:1px solid rgba(34,197,94,.1);display:flex;align-items:center;gap:10px}
+.pay-form-card{background:color-mix(in srgb,var(--ok) 4%,transparent);border:1.5px solid color-mix(in srgb,var(--ok) 18%,transparent);border-radius:16px;overflow:hidden}
+.pay-form-head{padding:14px 20px;border-bottom:1px solid color-mix(in srgb,var(--ok) 10%,transparent);display:flex;align-items:center;gap:10px}
 .pay-form-body{padding:20px}
 
 /* BANK CARD */
-.bank-card{background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(245,166,35,.05));border:1px solid rgba(34,197,94,.18);border-radius:14px;padding:18px}
-.bank-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(34,197,94,.08)}
+.bank-card{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 8%,transparent),color-mix(in srgb,var(--acc) 5%,transparent));border:1px solid color-mix(in srgb,var(--ok) 18%,transparent);border-radius:14px;padding:18px}
+.bank-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--ok) 8%,transparent)}
 .bank-row:last-child{border-bottom:none}
-.bank-key{font-family:var(--mono);font-size:10px;color:rgba(34,197,94,.5);text-transform:uppercase;letter-spacing:1px}
+.bank-key{font-family:var(--mono);font-size:10px;color:color-mix(in srgb,var(--ok) 50%,transparent);text-transform:uppercase;letter-spacing:1px}
 .bank-val{font-weight:800;color:var(--green);text-align:right}
 
 /* PAY HISTORY */
 .pay-item{display:flex;align-items:center;gap:13px;padding:14px 18px;border-bottom:1px solid var(--border);transition:background .12s}
-.pay-item:hover{background:rgba(255,255,255,.02)}
+.pay-item:hover{background:color-mix(in srgb,var(--ink) 2%,transparent)}
 .pay-item:last-child{border-bottom:none}
 .pay-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 
@@ -72,7 +72,7 @@
   {% elif sub.status == 'trial' %}
   <div class="jt-alert jt-alert-info f0 mb-4"><i class="fas fa-clock" style="flex-shrink:0"></i><div><strong>Free Trial — {{ sub.days_remaining }} day{{ sub.days_remaining|pluralize }} remaining.</strong> Pay before trial ends to keep your bot live.</div></div>
   {% elif sub.status == 'active' %}
-  <div class="jt-alert jt-alert-success f0 mb-4" style="background:rgba(34,197,94,.08);border:1.5px solid rgba(34,197,94,.35);color:var(--green)"><i class="fas fa-circle-check" style="flex-shrink:0;color:var(--green)"></i><div><strong>Payment received — your bot is active ✅</strong> Paid up to <strong>{{ sub.end_date|date:"d M Y" }}</strong> · {{ sub.days_remaining }} day{{ sub.days_remaining|pluralize }} left.</div></div>
+  <div class="jt-alert jt-alert-success f0 mb-4" style="background:color-mix(in srgb,var(--ok) 8%,transparent);border:1.5px solid color-mix(in srgb,var(--ok) 35%,transparent);color:var(--green)"><i class="fas fa-circle-check" style="flex-shrink:0;color:var(--green)"></i><div><strong>Payment received — your bot is active ✅</strong> Paid up to <strong>{{ sub.end_date|date:"d M Y" }}</strong> · {{ sub.days_remaining }} day{{ sub.days_remaining|pluralize }} left.</div></div>
   {% endif %}
 {% endif %}
 
@@ -149,10 +149,10 @@
 
         {% if PESAPAL_ENABLED %}
         <!-- PRIMARY: instant online payment -->
-        <div style="background:linear-gradient(135deg,rgba(198,242,78,.14),rgba(34,197,94,.06));border:1.5px solid rgba(198,242,78,.4);border-radius:16px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden">
-          <span style="position:absolute;top:12px;right:14px;background:#c6f24e;color:#06131f;font-family:var(--mono);font-size:9px;font-weight:800;padding:3px 10px;border-radius:100px;letter-spacing:.5px">RECOMMENDED</span>
+        <div style="background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 14%,transparent),color-mix(in srgb,var(--ok) 6%,transparent));border:1.5px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:16px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden">
+          <span style="position:absolute;top:12px;right:14px;background:var(--acc);color:var(--on-acc);font-family:var(--mono);font-size:9px;font-weight:800;padding:3px 10px;border-radius:100px;letter-spacing:.5px">RECOMMENDED</span>
           <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">
-            <i class="fas fa-bolt" style="color:#c6f24e;font-size:16px"></i>
+            <i class="fas fa-bolt" style="color:var(--acc);font-size:16px"></i>
             <span style="font-family:var(--head);font-size:17px;font-weight:900;color:var(--text)">{% t "Pay Online — Instant" %}</span>
           </div>
           <div style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:16px">{% if usd %}{% t "Pay by card (Visa, Mastercard). Your plan starts the moment payment clears." %}{% else %}{% t "Card · M-Pesa · Airtel Money · Tigo Pesa · Halopesa." %}<br>{% t "Your bot activates the moment payment clears — no waiting, no verification." %}{% endif %}</div>
@@ -160,7 +160,7 @@
             {% csrf_token %}
             <input type="hidden" name="plan_id" id="pspPlanId">
             <input type="hidden" name="months" id="pspMonths" value="1">
-            <button type="submit" class="jt-btn" style="width:100%;justify-content:center;background:#c6f24e;color:#06131f;font-weight:900;font-size:16px;padding:15px;border:none;box-shadow:0 6px 20px rgba(198,242,78,.25)">
+            <button type="submit" class="jt-btn" style="width:100%;justify-content:center;background:var(--acc);color:var(--on-acc);font-weight:900;font-size:16px;padding:15px;border:none;box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 25%,transparent)">
               <i class="fas fa-lock"></i> {% t "Pay" %} <span id="pspAmount"></span> {% t "Now" %}
             </button>
           </form>
@@ -251,7 +251,7 @@
       {% if payments %}
         {% for pay in payments %}
         <div class="pay-item">
-          <div class="pay-ico" style="background:{% if pay.status == 'verified' %}rgba(34,197,94,.1){% elif pay.status == 'rejected' %}rgba(239,68,68,.1){% else %}rgba(245,158,11,.1){% endif %}">{% if pay.status == 'verified' %}✅{% elif pay.status == 'rejected' %}❌{% else %}⏳{% endif %}</div>
+          <div class="pay-ico" style="background:{% if pay.status == 'verified' %}color-mix(in srgb,var(--ok) 10%,transparent){% elif pay.status == 'rejected' %}color-mix(in srgb,var(--bad) 10%,transparent){% else %}color-mix(in srgb,var(--warn) 10%,transparent){% endif %}">{% if pay.status == 'verified' %}✅{% elif pay.status == 'rejected' %}❌{% else %}⏳{% endif %}</div>
           <div style="flex:1">
             <div style="font-weight:800;font-size:14px;color:{% if pay.status == 'verified' %}var(--green){% elif pay.status == 'rejected' %}var(--red){% else %}var(--yellow){% endif %}">{% if pay.currency == 'USD' %}${{ pay.amount }}{% else %}TZS {{ pay.amount|floatformat:0 }}{% endif %}</div>
             <div style="font-family:var(--mono);font-size:10px;color:var(--purple);margin-top:1px">{{ pay.transaction_ref }}</div>
@@ -297,7 +297,7 @@
     <div class="jt-card f1 mb-3">
       <div class="jt-card-head"><span class="jt-card-title"><i class="fas fa-robot" style="color:var(--purple)"></i> Bot Status</span></div>
       <div class="jt-card-body" style="text-align:center;padding:20px">
-        <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--purple),var(--green));margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 20px rgba(245,166,35,.3)">{{ bot.bot_name|first|upper }}</div>
+        <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--purple),var(--green));margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 30%,transparent)">{{ bot.bot_name|first|upper }}</div>
         <div style="font-family:var(--head);font-size:16px;font-weight:800;color:var(--text)">{{ bot.bot_name }}</div>
         <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:3px">{{ bot.business_name }}</div>
         <div style="margin-top:12px"><span class="jt-badge b-{{ bot.status }}">{{ bot.status|capfirst }}</span></div>

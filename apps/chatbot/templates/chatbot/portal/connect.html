@@ -28,7 +28,7 @@
 .steps strong{color:var(--text)}
 
 /* ── Imeunganishwa ── */
-.ok-card{background:linear-gradient(150deg,rgba(34,197,94,.1),rgba(34,197,94,.02));
+.ok-card{background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 10%,transparent),color-mix(in srgb,var(--ok) 2%,transparent));
   border:1px solid var(--border-s);border-radius:var(--r-lg);padding:34px 26px;text-align:center}
 .ok-ring{width:66px;height:66px;border-radius:50%;background:var(--green-d);
   display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
@@ -44,20 +44,20 @@
   display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
   font-size:23px;color:var(--yellow)}
 
-.warn{background:var(--yellow-d);border:1px solid rgba(245,158,11,.24);border-radius:var(--r);
+.warn{background:var(--yellow-d);border:1px solid color-mix(in srgb,var(--warn) 24%,transparent);border-radius:var(--r);
   padding:13px 16px;margin-top:16px;font-size:12.5px;color:var(--text-2);line-height:1.6;text-align:left}
 
 .trial-chip{display:inline-flex;align-items:center;gap:7px;background:var(--purple-d);
-  border:1px solid rgba(245,166,35,.25);border-radius:99px;padding:6px 14px;
+  border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);border-radius:99px;padding:6px 14px;
   font-size:12px;color:var(--text);margin-bottom:18px}
 
 .acts{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .b{border:1px solid var(--border);background:var(--card-s);color:var(--text);border-radius:var(--r);
   padding:9px 16px;font-size:13px;font-family:inherit;cursor:pointer;display:inline-flex;
   align-items:center;gap:7px;text-decoration:none}
-.b:hover{background:rgba(255,255,255,.09)}
+.b:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .b:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
-.b-red{color:#fca5a5;border-color:rgba(239,68,68,.25)}
+.b-red{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 25%,transparent)}
 .b-green{background:var(--green-d);border-color:var(--border-s);color:var(--green)}
 
 .ov{position:fixed;inset:0;background:rgba(2,4,8,.85);backdrop-filter:blur(6px);

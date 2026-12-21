@@ -36,6 +36,7 @@ from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from . import visitors
 from .models import BotConfig, Conversation, Message
 from . import widget_settings as ws
 
@@ -521,6 +522,10 @@ def web_poll(request, bot_id):
     msgs = livechat.pending(conv, cursor)
     if msgs:
         cursor = msgs[-1].created_at
+        if any(m.ai_model == livechat.HUMAN for m in msgs):
+            # Jibu la mmiliki limemfikia mgeni: dashibodi inapiga mlio wa 'umefika'
+            from . import pulse
+            pulse.event(bot.id, 'delivered', {'conv': str(conv.id), 'ch': 'web'})
 
     resp = _cors(JsonResponse({
         'messages': [{'id': str(m.id), 'text': m.content,
@@ -552,26 +557,35 @@ def web_seen(request, bot_id):
     if request.method != 'POST':
         return _cors(JsonResponse({'error': 'POST pekee'}, status=405), request)
     try:
-        bot = BotConfig.objects.get(id=bot_id)
-    except (BotConfig.DoesNotExist, ValueError, Exception):
-        return _cors(JsonResponse({'error': 'Bot haipo'}, status=404), request)
-    try:
         data = json.loads(request.body or b'{}')
         if not isinstance(data, dict):
             raise ValueError
     except (ValueError, TypeError):
         return _cors(JsonResponse({'error': 'JSON si sahihi'}, status=400), request)
 
+    # Dashibodi ya mmiliki inaona mgeni huyu PAPO HAPO (pulse, RAM), kabla ya
+    # database. Bot inayojulikana tu, ili anwani za uongo zisijaze kumbukumbu.
+    from . import pulse
+    sent = re.sub(r'[^a-zA-Z0-9]', '', str(data.get('visitor') or ''))
+    if len(sent) >= 6 and pulse.known(bot_id):
+        pulse.seen(bot_id, _customer_key(sent[:32]), visitors.clean_url(data.get('url')))
+
+    try:
+        bot = BotConfig.objects.get(id=bot_id)
+    except (BotConfig.DoesNotExist, ValueError, Exception):
+        return _cors(JsonResponse({'error': 'Bot haipo'}, status=404), request)
+
     from apps.turnstile import get_client_ip
     from .ratelimit import _hit
     ip = get_client_ip(request) or 'unknown'
-    ok, _ = _hit(f'chat:web:seen:{bot.id}:{ip}', 30, 60)
-    if not ok:
-        return _cors(JsonResponse({'ok': False}, status=429), request)
-
     raw = _raw_visitor(data.get('visitor') or '')
     key = _customer_key(raw)
-    from . import visitors
+    pulse.seen(bot.id, key, visitors.clean_url(data.get('url')))
+    # Wageni wengi wa mtandao mmoja wa simu wanashiriki IP moja: kikomo ni
+    # kwa ajili ya kuandika database tu, si kuhesabu (hiyo iko juu, RAM).
+    ok, _ = _hit(f'chat:web:seen:{bot.id}:{ip}', 90, 60)
+    if not ok:
+        return _cors(JsonResponse({'ok': False}, status=429), request)
     visitors.record(bot, key, data.get('url'), data.get('title'), data.get('ref'),
                     mobile=bool(data.get('m')))
     wake = Conversation.objects.filter(bot=bot, customer_phone=key,
@@ -579,6 +593,27 @@ def web_seen(request, bot_id):
     resp = _cors(JsonResponse({'visitor': raw, 'wake': wake}), request)
     resp['Cache-Control'] = 'no-store'
     return resp
+
+
+@csrf_exempt
+def web_gone(request, bot_id):
+    """
+    sendBeacon ya `pagehide`: mgeni amefunga ukurasa. Inapunguza hesabu ya
+    "online" ya dashibodi mara moja badala ya kusubiri dakika moja. RAM tu,
+    hakuna database.
+    """
+    if request.method == 'OPTIONS':
+        return _cors(HttpResponse(status=204), request)
+    if request.method == 'POST':
+        from . import pulse
+        try:
+            data = json.loads(request.body[:500] or b'{}')
+            raw = re.sub(r'[^a-zA-Z0-9]', '', str(data.get('visitor') or ''))
+        except (ValueError, TypeError, AttributeError):
+            raw = ''
+        if len(raw) >= 6 and pulse.known(bot_id):
+            pulse.gone(bot_id, _customer_key(raw))
+    return _cors(HttpResponse(status=204), request)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -685,6 +720,7 @@ def web_widget_js(request, bot_id):
         'pollUrl':      f'{origin}/chatbot/web/{bot.id}/poll/',
         'rateUrl':      f'{origin}/chatbot/web/{bot.id}/rate/',
         'seenUrl':      f'{origin}/chatbot/web/{bot.id}/seen/',
+        'goneUrl':      f'{origin}/chatbot/web/{bot.id}/gone/',
         'triggers':     [] if direct else triggers.active(bot),
         'botName':      bot.bot_name or 'JamiiBot',
         'businessName': bot.business_name or '',
@@ -865,7 +901,8 @@ _WIDGET_JS = r"""
       if (d.visitor) setVisitor(d.visitor);
       if (d.cursor && !cursor) cursor = d.cursor;
       setState(d);
-      renderSequential(d.replies || [CFG.greeting], 0, function () { schedulePoll(0); });
+      quietIn = true;
+      renderSequential(d.replies || [CFG.greeting], 0, function () { quietIn = false; schedulePoll(0); });
     })
     .catch(function () {
       typing.remove();
@@ -882,9 +919,10 @@ _WIDGET_JS = r"""
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: text, visitor: getVisitor() })
     })
-    .then(function (r) { return r.json(); })
+    .then(function (r) { if (r.ok) ding('out'); return r.json(); })
     .then(function (d) {
       typing.remove();
+      lastIn = Date.now() - 1200;   // mlio wa jibu usigongane na wa 'umefika'
       if (d.visitor) setVisitor(d.visitor);
       // Ujumbe wa nje ya saa za kazi umerudi hapa; poll isiurudie
       if (d.cursor) cursor = d.cursor;
@@ -1048,6 +1086,12 @@ _WIDGET_JS = r"""
   beat();
   setInterval(beat, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) beat(); });
+  // Mgeni akifunga ukurasa, dashibodi ya mmiliki inaona papo hapo
+  window.addEventListener('pagehide', function () {
+    var v = getVisitor();
+    if (!v || !CFG.goneUrl || !navigator.sendBeacon) return;
+    try { navigator.sendBeacon(CFG.goneUrl, new Blob([JSON.stringify({ visitor: v })], { type: 'text/plain' })); } catch (e) {}
+  });
 
   // Tuma majibu moja baada ya jingine, kila moja na "typing" fupi —
   // inaonekana kama binadamu anaandika, kama WhatsApp.
@@ -1061,6 +1105,33 @@ _WIDGET_JS = r"""
       renderSequential(list, i + 1, done);
     }, delay);
   }
+
+  // ── Mlio (William, Des 21 2026): anayepokea anasikia mlio, na aliyetuma
+  // anasikia mlio mdogo ujumbe wake ukishafika. Kivinjari kinaruhusu sauti
+  // baada ya mgeni kugusa kidirisha tu, kwa hiyo AudioContext inaundwa hapo.
+  var actx = null, lastIn = 0, quietIn = false;
+  function unlockSound() {
+    try {
+      if (!actx) { var C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  }
+  function ding(kind) {
+    if (!actx || actx.state !== 'running') return;
+    try {
+      var t = actx.currentTime, notes = kind === 'out' ? [660, 990] : [880, 1320];
+      notes.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), at = t + i * (kind === 'out' ? .07 : .12);
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(kind === 'out' ? 0.09 : 0.16, at + .02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + (kind === 'out' ? .18 : .35));
+        o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + .4);
+      });
+    } catch (e) {}
+  }
+  root.addEventListener('pointerdown', unlockSound, { passive: true });
+  root.addEventListener('keydown', unlockSound);
 
   // ── UI helpers ─────────────────────────────────────────────
   function addBubble(text, dir, human) {
@@ -1076,6 +1147,7 @@ _WIDGET_JS = r"""
     if (dir === 'in' && !opened) {
       unread++; badge.textContent = unread; badge.style.display = 'flex';
     }
+    if (dir === 'in' && !quietIn && Date.now() - lastIn > 1500) { lastIn = Date.now(); ding('in'); }
   }
 
   function addCall(number) {

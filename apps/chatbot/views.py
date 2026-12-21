@@ -350,7 +350,9 @@ def chatbot_register(request):
                     user=user, full_name=full_name, business_name=business,
                     email=email, phone=phone, country=country,
                     currency=currency_for_country(country),
-                    ui_language=lang_of(request),
+                    # William (Des 21 2026): dashibodi ni Kiingereza kwanza; Kiswahili
+                    # kama mtu amekichagua mwenyewe kwenye ukurasa wa usajili.
+                    ui_language=request.session.get('jb_lang') if request.session.get('jb_lang') in ('en', 'sw') else 'en',
                 )
                 referrals.attach(cb_client, request)
                 login(request, user)
@@ -698,36 +700,103 @@ def chatbot_dashboard(request):
     if not bot:
         return redirect('chatbot_setup_wizard')
 
-    # Hesabu nne + chati ya siku 7 kwa swali MOJA la database (onetrip).
-    # Kifurushi (`sub`) kilikuja pamoja na bot kwenye account.resolve.
+    # Kila namba ya ukurasa huu (hesabu, mauzo, oda ya karibuni, swali la
+    # maarifa, chati ya siku 7) inakuja kwa swali MOJA la database (onetrip).
+    # Mazungumzo (yanayokusubiri kwanza) ni swali la pili. Kifurushi (`sub`)
+    # kilikuja pamoja na bot kwenye account.resolve.
     from datetime import datetime, time as _time
+    from django.db.models import Subquery
     from . import onetrip
+    from . import inbox as _inbox
+    from .models import KnowledgeGap, Order
     msgs = Message.objects.filter(conversation__bot=bot)
+    user_msgs = msgs.filter(role='user')
     convs = Conversation.objects.filter(bot=bot)
+    open_orders = Order.objects.filter(bot=bot, status__in=Order.OPEN_STATUSES).order_by('-created_at')
+    gaps = KnowledgeGap.objects.filter(bot=bot, status__in=('open', 'drafted')).order_by('-times_asked', '-last_asked_at')
 
-    def _day(d):
-        start = timezone.make_aware(datetime.combine(d, _time.min))
-        return {'created_at__gte': start, 'created_at__lt': start + timedelta(days=1)}
+    def _start(d):
+        return timezone.make_aware(datetime.combine(d, _time.min))
+
+    def _day(d, field='created_at'):
+        return {f'{field}__gte': _start(d), f'{field}__lt': _start(d) + timedelta(days=1)}
 
     today = date.today()
+    yday = today - timedelta(days=1)
     week = [today - timedelta(days=6 - i) for i in range(7)]
+    week_from = _start(week[0])
+    sold = Order.objects.filter(bot=bot).exclude(status='cancelled')
     parts = {'convs': onetrip.count(convs),
              'users': onetrip.count(convs, distinct='customer_phone'),
              'msgs': onetrip.count(msgs),
-             'today': onetrip.count(msgs.filter(**_day(today)))}
+             'today': onetrip.count(msgs.filter(**_day(today))),
+             'chats': onetrip.count(user_msgs.filter(**_day(today)), distinct='conversation'),
+             'chats_y': onetrip.count(user_msgs.filter(**_day(yday)), distinct='conversation'),
+             'new': onetrip.count(convs.filter(**_day(today, 'started_at'))),
+             'new_y': onetrip.count(convs.filter(**_day(yday, 'started_at'))),
+             'sales': onetrip.total(sold.filter(**_day(today)), 'total'),
+             'sales_y': onetrip.total(sold.filter(**_day(yday)), 'total'),
+             'wk_chats': onetrip.count(user_msgs.filter(created_at__gte=week_from), distinct='conversation'),
+             'wk_hand': onetrip.count(convs.filter(handoff_at__gte=week_from).exclude(handoff_by='owner')),
+             'waiting': onetrip.count(convs.filter(is_human_handoff=True)),
+             'o_n': onetrip.count(open_orders),
+             'o_code': Subquery(open_orders.values('code')[:1]),
+             'o_total': Subquery(open_orders.values('total')[:1]),
+             'o_name': Subquery(open_orders.values('customer_name')[:1]),
+             'g_n': onetrip.count(gaps),
+             'g_id': Subquery(gaps.values('id')[:1]),
+             'g_q': Subquery(gaps.values('question')[:1]),
+             'g_x': Subquery(gaps.values('times_asked')[:1])}
     for i, d in enumerate(week):
-        parts[f'd{i}'] = onetrip.count(msgs.filter(role='user', **_day(d)))
+        parts[f'd{i}'] = onetrip.count(user_msgs.filter(**_day(d)))
     n = onetrip.fetch(bot, **parts)
     total_convs, unique_users = n['convs'] or 0, n['users'] or 0
     total_msgs, today_msgs = n['msgs'] or 0, n['today'] or 0
     analytics_7d = [{'date': d.strftime('%d %b'), 'count': n[f'd{i}'] or 0}
                     for i, d in enumerate(week)]
-    from . import inbox as _inbox
     # Chati inachorwa na HTML/CSS (awali Chart.js ~200KB kutoka CDN kila ziara)
     peak = max([d['count'] for d in analytics_7d] + [1])
     chart = [{**d, 'day': week[i].strftime('%a'), 'today': i == 6,
               'pct': max(4, round(d['count'] * 100 / peak)) if d['count'] else 0}
              for i, d in enumerate(analytics_7d)]
+
+    def _delta(now, before):
+        now, before = now or 0, before or 0
+        if not before:
+            return {'up': now > 0, 'pct': None, 'diff': now}
+        return {'up': now >= before, 'pct': round(abs(now - before) * 100 / before), 'diff': now - before}
+
+    wk_chats, wk_hand = n['wk_chats'] or 0, n['wk_hand'] or 0
+    auto = round((wk_chats - min(wk_hand, wk_chats)) * 100 / wk_chats) if wk_chats else None
+    pts = [d['count'] for d in analytics_7d]
+    lo, hi = min(pts), max(pts) or 1
+    spark = ' '.join(f"{'M' if i == 0 else 'L'}{i * 100 / 6:.1f} {28 - (v - lo) * 24 / ((hi - lo) or 1):.1f}"
+                     for i, v in enumerate(pts))
+    kpis = [
+        {'key': 'chats', 'label': 'Chats today', 'value': n['chats'] or 0, 'fmt': '', 'url': 'chatbot_conversations',
+         'delta': _delta(n['chats'], n['chats_y']), 'spark': spark},
+        {'key': 'new', 'label': 'New customers', 'value': n['new'] or 0, 'fmt': '', 'url': 'chatbot_contacts',
+         'delta': _delta(n['new'], n['new_y'])},
+        {'key': 'sales', 'label': 'Sales today', 'value': n['sales'] or 0, 'fmt': 'money', 'url': 'chatbot_orders',
+         'delta': _delta(n['sales'], n['sales_y'])},
+        {'key': 'auto', 'label': 'Answered by bot', 'value': auto if auto is not None else 0, 'fmt': 'pct',
+         'url': 'chatbot_reports', 'week': True, 'empty': auto is None},
+    ]
+
+    # Mazungumzo: yanayokusubiri kwanza (mrefu zaidi juu), kisha ya karibuni
+    from django.db.models import F
+    rows = _inbox.decorate(_inbox.with_last_message(
+        bot.conversations.order_by(F('is_human_handoff').desc(), F('handoff_at').asc(nulls_last=True),
+                                   '-last_message_at'))[:8])
+    now = timezone.now()
+    waiting_convs = []
+    for c in rows:
+        if c.is_human_handoff:
+            c.wait_min = max(1, int((now - (c.handoff_at or c.last_message_at)).total_seconds() // 60))
+            waiting_convs.append(c)
+    recent_convs = [c for c in rows if not c.is_human_handoff][:6] or rows[:6]
+    waiting = n['waiting'] or 0
+    longest = waiting_convs[0].wait_min if waiting_convs else 0
 
     context = {
         'client': client, 'bot': bot,
@@ -736,9 +805,34 @@ def chatbot_dashboard(request):
         'today_msgs': today_msgs, 'unique_users': unique_users,
         'analytics_7d': json.dumps(analytics_7d),
         'chart': chart, 'chart_peak': peak, 'week_msgs': sum(d['count'] for d in analytics_7d),
-        'recent_convs': _inbox.decorate(bot.conversations.order_by('-last_message_at')[:6]),
+        'kpis': kpis, 'auto': auto, 'waiting': waiting, 'longest': longest,
+        'waiting_convs': waiting_convs, 'recent_convs': recent_convs,
+        'order_n': n['o_n'] or 0, 'order_code': n['o_code'], 'order_total': n['o_total'] or 0,
+        'order_name': n['o_name'] or '',
+        'gap_n': n['g_n'] or 0, 'gap_q': n['g_q'] or '', 'gap_x': n['g_x'] or 0,
+        'needs_n': waiting + (n['o_n'] or 0) + (1 if n['g_n'] else 0),
+        'hour': timezone.localtime().hour,
     }
     return render(request, 'chatbot/portal/dashboard.html', context)
+
+
+def chatbot_live(request):
+    """
+    GET ?k=<tiketi>&since=<seq> — dashibodi inauliza kila sekunde: wageni walio
+    online sasa na matukio mapya (ujumbe, mteja anakuhitaji, oda). Inasoma RAM
+    tu (pulse.py): hakuna session, mtumiaji wala database, kwa hiyo ni ~1ms.
+    """
+    from . import pulse
+    bid = pulse.check(request.GET.get('k', ''))
+    if not bid:
+        return JsonResponse({'error': 'tiketi'}, status=403)
+    try:
+        since = int(request.GET.get('since') or 0)
+    except ValueError:
+        since = 0
+    resp = JsonResponse(pulse.snapshot(bid, since))
+    resp['Cache-Control'] = 'no-store'
+    return resp
 
 
 @login_required(login_url='chatbot_login')
@@ -1727,6 +1821,12 @@ def _process_message(bot: BotConfig, msg_data: dict, handler=None):
     Message.objects.create(
         conversation=conv, role='user', content=text, wa_message_id=msg_id
     )
+    # Dashibodi ya mmiliki inaonyesha tangazo papo hapo (pulse, RAM)
+    from . import pulse
+    from .inbox import channel as _channel
+    pulse.event(bot.id, 'msg', {'conv': str(conv.id), 'ch': _channel(conv),
+                                'name': conv.customer_name or conv.wa_contact_name or '',
+                                'text': (text or '')[:140]})
 
     # ── AMRI ZA MMILIKI ────────────────────────────────────────────
     # Mmiliki anazungumza na bot kupitia WhatsApp ya biashara yake.

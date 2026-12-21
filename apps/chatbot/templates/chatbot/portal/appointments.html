@@ -8,7 +8,7 @@
 <style>
 .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
 .tab{padding:8px 15px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);font-size:13px;text-decoration:none}
-.tab.on{background:var(--gold-d);border-color:rgba(245,166,35,.35);color:var(--gold)}
+.tab.on{background:var(--gold-d);border-color:color-mix(in srgb,var(--acc) 35%,transparent);color:var(--gold)}
 .tab b{font-family:var(--mono);font-size:11px;margin-left:5px}
 .ap{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;margin-bottom:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .ap-when{font-family:var(--head);font-weight:800;color:var(--text);min-width:150px}
@@ -16,8 +16,8 @@
 .ap-who{flex:1;min-width:160px;font-size:13.5px;color:var(--text)}
 .ap-who small{display:block;color:var(--text-3);font-family:var(--mono);font-size:11px}
 .st{font-family:var(--mono);font-size:10.5px;border-radius:99px;padding:3px 10px;border:1px solid var(--border);color:var(--text-2)}
-.st-booked{color:var(--gold);border-color:rgba(245,166,35,.35);background:var(--gold-d)}
-.st-done{color:var(--green);border-color:rgba(34,197,94,.3);background:var(--green-d)}
+.st-booked{color:var(--gold);border-color:color-mix(in srgb,var(--acc) 35%,transparent);background:var(--gold-d)}
+.st-done{color:var(--green);border-color:color-mix(in srgb,var(--ok) 30%,transparent);background:var(--green-d)}
 .st-cancelled{color:var(--text-3)}
 .acts{display:flex;gap:7px}.acts form{margin:0}
 .empty{text-align:center;padding:46px 20px;color:var(--text-3);font-size:13.5px;line-height:1.7}

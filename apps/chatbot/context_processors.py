@@ -16,6 +16,23 @@ def _load(request):
     return bot, client
 
 
+DESIGNS = ('studio', 'pro', 'bold')
+SKINS = {'royal': '#0A1938', 'ivory': '#FAF8F3', 'onyx': '#09090A', 'cobalt': '#F5F5F3'}
+
+
+def look(request):
+    """
+    Muundo na mandhari aliyochagua mtumiaji (cookie `jb_look` = "pro.ivory").
+    Inasomwa hapa ili ukurasa uchorwe ukiwa tayari na rangi zake: hakuna
+    kupepesa, hakuna swali la database.
+    """
+    raw = (getattr(request, 'COOKIES', {}) or {}).get('jb_look', '')
+    design, _, skin = raw.partition('.')
+    design = design if design in DESIGNS else 'studio'
+    skin = skin if skin in SKINS else 'royal'
+    return {'design': design, 'skin': skin, 'bar': SKINS[skin]}
+
+
 def portal(request):
     if not request.path.startswith('/chatbot/'):
         return {}
@@ -39,8 +56,17 @@ def portal(request):
             'multi_bot': t >= plans.FEATURE_TIER['multi_bot'],
         }
 
+    def _pulse():
+        bot = _load(request)[0]
+        if bot is None:
+            return {}
+        from . import pulse
+        return {'k': pulse.token(bot.pk), 'online': pulse.online(bot.pk)}
+
     from .account import is_member
-    return {'portal_bot': lambda: _load(request)[0],
+    return {'jb_look': look(request),
+            'jb_pulse': _pulse,
+            'portal_bot': lambda: _load(request)[0],
             'portal_client': lambda: _load(request)[1],
             'portal_plan': _plan,
             'portal_is_member': lambda: is_member(request),

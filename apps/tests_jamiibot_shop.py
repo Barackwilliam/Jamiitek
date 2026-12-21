@@ -188,7 +188,7 @@ class JamiiBotShopTest(TestCase):
         page = self.client.get('/chatbot/shop/').content.decode()
         self.assertIn('Kofia', page)
         self.assertIn('Your products', page)
-        self.assertIn('<i class="fas fa-receipt"></i> Orders', page)
+        self.assertIn('<i class="fas fa-receipt"></i><span class="sb-t">Orders</span>', page)
 
         # Oda ya mteja wa WhatsApp: mmiliki anathibitisha malipo, mteja anaarifiwa
         self.bot.shop_enabled = True

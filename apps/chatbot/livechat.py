@@ -125,6 +125,9 @@ def human_reply(conv, text, via='dashboard'):
                          conv.bot.session_name, conv.customer_phone, res.get('error'))
             return None, 'WhatsApp haikutuma ujumbe. Hakikisha bot imeunganishwa, kisha jaribu tena.'
         wa_id = res.get('message_id', '') or ''
+        # WhatsApp imepokea ujumbe: dashibodi inapiga mlio wa 'umefika'
+        from . import pulse
+        pulse.event(conv.bot_id, 'delivered', {'conv': str(conv.id), 'ch': 'whatsapp'})
 
     conv.start_handoff(by='owner', reason='Mmiliki anajibu mwenyewe')
 

@@ -1,0 +1,166 @@
+"""
+Dashibodi ya JamiiBot: watu walio online SASA na taarifa za papo hapo (pulse.py).
+
+William (Des 21 2026): idadi ya walio online ionekane ndani ya sekunde moja
+mtu akifungua ukurasa, na ujumbe ukiingia mmiliki apate taarifa papo hapo.
+Dashibodi inauliza /chatbot/live/ kila sekunde, kwa hiyo jibu lake halipaswi
+kugusa database hata kidogo.
+"""
+import json
+from unittest import mock
+
+from django.db import connection
+from django.test import SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext
+
+from apps.chatbot import pulse
+from apps.tests_jamiibot_widget import _WidgetMixin, RAW, KEY
+
+
+class PulseStoreTests(SimpleTestCase):
+    def setUp(self):
+        pulse.reset()
+
+    def test_seen_gone_and_expiry(self):
+        pulse.seen('b1', 'wA', 'https://duka.co.tz/')
+        pulse.seen('b1', 'wB')
+        pulse.seen('b1', 'wA')          # yule yule: bado ni 2
+        pulse.seen('b2', 'wC')
+        self.assertEqual((pulse.online('b1'), pulse.online('b2')), (2, 1))
+        pulse.gone('b1', 'wB')
+        self.assertEqual(pulse.online('b1'), 1)
+        later = pulse._now() + pulse.ONLINE_SECONDS + 1
+        with mock.patch.object(pulse, '_now', return_value=later):
+            self.assertEqual(pulse.online('b1'), 0)
+
+    def test_snapshot_shows_only_new_loud_events(self):
+        pulse.seen('b1', 'wA')                       # kimya: hesabu tu
+        first = pulse.snapshot('b1')['seq']
+        pulse.event('b1', 'msg', {'text': 'Bei gani?'})
+        pulse.event('b1', 'order', {'code': 'A1'})
+        snap = pulse.snapshot('b1', first)
+        self.assertEqual(snap['online'], 1)
+        self.assertEqual([e['kind'] for e in snap['events']], ['msg', 'order'])
+        self.assertEqual(pulse.snapshot('b1', snap['seq'])['events'], [])
+        self.assertEqual(pulse.snapshot('b2', first)['events'], [])   # bot nyingine haioni
+
+    def test_token_is_signed_and_expires(self):
+        tok = pulse.token('b1')
+        self.assertEqual(pulse.check(tok), 'b1')
+        bid, exp, sig = tok.split('.')
+        self.assertIsNone(pulse.check(f'b2.{exp}.{sig}'))
+        self.assertIsNone(pulse.check('takataka'))
+        with mock.patch.object(pulse, '_now', return_value=int(exp) + 1):
+            self.assertIsNone(pulse.check(tok))
+
+
+class LiveEndpointTests(_WidgetMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        pulse.reset()
+
+    def live(self, since=0, tok=None):
+        return self.client.get('/chatbot/live/', {'k': tok or pulse.token(self.bot.id), 'since': since})
+
+    def test_bad_ticket_is_refused(self):
+        self.assertEqual(self.live(tok='x.1.y').status_code, 403)
+
+    def test_visitor_counts_at_once_and_reply_uses_no_database(self):
+        self.live()   # tiketi inaifanya bot ijulikane
+        r = self.client.post(f'/chatbot/web/{self.bot.id}/seen/',
+                             json.dumps({'visitor': RAW, 'url': 'https://duka.co.tz/'}),
+                             content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        with CaptureQueriesContext(connection) as q:
+            r = self.live()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['online'], 1)
+        self.assertEqual(r['Cache-Control'], 'no-store')
+        self.assertEqual(len(q), 0)
+        self.client.post(f'/chatbot/web/{self.bot.id}/gone/', json.dumps({'visitor': RAW}),
+                         content_type='application/json')
+        self.assertEqual(self.live().json()['online'], 0)
+
+    def test_counted_even_when_database_writes_are_rate_limited(self):
+        self.live()
+        with mock.patch('apps.chatbot.ratelimit._hit', return_value=(False, 0)):
+            r = self.client.post(f'/chatbot/web/{self.bot.id}/seen/', json.dumps({'visitor': RAW}),
+                                 content_type='application/json')
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(self.live().json()['online'], 1)
+
+    def test_handoff_and_order_reach_the_dashboard(self):
+        start = self.live().json()['seq']
+        self.web.start_handoff(by='customer')
+        pulse.event(self.bot.id, 'order', {'code': 'A7', 'total': 5000, 'name': 'Asha'})
+        kinds = [e['kind'] for e in self.live(start).json()['events']]
+        self.assertEqual(kinds, ['handoff', 'order'])
+
+    def test_owner_taking_over_is_not_announced(self):
+        start = self.live().json()['seq']
+        self.web.start_handoff(by='owner')
+        self.assertEqual(self.live(start).json()['events'], [])
+
+
+class LookCookieTests(_WidgetMixin, TestCase):
+    def login(self):
+        self.client.force_login(self.bot.client.user)
+
+    def test_default_is_studio_royal(self):
+        self.login()
+        html = self.client.get('/chatbot/dashboard/').content.decode()
+        self.assertIn('data-skin="royal" data-design="studio"', html)
+        self.assertIn('data-online', html)
+        self.assertIn('/chatbot/live/', html)
+
+    def test_choice_is_kept_and_bad_values_fall_back(self):
+        self.login()
+        self.client.cookies['jb_look'] = 'pro.ivory'
+        self.assertIn('data-skin="ivory" data-design="pro"',
+                      self.client.get('/chatbot/dashboard/').content.decode())
+        self.client.cookies['jb_look'] = '"><script>.x'
+        self.assertIn('data-skin="royal" data-design="studio"',
+                      self.client.get('/chatbot/dashboard/').content.decode())
+
+
+class DeliveredSoundTests(_WidgetMixin, TestCase):
+    """William (Des 21 2026): aliyetuma anasikia mlio ujumbe ukishamfikia mwenzake."""
+    def setUp(self):
+        super().setUp()
+        pulse.reset()
+
+    def events(self, start):
+        return [e for e in pulse.snapshot(self.bot.id, start)['events']]
+
+    def test_dashboard_hears_when_the_visitor_got_the_reply(self):
+        from apps.chatbot import livechat
+        livechat.human_reply(self.web, 'Nipo hapa')
+        start = pulse.snapshot(self.bot.id)['seq']
+        self.assertEqual(self.events(start), [])          # bado haijamfikia mgeni
+        r = self.client.get(f'/chatbot/web/{self.bot.id}/poll/', {'visitor': RAW})
+        self.assertEqual([m['text'] for m in r.json()['messages']], ['Nipo hapa'])
+        self.assertEqual([(e['kind'], e['ch']) for e in self.events(start)], [('delivered', 'web')])
+        start = pulse.snapshot(self.bot.id)['seq']
+        self.client.get(f'/chatbot/web/{self.bot.id}/poll/', {'visitor': RAW, 'after': r.json()['cursor']})
+        self.assertEqual(self.events(start), [])          # mara moja tu
+
+    def test_dashboard_hears_when_whatsapp_took_the_reply(self):
+        from apps.chatbot import livechat
+        from apps.chatbot.models import Conversation
+        from apps.tests_jamiibot_live import _wa
+        conv = Conversation.objects.create(bot=self.bot, customer_phone='255711999888')
+        start = pulse.snapshot(self.bot.id)['seq']
+        with mock.patch('apps.chatbot.bridge.BaileysHandler', return_value=_wa(ok=False)):
+            livechat.human_reply(conv, 'Mzigo utafika kesho')
+        self.assertEqual(self.events(start), [])          # haikufika: hakuna mlio
+        with mock.patch('apps.chatbot.bridge.BaileysHandler', return_value=_wa()):
+            livechat.human_reply(conv, 'Mzigo utafika kesho')
+        self.assertEqual([(e['kind'], e['ch']) for e in self.events(start)], [('delivered', 'whatsapp')])
+
+    def test_widget_and_dashboard_carry_both_sounds(self):
+        js = self.widget_js()
+        self.assertIn("ding('out')", js)
+        self.assertIn("ding('in')", js)
+        self.client.force_login(self.bot.client.user)
+        html = self.client.get('/chatbot/dashboard/').content.decode()
+        self.assertIn("ev.kind==='delivered'", html)
