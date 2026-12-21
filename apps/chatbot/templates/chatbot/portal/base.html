@@ -783,7 +783,10 @@ setTimeout(function(){document.querySelectorAll('.jt-msg').forEach(function(m){m
   var W={}; try{W=JSON.parse(document.getElementById('jbWords').textContent)}catch(_){}
   var last=-1, busy=false, unread=0, baseTitle=null, audio=null;
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var lastOnline=null;
   function online(n){
+    if(lastOnline!==null&&n!==lastOnline){try{document.dispatchEvent(new CustomEvent('jb:online',{detail:n}))}catch(_){}}
+    lastOnline=n;
     document.querySelectorAll('[data-online]').forEach(function(el){
       var old=el.textContent; el.textContent=n;
       var pill=el.closest('.tb-on'); if(pill)pill.classList.toggle('zero',!n);

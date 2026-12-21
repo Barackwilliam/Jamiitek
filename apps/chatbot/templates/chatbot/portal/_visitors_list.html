@@ -1,9 +1,9 @@
-<div class="vs-counts" data-online="{{ counts.online }}">
+<div class="vs-counts" data-count-online="{{ counts.online }}">
   <span class="vs-count"><b>{{ counts.online }}</b> on your website now</span>
   <span class="vs-count dim"><b>{{ counts.today }}</b> today</span>
 </div>
 {% for v in visitors %}
-<div class="vs-row" data-key="{{ v.key }}" data-url="{% url 'chatbot_visitor_invite' v.key %}">
+<div class="vs-row" data-key="{{ v.key }}" data-url="{% url 'chatbot_visitor_invite' v.key %}?bot={{ v.bot_id }}">
   <span class="vs-dot {% if v.state == 'waiting' %}warn{% endif %}"></span>
   <div class="vs-main">
     <div class="vs-who">
@@ -12,6 +12,7 @@
       {% elif v.state == 'live' %}<span class="vs-tag on">Chatting with you</span>
       {% elif v.state == 'chatted' %}<span class="vs-tag">Talked to the bot</span>{% endif %}
       {% if v.visits > 1 %}<span class="vs-tag">Visit {{ v.visits }}</span>{% endif %}
+      {% if many_bots and v.bot_id != bot.pk %}<span class="vs-tag">{{ v.bot.bot_name }}</span>{% endif %}
     </div>
     <div class="vs-page" title="{{ v.page_url }}"><i class="fas fa-file-lines"></i> {{ v.page_title|default:v.path|truncatechars:70 }}{% if v.page_title %} <span class="vs-path">{{ v.path|truncatechars:40 }}</span>{% endif %}</div>
     <div class="vs-meta">

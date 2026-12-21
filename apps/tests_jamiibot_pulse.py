@@ -210,3 +210,51 @@ class SitePingTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertNotIn('Wageni walio online', html)
         self.assertNotIn('{#', html)
+
+
+class OtherBotOfTheAccountTests(_WidgetMixin, TestCase):
+    """William (Des 21 2026): hesabu ilisema 1 online lakini orodha ya Visitors
+    ilisema hakuna mtu, na tangazo la ujumbe lilifungua mazungumzo yasiyoonekana."""
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import caches
+        from apps.chatbot.models import BotConfig
+        caches['fast'].clear()
+        pulse.reset()
+        self.newer = BotConfig.objects.create(client=self.bot.client, bot_name='Mpya', business_name='Duka Bora',
+                                              status='active', is_active=True)
+        self.client.force_login(self.bot.client.user)
+
+    def test_visitors_page_lists_visitors_of_every_bot(self):
+        self.client.post(f'/chatbot/web/{self.bot.id}/seen/',
+                         json.dumps({'visitor': RAW, 'url': 'https://duka.co.tz/bei', 'title': 'Bei'}),
+                         content_type='application/json')
+        html = self.client.get('/chatbot/visitors/?partial=1').content.decode()
+        self.assertNotIn('Nobody is on your website', html)
+        self.assertIn('Bei', html)
+        self.assertIn(f'?bot={self.bot.id}', html)
+        self.assertIn('data-count-online="1"', html)
+        self.assertNotIn(' data-online=', html)     # hesabu ya juu isiifute orodha
+        r = self.client.post(f'/chatbot/visitors/{KEY}/invite/?bot={self.bot.id}', {'text': 'Karibu!'})
+        self.assertTrue(r.json()['ok'])
+
+    def test_message_on_the_other_bot_opens_and_switches_bot(self):
+        from apps.chatbot.models import Message
+        Message.objects.create(conversation=self.web, role='user', content='Habari, bei ya viatu?')
+        r = self.client.get(f'/chatbot/conversations/{self.web.id}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('Habari, bei ya viatu?', r.content.decode())
+        self.assertEqual(self.client.session['jb_bot'], str(self.bot.id))
+        # Jibu na jumbe mpya zinafanya kazi kwa bot hiyo
+        r = self.client.get(f'/chatbot/conversations/{self.web.id}/messages/')
+        self.assertEqual(r.status_code, 200)
+
+    def test_conversation_of_another_account_is_still_hidden(self):
+        from django.contrib.auth.models import User
+        from apps.chatbot.models import BotConfig, ChatbotClient, Conversation
+        u = User.objects.create_user('mwingine', 'm@x.com', 'x')
+        other = BotConfig.objects.create(client=ChatbotClient.objects.create(user=u, full_name='M', business_name='M',
+                                                                            email='m@x.com'),
+                                         bot_name='M', business_name='M', status='active', is_active=True)
+        c = Conversation.objects.create(bot=other, customer_phone='255700000999')
+        self.assertEqual(self.client.get(f'/chatbot/conversations/{c.id}/').status_code, 404)

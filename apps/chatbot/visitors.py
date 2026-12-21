@@ -110,17 +110,31 @@ def _prune(bot, now):
         bot.web_visitors.filter(last_seen__lt=now - timedelta(days=KEEP_DAYS)).delete()
 
 
+def _bot_ids(bot):
+    """Bot moja (BotConfig) au orodha ya bot ids (bot zote za akaunti)."""
+    if isinstance(bot, (list, tuple, set)):
+        return [str(b) for b in bot]
+    return [str(bot.pk)]
+
+
 def online(bot, now=None):
-    """Wageni walio mtandaoni sasa, pamoja na mazungumzo yao (kama yapo)."""
-    from .models import Conversation
+    """
+    Wageni walio mtandaoni sasa, pamoja na mazungumzo yao (kama yapo).
+    `bot` ni BotConfig au orodha ya bot ids: akaunti yenye bot zaidi ya moja
+    inaona wageni wa tovuti zake zote (William Des 21 2026: tovuti ilitumia bot
+    moja, dashibodi ilikuwa kwenye nyingine, orodha ikasema hakuna mtu).
+    """
+    from .models import Conversation, WebVisitor
 
     now = now or timezone.now()
-    rows = list(bot.web_visitors.filter(last_seen__gte=now - timedelta(seconds=ONLINE_SECONDS))
+    ids = _bot_ids(bot)
+    rows = list(WebVisitor.objects.select_related('bot').filter(bot_id__in=ids,
+                                          last_seen__gte=now - timedelta(seconds=ONLINE_SECONDS))
                 .order_by('-session_start')[:LIST_LIMIT])
-    convs = {c.customer_phone: c for c in
-             Conversation.objects.filter(bot=bot, customer_phone__in=[v.key for v in rows])}
+    convs = {(str(c.bot_id), c.customer_phone): c for c in
+             Conversation.objects.filter(bot_id__in=ids, customer_phone__in=[v.key for v in rows])}
     for v in rows:
-        v.conv = convs.get(v.key)
+        v.conv = convs.get((str(v.bot_id), v.key))
         v.ref = v.key[-6:]
         v.minutes = max(0, int((now - v.session_start).total_seconds() // 60))
         v.path = urlsplit(v.page_url).path or '/' if v.page_url else ''
@@ -143,7 +157,8 @@ def counts(bot, now=None):
     start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
     from django.db.models import Count, Q
     # Hesabu zote mbili kwa swali moja
-    return bot.web_visitors.aggregate(
+    from .models import WebVisitor
+    return WebVisitor.objects.filter(bot_id__in=_bot_ids(bot)).aggregate(
         online=Count('pk', filter=Q(last_seen__gte=now - timedelta(seconds=ONLINE_SECONDS))),
         today=Count('pk', filter=Q(last_seen__gte=start)))
 
