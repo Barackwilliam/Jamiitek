@@ -11,9 +11,15 @@ from django.core.validators import RegexValidator
 from apps.crypto import EncryptedJSONField, mask
 
 
+# Swali la jina baada ya salamu — Kiswahili cha kawaida, si tafsiri ya "By the way".
+ASK_NAME_SW = "Naomba nikufahamu, jina lako nani? 😊"
+ASK_NAME_EN = "May I have your name? 😊"
+
+
 # ─────────────────────────────────────────────
 # SUBSCRIPTION PLANS
 # ─────────────────────────────────────────────
+
 class SubscriptionPlan(models.Model):
     name         = models.CharField(max_length=60)
     slug         = models.SlugField(unique=True)
@@ -398,6 +404,15 @@ class BotConfig(models.Model):
     def is_connected(self):
         return self.connection_status == 'connected'
 
+    @property
+    def ask_name_msg(self):
+        """Swali la jina baada ya salamu (WhatsApp na chat ya website).
+
+        Zamani lilikuwa "Kwa njia, nikuite nani?" — tafsiri ya neno kwa neno
+        ya "By the way"; kwa Kiswahili inasomeka kama kosa ("njia" badala ya "jina").
+        """
+        return ASK_NAME_EN if self.language == 'en' else ASK_NAME_SW
+
     def build_system_prompt(self, question='', context=''):
         """
         System prompt ya bot.
@@ -605,7 +620,11 @@ G. USIPOELEWA / LUGHA
     unamaanisha nini hasa?" Ni bora kuuliza kuliko kujibu vibaya.
 22. Jibu KWA LUGHA ILE ILE aliyotumia mteja kwenye ujumbe wake wa
     mwisho. Akiandika Kiingereza, jibu Kiingereza; Kiswahili, jibu
-    Kiswahili. Usibadilishe lugha bila sababu.
+    Kiswahili. Usibadilishe lugha bila sababu. Ukiandika Kiswahili,
+    tumia Kiswahili cha kawaida cha Tanzania: USITAFSIRI neno kwa neno
+    misemo ya Kiingereza. Mfano: "by the way" si "kwa njia" — sema
+    "Kwanza," au "Pia,"; "I hope this helps" si "natumaini hii
+    inasaidia" — sema "Karibu tena ukihitaji kitu."
 23. Salamu ya kwanza inatumwa mara MOJA tu mwanzoni. Mteja
     akikusalimia tena katikati ya mazungumzo, mjibu kwa kawaida —
     usianze upya salamu ndefu ya utangulizi.

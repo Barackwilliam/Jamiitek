@@ -363,7 +363,7 @@ def web_chat(request, bot_id):
                                    ai_model=triggers.AI_MODEL if opener else '')
             meta = conv.metadata or {}
             if bot.collect_name and not conv.customer_name:
-                ask = "Kwa njia, nikuite nani? 😊"
+                ask = bot.ask_name_msg
                 replies.append(ask)
                 Message.objects.create(conversation=conv, role='assistant', content=ask)
                 meta['state'] = 'collect_name'
