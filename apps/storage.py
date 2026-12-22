@@ -373,3 +373,95 @@ def health():
                 'error': f"{code}: {e.response.get('Error', {}).get('Message', '')}"}
     except BotoCoreError as e:
         return {'success': False, 'error': str(e)}
+
+
+# ══════════════════════════════════════════════════════════════
+#  BUCKET YA SIRI (Manage → Picha na faili za wateja)
+# ══════════════════════════════════════════════════════════════
+#
+# Bucket ya `media` ni ya UMMA: yeyote mwenye link anaona file. Picha na
+# kazi ambazo wateja wanamtumia mmiliki (logo, picha za utalii, design)
+# hazipaswi kukaa hapo. Zinakaa kwenye bucket ya pili, ISIYO ya umma, na
+# zinasomwa kupitia Django tu (staff aliyeingia Manage). Funguo ni zile
+# zile za S3. Bucket inaundwa yenyewe mara ya kwanza ikikosekana; S3 ya
+# Supabase inaiunda ikiwa si ya umma.
+
+def private_bucket():
+    return getattr(settings, 'SUPABASE_PRIVATE_BUCKET', '') or 'jamiitek-private'
+
+
+_private_ready = False
+
+
+def _ensure_private_bucket():
+    global _private_ready
+    if _private_ready:
+        return
+    s3 = _s3()
+    try:
+        s3.head_bucket(Bucket=private_bucket())
+    except ClientError as e:
+        code = str(e.response.get('Error', {}).get('Code', ''))
+        if code not in ('404', 'NoSuchBucket', 'NotFound'):
+            raise
+        s3.create_bucket(Bucket=private_bucket())
+        logger.info('bucket ya siri %s imeundwa', private_bucket())
+    _private_ready = True
+
+
+def _s3_error(e, bucket):
+    code = e.response.get('Error', {}).get('Code', '')
+    detail = e.response.get('Error', {}).get('Message', str(e))
+    logger.error('S3 %s: %s', code, detail)
+    if code in ('NoSuchBucket', '404'):
+        return f"Bucket '{bucket}' haipo kwenye Supabase."
+    if code in ('InvalidAccessKeyId', 'SignatureDoesNotMatch', 'AccessDenied', '403'):
+        return 'SUPABASE_S3_ACCESS_KEY au SECRET si sahihi.'
+    if code in ('EntityTooLarge', '413'):
+        return 'File ni kubwa kuliko kikomo cha Supabase.'
+    return detail
+
+
+def put_private(path, data, content_type):
+    """Hifadhi bytes kwenye bucket ya siri. {'success', 'path', 'error'}"""
+    if not is_configured():
+        return {'success': False, 'error': 'SUPABASE_URL au funguo za S3 hazijawekwa'}
+    try:
+        _ensure_private_bucket()
+        _s3().put_object(
+            Bucket=private_bucket(), Key=path, Body=data,
+            ContentType=content_type or 'application/octet-stream',
+            CacheControl='private, max-age=31536000, immutable',
+        )
+    except ClientError as e:
+        return {'success': False, 'error': _s3_error(e, private_bucket())}
+    except BotoCoreError as e:
+        logger.exception('upload ya siri imeshindwa')
+        return {'success': False, 'error': str(e)}
+    return {'success': True, 'path': path, 'error': ''}
+
+
+def open_private(path):
+    """
+    Fungua file la siri kwa kusomwa kipande kwa kipande.
+    Inarudisha (body, size) au (None, 0) likikosekana / kosa.
+    """
+    if not is_configured() or not path:
+        return None, 0
+    try:
+        obj = _s3().get_object(Bucket=private_bucket(), Key=path)
+    except (ClientError, BotoCoreError):
+        logger.warning('kusoma file la siri %s kumeshindwa', path, exc_info=True)
+        return None, 0
+    return obj['Body'], obj.get('ContentLength') or 0
+
+
+def delete_private(path):
+    if not is_configured() or not path:
+        return False
+    try:
+        _s3().delete_object(Bucket=private_bucket(), Key=path)
+        return True
+    except (ClientError, BotoCoreError):
+        logger.exception('kufuta file la siri kumeshindwa')
+        return False

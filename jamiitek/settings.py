@@ -396,6 +396,8 @@ WILLIAM_PHONE_NUMBER_ID       = os.getenv('WILLIAM_PHONE_NUMBER_ID', '')
 # storage yako yote.
 SUPABASE_URL = os.getenv('SUPABASE_URL', '')
 SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'media')
+# Bucket isiyo ya umma: picha na faili ambazo wateja wanatuma (Manage → Picha na faili)
+SUPABASE_PRIVATE_BUCKET = os.getenv('SUPABASE_PRIVATE_BUCKET', 'jamiitek-private')
 
 # Funguo za S3, SI service_role.
 #

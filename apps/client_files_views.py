@@ -1,0 +1,418 @@
+"""
+Manage → Picha na faili za wateja (`/manage/files/`).
+
+Mahali pa kutunza picha za utalii, logo, design na kazi nyingine ambazo
+wateja wanamtumia mmiliki. File lenyewe linakaa kwenye bucket ya SIRI ya
+Supabase (`storage.put_private`), si `media` ya umma, kwa hiyo linafunguliwa
+na staff aliyeingia Manage tu, kupitia `client_file_raw`.
+
+Chaguo za msingi:
+- Picha za utalii na picha nyingine zinapunguzwa wakati wa kupakia
+  (upande mrefu ≤ 2560px, WebP) kwa sababu Supabase ya bure ina 1 GB tu ya
+  file kwa project nzima. Kisanduku "Hifadhi asili" kinazima hilo.
+- Logo, design, hati na nyingine HAZIGUSWI kamwe (zinabaki kama zilivyotumwa).
+- Kila picha inapata kipicha kidogo (480px) cha orodha, ili ukurasa usipakue
+  picha kubwa.
+- File isiyo picha/PDF inapakuliwa tu (attachment), haifunguliwi ndani ya
+  browser, kwa sababu SVG/HTML zinaweza kubeba JavaScript.
+"""
+import logging
+import mimetypes
+import re
+import tempfile
+import uuid
+import zipfile
+from datetime import datetime
+from io import BytesIO
+
+from django.contrib import messages
+from django.db.models import Count, Q, Sum
+from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import content_disposition_header
+from django.views.decorators.http import require_POST
+
+from . import storage
+from .client_files_models import ClientFile
+from .management_views import staff_required
+from .speed import bump_panel, panel_cache
+
+logger = logging.getLogger('jamiitek.client_files')
+
+MAX_BYTES = 25 * 1024 * 1024          # kwa file moja (Supabase ya bure: 50MB)
+FREE_STORAGE_BYTES = 1024 ** 3        # 1 GB ya Supabase ya bure (project nzima)
+PER_PAGE = 48
+ZIP_MAX_FILES = 60
+ZIP_MAX_BYTES = 200 * 1024 * 1024
+SHRINK_MAX_SIDE = 2560
+THUMB_SIDE = 480
+SHRINK_KINDS = {'utalii', 'picha'}
+
+IMAGE_EXTS = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
+# Zinakubaliwa lakini zinapakuliwa tu (hazifunguliwi ndani ya browser)
+OTHER_EXTS = {
+    'heic', 'heif', 'tif', 'tiff', 'bmp', 'svg', 'pdf', 'ai', 'eps', 'psd', 'cdr',
+    'indd', 'fig', 'xd', 'sketch', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx',
+    'ppt', 'pptx', 'txt', 'csv', 'mp4', 'mov', 'webm', 'mp3', 'ttf', 'otf', 'woff', 'woff2',
+}
+ALLOWED_EXTS = IMAGE_EXTS | OTHER_EXTS
+INLINE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'}
+IMAGE_TYPES = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
+               'webp': 'image/webp', 'gif': 'image/gif'}
+
+SORTS = {
+    'mpya': ('-created_at', '-id'),
+    'zamani': ('created_at', 'id'),
+    'jina': ('title', 'id'),
+    'kubwa': ('-size', '-id'),
+}
+
+
+# ── Msaada ─────────────────────────────────────────────────────────
+
+def _ext(name):
+    name = (name or '').lower().strip()
+    return name.rsplit('.', 1)[-1] if '.' in name else ''
+
+
+def _is_real_image(ext, data):
+    ext = 'jpg' if ext == 'jpeg' else ext
+    return storage._content_matches(ext, data)
+
+
+def _clean(v, n):
+    return re.sub(r'\s+', ' ', (v or '')).strip()[:n]
+
+
+def _tags(v):
+    seen, out = set(), []
+    for t in re.split(r'[,#\n]', v or ''):
+        t = _clean(t, 30).lower()
+        if t and t not in seen:
+            seen.add(t)
+            out.append(t)
+    return ', '.join(out)[:200]
+
+
+def _key(kind, ext, prefix='files'):
+    now = datetime.utcnow()
+    return f'{prefix}/{kind}/{now:%Y/%m}/{uuid.uuid4().hex[:20]}.{ext}'
+
+
+def _thumb(img):
+    """Kipicha kidogo cha WebP kutoka Pillow Image iliyokwisha funguliwa."""
+    from PIL import Image
+    t = img.copy()
+    if t.mode not in ('RGB', 'RGBA'):
+        t = t.convert('RGBA' if 'A' in t.getbands() or t.mode == 'P' else 'RGB')
+    t.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.LANCZOS)
+    out = BytesIO()
+    t.save(out, format='WEBP', quality=76, method=4)
+    return out.getvalue()
+
+
+def _summary():
+    """Hesabu za vichujio. Ziko RAM (panel_cache); kila POST ya staff inazijenga upya."""
+    def build():
+        rows = list(ClientFile.objects.values('kind', 'client_name')
+                    .annotate(n=Count('id'), b=Sum('size')))
+        kinds, clients, total, size = {}, {}, 0, 0
+        for r in rows:
+            kinds[r['kind']] = kinds.get(r['kind'], 0) + r['n']
+            if r['client_name']:
+                clients[r['client_name']] = clients.get(r['client_name'], 0) + r['n']
+            total += r['n']
+            size += r['b'] or 0
+        from .models import Client
+        known = set(clients)
+        suggest = sorted(known | set(
+            n for n in Client.objects.values_list('name', flat=True) if n), key=str.lower)
+        return {
+            'kinds': kinds,
+            'clients': sorted(clients.items(), key=lambda kv: (-kv[1], kv[0].lower())),
+            'suggest': suggest[:400],
+            'total': total,
+            'size': size,
+        }
+    return panel_cache('client_files', build)
+
+
+# ── Orodha + kupakia ───────────────────────────────────────────────
+
+@staff_required
+def client_files(request):
+    if request.method == 'POST':
+        return _upload(request)
+
+    q = _clean(request.GET.get('q'), 80)
+    kind = request.GET.get('aina') or ''
+    client = _clean(request.GET.get('mteja'), 120)
+    sort = request.GET.get('panga') or 'mpya'
+    if sort not in SORTS:
+        sort = 'mpya'
+    try:
+        page = max(1, int(request.GET.get('ukurasa') or 1))
+    except ValueError:
+        page = 1
+
+    qs = ClientFile.objects.all()
+    if kind in dict(ClientFile.KINDS):
+        qs = qs.filter(kind=kind)
+    else:
+        kind = ''
+    if client:
+        qs = qs.filter(client_name__iexact=client)
+    if q:
+        for word in q.split()[:5]:
+            qs = qs.filter(Q(title__icontains=word) | Q(client_name__icontains=word)
+                           | Q(tags__icontains=word) | Q(notes__icontains=word)
+                           | Q(original_name__icontains=word))
+    start = (page - 1) * PER_PAGE
+    # Hakuna COUNT: tunaleta moja zaidi ili kujua kama kuna ukurasa unaofuata
+    items = list(qs.order_by(*SORTS[sort])[start:start + PER_PAGE + 1])
+    has_next = len(items) > PER_PAGE
+    items = items[:PER_PAGE]
+
+    summary = _summary()
+    params = {k: v for k, v in (('q', q), ('aina', kind), ('mteja', client), ('panga', sort)) if v}
+    return render(request, 'management/client_files.html', {
+        'nav': 'client_files', 'title': 'Picha na faili za wateja',
+        'files': items, 'summary': summary,
+        'kinds': [(k, v, summary['kinds'].get(k, 0)) for k, v in ClientFile.KINDS],
+        'kind_choices': ClientFile.KINDS,
+        'q': q, 'kind': kind, 'client': client, 'sort': sort, 'sorts': list(SORTS),
+        'page': page, 'has_next': has_next, 'params': params,
+        'filtered': bool(q or kind or client),
+        'used_pct': min(100, round(summary['size'] * 100 / FREE_STORAGE_BYTES, 1)),
+        'free_storage': FREE_STORAGE_BYTES, 'max_bytes': MAX_BYTES,
+        'accept': ','.join(f'.{e}' for e in sorted(ALLOWED_EXTS)),
+        'configured': storage.is_configured(),
+    })
+
+
+def _wants_json(request):
+    return request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+
+def _fail(request, msg, status=400):
+    if _wants_json(request):
+        return JsonResponse({'ok': False, 'error': msg}, status=status)
+    messages.error(request, msg)
+    return redirect('client_files')
+
+
+def _upload(request):
+    f = request.FILES.get('file')
+    if not f:
+        return _fail(request, 'Chagua file la kupakia.')
+    if not storage.is_configured():
+        return _fail(request, 'Hifadhi ya Supabase haijawekwa kwenye seva (SUPABASE_URL na funguo za S3).', 503)
+    if f.size > MAX_BYTES:
+        return _fail(request, f'"{f.name}" ni {f.size // (1024 * 1024)}MB. Kikomo ni 25MB kwa file moja.')
+    original = _clean(f.name, 200) or 'file'
+    ext = _ext(original)
+    if ext not in ALLOWED_EXTS:
+        return _fail(request, f'Aina ya "{original}" hairuhusiwi. Tumia picha, PDF, logo (AI, EPS, PSD, SVG, CDR), Office, ZIP au video fupi.')
+    kind = request.POST.get('kind') or 'picha'
+    if kind not in dict(ClientFile.KINDS):
+        kind = 'picha'
+
+    data = f.read()
+    original_size = len(data)
+    width = height = None
+    thumb = b''
+    content_type = mimetypes.guess_type(original)[0] or 'application/octet-stream'
+
+    if ext in IMAGE_EXTS:
+        if not _is_real_image(ext, data):
+            return _fail(request, f'"{original}" si picha halisi (jina linasema {ext.upper()}, ndani si hivyo).')
+        content_type = IMAGE_TYPES[ext]
+        keep = request.POST.get('keep_original') in ('1', 'on', 'true')
+        if kind in SHRINK_KINDS and not keep:
+            data, new_ext = storage.optimize_image(data, 'jpg' if ext == 'jpeg' else ext,
+                                                   max_side=SHRINK_MAX_SIDE)
+            if new_ext == 'webp' and ext != 'webp':
+                ext, content_type = 'webp', 'image/webp'
+        try:
+            from PIL import Image, ImageOps
+            img = Image.open(BytesIO(data))
+            img = ImageOps.exif_transpose(img)
+            width, height = img.size
+            thumb = _thumb(img)
+        except Exception:
+            logger.warning('kipicha cha %s kimeshindwa', original, exc_info=True)
+    elif ext == 'pdf':
+        if not data.startswith(b'%PDF-'):
+            return _fail(request, f'"{original}" si PDF halisi.')
+        content_type = 'application/pdf'
+    elif ext == 'svg':
+        content_type = 'image/svg+xml'     # inapakuliwa tu, haifunguliwi
+
+    path = _key(kind, ext)
+    res = storage.put_private(path, data, content_type)
+    if not res.get('success'):
+        return _fail(request, f'Kupakia "{original}" kumeshindwa: {res.get("error")}', 502)
+    thumb_path = ''
+    if thumb:
+        tk = path.replace('files/', 'thumbs/', 1).rsplit('.', 1)[0] + '.webp'
+        if storage.put_private(tk, thumb, 'image/webp').get('success'):
+            thumb_path = tk
+
+    title = _clean(request.POST.get('title'), 160)
+    if not title or request.POST.get('title_from_name') == '1':
+        stem = original.rsplit('.', 1)[0] if '.' in original else original
+        title = _clean(re.sub(r'[_]+', ' ', stem), 160) or 'File'
+    obj = ClientFile.objects.create(
+        title=title, kind=kind,
+        client_name=_clean(request.POST.get('client_name'), 120),
+        tags=_tags(request.POST.get('tags')),
+        notes=(request.POST.get('notes') or '').strip()[:2000],
+        path=path, thumb_path=thumb_path, original_name=original,
+        content_type=content_type, size=len(data), original_size=original_size,
+        width=width, height=height, uploaded_by=request.user,
+    )
+    bump_panel()
+    if _wants_json(request):
+        return JsonResponse({'ok': True, 'id': obj.pk, 'size': obj.size,
+                             'original_size': original_size})
+    messages.success(request, f'"{obj.title}" imehifadhiwa.')
+    return redirect('client_files')
+
+
+# ── Kufungua / kupakua ─────────────────────────────────────────────
+
+def _stream(body):
+    try:
+        for chunk in body.iter_chunks(64 * 1024):
+            yield chunk
+    finally:
+        try:
+            body.close()
+        except Exception:
+            pass
+
+
+@staff_required
+def client_file_raw(request, pk):
+    obj = get_object_or_404(ClientFile, pk=pk)
+    want_thumb = request.GET.get('thumb') == '1' and obj.thumb_path
+    path = obj.thumb_path if want_thumb else obj.path
+    body, size = storage.open_private(path)
+    if body is None:
+        raise Http404('File halipatikani kwenye hifadhi')
+    if want_thumb:
+        ctype, name, attach = 'image/webp', 'thumb.webp', False
+    else:
+        ctype, name = obj.content_type, obj.download_name
+        attach = request.GET.get('download') == '1' or ctype not in INLINE_TYPES
+        if ctype not in INLINE_TYPES:
+            ctype = 'application/octet-stream'
+    resp = StreamingHttpResponse(_stream(body), content_type=ctype)
+    if size:
+        resp['Content-Length'] = str(size)
+    resp['Content-Disposition'] = content_disposition_header(attach, name)
+    resp['X-Content-Type-Options'] = 'nosniff'
+    resp['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+    resp['Referrer-Policy'] = 'no-referrer'
+    # Njia (path) ina UUID na haibadiliki: browser ya staff inaweza kuweka nakala
+    resp['Cache-Control'] = 'private, max-age=2592000, immutable' if want_thumb else 'private, max-age=86400'
+    return resp
+
+
+# ── Kuhariri / kufuta ──────────────────────────────────────────────
+
+@staff_required
+@require_POST
+def client_file_edit(request, pk):
+    obj = get_object_or_404(ClientFile, pk=pk)
+    obj.title = _clean(request.POST.get('title'), 160) or obj.title
+    kind = request.POST.get('kind')
+    if kind in dict(ClientFile.KINDS):
+        obj.kind = kind
+    obj.client_name = _clean(request.POST.get('client_name'), 120)
+    obj.tags = _tags(request.POST.get('tags'))
+    obj.notes = (request.POST.get('notes') or '').strip()[:2000]
+    obj.save(update_fields=['title', 'kind', 'client_name', 'tags', 'notes'])
+    bump_panel()
+    messages.success(request, f'"{obj.title}" imesasishwa.')
+    return redirect(request.POST.get('next') if _safe_next(request.POST.get('next')) else 'client_files')
+
+
+def _safe_next(url):
+    return bool(url) and url.startswith('/manage/files/') and '//' not in url
+
+
+@staff_required
+@require_POST
+def client_file_delete(request, pk):
+    obj = get_object_or_404(ClientFile, pk=pk)
+    storage.delete_private(obj.path)
+    if obj.thumb_path:
+        storage.delete_private(obj.thumb_path)
+    title = obj.title
+    obj.delete()
+    bump_panel()
+    messages.success(request, f'"{title}" imefutwa.')
+    nxt = request.POST.get('next')
+    return redirect(nxt if _safe_next(nxt) else 'client_files')
+
+
+@staff_required
+@require_POST
+def client_files_bulk(request):
+    """Vilivyochaguliwa: pakua kama ZIP, au futa."""
+    ids = [int(i) for i in request.POST.getlist('ids') if str(i).isdigit()][:ZIP_MAX_FILES + 1]
+    action = request.POST.get('action')
+    nxt = request.POST.get('next')
+    back = nxt if _safe_next(nxt) else 'client_files'
+    if not ids:
+        messages.error(request, 'Chagua angalau file moja.')
+        return redirect(back)
+    files = list(ClientFile.objects.filter(pk__in=ids))
+
+    if action == 'delete':
+        for obj in files:
+            storage.delete_private(obj.path)
+            if obj.thumb_path:
+                storage.delete_private(obj.thumb_path)
+        ClientFile.objects.filter(pk__in=[o.pk for o in files]).delete()
+        bump_panel()
+        messages.success(request, f'Faili {len(files)} zimefutwa.')
+        return redirect(back)
+
+    if len(ids) > ZIP_MAX_FILES:
+        messages.error(request, f'Chagua faili {ZIP_MAX_FILES} au chache zaidi kwa ZIP moja.')
+        return redirect(back)
+    if sum(o.size for o in files) > ZIP_MAX_BYTES:
+        messages.error(request, 'Faili ulizochagua ni zaidi ya 200MB. Gawanya katika ZIP mbili.')
+        return redirect(back)
+
+    tmp = tempfile.SpooledTemporaryFile(max_size=20 * 1024 * 1024)
+    used = set()
+    missing = 0
+    # Picha tayari zimebanwa: ZIP_STORED ni haraka na haipotezi kitu
+    with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_STORED) as zf:
+        for obj in files:
+            body, _size = storage.open_private(obj.path)
+            if body is None:
+                missing += 1
+                continue
+            folder = re.sub(r'[^\w .-]+', '', obj.client_name or obj.get_kind_display()).strip() or 'faili'
+            name = f'{folder}/{obj.download_name}'
+            n, base = 2, name
+            while name.lower() in used:
+                stem, dot, ext = base.rpartition('.')
+                name = f'{stem} ({n}).{ext}' if dot else f'{base} ({n})'
+                n += 1
+            used.add(name.lower())
+            with zf.open(name, 'w') as out:
+                for chunk in _stream(body):
+                    out.write(chunk)
+    if missing == len(files):
+        messages.error(request, 'Faili hazikupatikana kwenye hifadhi.')
+        return redirect(back)
+    tmp.seek(0)
+    resp = FileResponse(tmp, as_attachment=True, content_type='application/zip',
+                        filename=f'jamiitek-faili-{datetime.now():%Y%m%d-%H%M}.zip')
+    resp['Cache-Control'] = 'private, no-store'
+    return resp

@@ -1,0 +1,463 @@
+{% extends 'management/base.html' %}
+{% load humanize %}
+{% block title %}Picha na faili za wateja{% endblock %}
+{% block page_title %}Picha &amp; Faili{% endblock %}
+{% block content %}
+{% comment %}
+  Manage → Picha na faili za wateja (apps/client_files_views.py).
+  Faili ziko kwenye bucket ya SIRI ya Supabase; zinasomwa kupitia client_file_raw (staff tu).
+  Rangi ni vigezo vya Manage (--card, --border, --text, --cyan...) ili kila muundo uzifuate.
+{% endcomment %}
+<style>
+.cf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.cf-title{font-family:var(--head);font-size:24px;font-weight:800;color:var(--text);line-height:1.15}
+.cf-sub{font-size:12.5px;color:var(--text-3);margin-top:5px;max-width:600px;line-height:1.5}
+.cf-lock{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-family:var(--mono);font-size:10.5px;
+  background:color-mix(in srgb,#4ade80 12%,transparent);color:#4ade80;border:1px solid color-mix(in srgb,#4ade80 30%,transparent)}
+.cf-hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cf-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.cf-meter{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-3)}
+.cf-meter b{color:var(--text);font-weight:700}
+.cf-bar{flex:1;min-width:160px;height:7px;border-radius:99px;background:color-mix(in srgb,var(--ink,#fff) 8%,transparent);overflow:hidden}
+.cf-bar i{display:block;height:100%;border-radius:99px;background:var(--cyan)}
+.cf-bar.warn i{background:#f59e0b}.cf-bar.full i{background:#f87171}
+
+/* Kupakia */
+.cf-up summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--head);font-weight:700;color:var(--text);font-size:15px}
+.cf-up summary::-webkit-details-marker{display:none}
+.cf-up summary i.fa-chevron-down{transition:transform .2s;color:var(--text-3);font-size:12px}
+.cf-up[open] summary i.fa-chevron-down{transform:rotate(180deg)}
+.cf-up-body{margin-top:14px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:860px){.cf-up-body{grid-template-columns:1fr}}
+.cf-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;border:1.5px dashed var(--border);
+  border-radius:14px;padding:20px;text-align:center;color:var(--text-3);font-size:12.5px;cursor:pointer;transition:border-color .2s,background .2s}
+.cf-drop i{font-size:26px;color:var(--cyan)}
+.cf-drop b{color:var(--text);font-size:14px}
+.cf-drop.over{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 7%,transparent)}
+.cf-drop input{display:none}
+.cf-f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.cf-f label{font-family:var(--mono);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3)}
+.cf-f input,.cf-f select,.cf-f textarea,.cf-tool input,.cf-tool select{background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);border:1px solid var(--border);
+  border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px;min-height:42px;width:100%;box-sizing:border-box;font-family:inherit}
+.cf-f input:focus,.cf-f select:focus,.cf-f textarea:focus,.cf-tool input:focus,.cf-tool select:focus{outline:none;border-color:var(--cyan)}
+.cf-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cf-check{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--text-3);line-height:1.45;margin:2px 0 12px;cursor:pointer}
+.cf-check input{margin-top:2px;accent-color:var(--cyan)}
+.cf-check b{color:var(--text);font-weight:600}
+.cf-queue{margin-top:12px;display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+.cf-q{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px;color:var(--text-3);padding:9px 11px;border:1px solid var(--border);border-radius:10px}
+.cf-q .n{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-q .p{grid-column:1/-1;height:4px;border-radius:99px;background:color-mix(in srgb,var(--ink,#fff) 8%,transparent);overflow:hidden}
+.cf-q .p i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
+.cf-q.ok .p i{background:#4ade80}.cf-q.err{border-color:color-mix(in srgb,#f87171 45%,transparent)}.cf-q.err .s{color:#f87171}
+.cf-q .e{grid-column:1/-1;color:#f87171}
+
+/* Zana za kutafuta */
+.cf-tool{display:grid;grid-template-columns:1fr 200px 150px;gap:10px;margin-bottom:12px}
+@media (max-width:760px){.cf-tool{grid-template-columns:1fr 1fr}.cf-tool .q{grid-column:1/-1}}
+.cf-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.cf-chips::-webkit-scrollbar{display:none}
+.cf-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;border:1px solid var(--border);
+  color:var(--text-3);font-size:12.5px;text-decoration:none;white-space:nowrap;background:color-mix(in srgb,var(--ink,#fff) 2%,transparent)}
+.cf-chip span{font-family:var(--mono);font-size:10.5px;opacity:.75}
+.cf-chip.on{border-color:var(--cyan);color:var(--text);background:color-mix(in srgb,var(--cyan) 12%,transparent)}
+.cf-res{font-size:12px;color:var(--text-3);margin:-4px 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cf-res a{color:var(--cyan)}
+
+/* Gridi */
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+@media (max-width:520px){.cf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+.cf-it{position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);transition:border-color .2s,transform .2s}
+.cf-it:hover{border-color:color-mix(in srgb,var(--cyan) 45%,transparent)}
+.cf-it.sel{border-color:var(--cyan);box-shadow:0 0 0 2px color-mix(in srgb,var(--cyan) 35%,transparent)}
+.cf-th{display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;cursor:pointer;position:relative;
+  background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);overflow:hidden}
+.cf-th img{width:100%;height:100%;object-fit:cover;display:block}
+.cf-it[data-kind=logo] .cf-th img{object-fit:contain;padding:12px;box-sizing:border-box;
+  background:repeating-conic-gradient(color-mix(in srgb,var(--ink,#fff) 6%,transparent) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.cf-ic{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;color:var(--cyan);font-size:30px}
+.cf-ic span{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--text-3)}
+.cf-sel{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;cursor:pointer;z-index:2;
+  background:color-mix(in srgb,#000 45%,transparent);border:1.5px solid color-mix(in srgb,#fff 70%,transparent);color:transparent;font-size:12px}
+.cf-it.sel .cf-sel{background:var(--cyan);border-color:var(--cyan);color:#001018}
+.cf-sel input{position:absolute;opacity:0;pointer-events:none}
+.cf-b{padding:10px 11px 11px}
+.cf-t{font-weight:700;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-m{font-size:11.5px;color:var(--text-3);margin-top:3px;display:flex;justify-content:space-between;gap:8px}
+.cf-m span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-k{position:absolute;top:8px;right:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;padding:4px 7px;border-radius:6px;
+  background:color-mix(in srgb,#000 55%,transparent);color:#fff}
+.cf-empty{border:1px dashed var(--border);border-radius:14px;padding:40px 20px;text-align:center;color:var(--text-3);font-size:13px}
+.cf-empty h4{font-family:var(--head);color:var(--text);font-size:16px;margin-bottom:6px}
+.cf-pages{display:flex;justify-content:center;gap:10px;margin:18px 0 6px}
+
+/* Kipande cha vilivyochaguliwa */
+.cf-bulk{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:320;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:0 18px 50px rgba(0,0,0,.4);transition:transform .25s;max-width:calc(100vw - 24px)}
+.cf-bulk.on{transform:translate(-50%,0)}
+.cf-bulk b{font-size:13px;color:var(--text);padding:0 6px}
+@media (max-width:760px){.cf-bulk{bottom:calc(78px + env(safe-area-inset-bottom))}}
+
+/* Dirisha la kuangalia */
+.cf-view{position:fixed;inset:0;z-index:400;display:none;background:rgba(2,5,12,.82);backdrop-filter:blur(4px);padding:18px;box-sizing:border-box}
+.cf-view.on{display:flex;align-items:center;justify-content:center}
+.cf-box{width:min(1100px,100%);max-height:100%;display:grid;grid-template-columns:1fr 330px;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+@media (max-width:860px){.cf-view{padding:0}.cf-box{grid-template-columns:1fr;height:100%;border-radius:0;overflow:auto}}
+.cf-stage{display:grid;place-items:center;min-height:300px;max-height:calc(100vh - 36px);background:color-mix(in srgb,#000 35%,transparent);position:relative}
+.cf-stage img{max-width:100%;max-height:calc(100vh - 36px);object-fit:contain;display:block}
+@media (max-width:860px){.cf-stage,.cf-stage img{max-height:62vh}}
+.cf-stage .cf-ic{position:static;font-size:54px}
+.cf-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
+  background:color-mix(in srgb,#000 50%,transparent);color:#fff;font-size:15px}
+.cf-nav.l{left:10px}.cf-nav.r{right:10px}
+.cf-side{padding:18px;overflow:auto;max-height:calc(100vh - 36px);box-sizing:border-box}
+@media (max-width:860px){.cf-side{max-height:none}}
+.cf-x{float:right;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+.cf-side h3{font-family:var(--head);font-size:17px;color:var(--text);margin:4px 40px 10px 0;line-height:1.3;word-break:break-word}
+.cf-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12.5px;margin:0 0 14px}
+.cf-dl dt{color:var(--text-3)}.cf-dl dd{color:var(--text);margin:0;word-break:break-word}
+.cf-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cf-acts .jt-btn{font-size:12.5px}
+.cf-edit{display:none;border-top:1px solid var(--border);padding-top:14px}
+.cf-edit.on{display:block}
+.cf-del{color:#f87171!important}
+</style>
+
+<div class="cf-head">
+  <div>
+    <div class="cf-title">Picha na faili za wateja</div>
+    <div class="cf-sub">Picha za utalii, logo na kazi ambazo wateja wanakutumia, zikiwa zimepangwa kwa mteja na aina. Zinakaa kwenye hifadhi ya siri: zinafunguliwa na staff walioingia hapa tu, hazina link ya umma.</div>
+  </div>
+  <div class="cf-hr">
+    <span class="cf-lock"><i class="fas fa-lock"></i> Siri · Staff tu</span>
+  </div>
+</div>
+
+{% if not configured %}
+<div class="jt-msg jt-msg-error" style="margin-bottom:14px"><i class="fas fa-circle-exclamation"></i> Hifadhi ya Supabase haijawekwa kwenye seva hii (SUPABASE_URL na funguo za S3), kwa hiyo kupakia hakutafanya kazi.</div>
+{% endif %}
+
+<div class="cf-card">
+  <div class="cf-meter">
+    <span><b>{{ summary.total|intcomma }}</b> faili · <b>{{ summary.size|filesizeformat }}</b> zimetumika</span>
+    <div class="cf-bar{% if used_pct >= 90 %} full{% elif used_pct >= 70 %} warn{% endif %}" title="{{ used_pct }}% ya 1 GB"><i style="width:{{ used_pct }}%"></i></div>
+    <span>Kifurushi cha bure cha Supabase: 1 GB kwa project nzima (pamoja na picha za tovuti)</span>
+  </div>
+</div>
+
+<details class="cf-card cf-up" id="cfUp"{% if not summary.total %} open{% endif %}>
+  <summary><span><i class="fas fa-cloud-arrow-up" style="color:var(--cyan);margin-right:8px"></i>Pakia picha au faili</span><i class="fas fa-chevron-down"></i></summary>
+  <form id="cfForm" method="post" enctype="multipart/form-data" action="{% url 'client_files' %}" data-jt-skip>{% csrf_token %}
+    <div class="cf-up-body">
+      <div>
+        <label class="cf-drop" id="cfDrop">
+          <input type="file" id="cfInput" name="file" multiple accept="{{ accept }}">
+          <i class="fas fa-images"></i>
+          <b>Buruta faili hapa au gusa kuchagua</b>
+          <span>Unaweza kuchagua nyingi kwa mara moja · hadi 25MB kila moja</span>
+          <span>Picha, PDF, logo (AI, EPS, PSD, SVG, CDR), Office, ZIP, video fupi</span>
+        </label>
+        <div class="cf-queue" id="cfQueue"></div>
+      </div>
+      <div>
+        <div class="cf-2">
+          <div class="cf-f"><label>Aina</label>
+            <select name="kind" id="cfKind">{% for k, v in kind_choices %}<option value="{{ k }}"{% if k == kind or not kind and k == 'utalii' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+          <div class="cf-f"><label>Mteja (si lazima)</label>
+            <input name="client_name" maxlength="120" list="cfClients" placeholder="Rina Tours" value="{{ client }}"></div>
+        </div>
+        <div class="cf-f"><label>Lebo (tenganisha kwa koma)</label><input name="tags" maxlength="200" placeholder="serengeti, safari, 2026"></div>
+        <div class="cf-f"><label>Maelezo (si lazima)</label><textarea name="notes" rows="2" placeholder="Alizituma WhatsApp 20 Des kwa ajili ya tovuti mpya"></textarea></div>
+        <label class="cf-check" id="cfKeepRow"><input type="checkbox" name="keep_original" value="1">
+          <span><b>Hifadhi picha asili bila kupunguza.</b> Kwa kawaida picha za utalii na picha nyingine zinapunguzwa hadi 2560px (WebP) ili kuokoa nafasi. Logo na design hazipunguzwi kamwe.</span></label>
+        <button class="jt-btn btn-cyan" type="submit" id="cfGo" style="width:100%;justify-content:center"><i class="fas fa-lock"></i> Pakia kwa usalama</button>
+      </div>
+    </div>
+  </form>
+</details>
+<datalist id="cfClients">{% for n in summary.suggest %}<option value="{{ n }}">{% endfor %}</datalist>
+
+<form class="cf-tool" method="get" action="{% url 'client_files' %}">
+  {% if kind %}<input type="hidden" name="aina" value="{{ kind }}">{% endif %}
+  <input class="q" type="search" name="q" value="{{ q }}" placeholder="Tafuta jina, mteja, lebo au maelezo…" aria-label="Tafuta">
+  <select name="mteja" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" aria-label="Mteja">
+    <option value="">Wateja wote</option>
+    {% for name, n in summary.clients %}<option value="{{ name }}"{% if name|lower == client|lower %} selected{% endif %}>{{ name }} ({{ n }})</option>{% endfor %}
+  </select>
+  <select name="panga" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" aria-label="Panga">
+    <option value="mpya"{% if sort == 'mpya' %} selected{% endif %}>Mpya kwanza</option>
+    <option value="zamani"{% if sort == 'zamani' %} selected{% endif %}>Za zamani kwanza</option>
+    <option value="jina"{% if sort == 'jina' %} selected{% endif %}>Jina A–Z</option>
+    <option value="kubwa"{% if sort == 'kubwa' %} selected{% endif %}>Kubwa zaidi</option>
+  </select>
+</form>
+
+<div class="cf-chips">
+  <a class="cf-chip{% if not kind %} on{% endif %}" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if client %}mteja={{ client|urlencode }}&{% endif %}panga={{ sort }}">Zote <span>{{ summary.total }}</span></a>
+  {% for k, v, n in kinds %}
+  <a class="cf-chip{% if kind == k %} on{% endif %}" href="?aina={{ k }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if client %}&mteja={{ client|urlencode }}{% endif %}&panga={{ sort }}">{{ v }} <span>{{ n }}</span></a>
+  {% endfor %}
+</div>
+
+{% if filtered %}
+<div class="cf-res">
+  <span>{% if files %}Inaonyesha {{ files|length }}{% if has_next or page > 1 %} (ukurasa {{ page }}){% endif %}{% else %}Hakuna kilichopatikana{% endif %}{% if client %} · mteja <b>{{ client }}</b>{% endif %}{% if q %} · "{{ q }}"{% endif %}</span>
+  <a href="{% url 'client_files' %}">Ondoa vichujio</a>
+</div>
+{% endif %}
+
+<form id="cfBulkForm" method="post" action="{% url 'client_files_bulk' %}" data-jt-full>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="cf-grid" id="cfGrid">
+    {% for f in files %}
+    <div class="cf-it" data-kind="{{ f.kind }}" data-id="{{ f.pk }}"
+         data-title="{{ f.title }}" data-kindname="{{ f.get_kind_display }}" data-kindkey="{{ f.kind }}"
+         data-client="{{ f.client_name }}" data-tags="{{ f.tags }}" data-notes="{{ f.notes }}"
+         data-orig="{{ f.original_name }}" data-size="{{ f.size|filesizeformat }}"
+         data-osize="{% if f.original_size > f.size %}{{ f.original_size|filesizeformat }}{% endif %}"
+         data-dims="{% if f.width %}{{ f.width }} × {{ f.height }}{% endif %}"
+         data-date="{{ f.created_at|date:'j M Y, H:i' }}" data-by="{{ f.uploaded_by.username|default:'' }}"
+         data-ext="{{ f.ext|upper }}" data-img="{% if f.is_image %}1{% endif %}"
+         data-inline="{% if f.content_type == 'application/pdf' %}1{% endif %}">
+      <label class="cf-sel" title="Chagua"><input type="checkbox" name="ids" value="{{ f.pk }}"><i class="fas fa-check"></i></label>
+      <button type="button" class="cf-th" data-open aria-label="Fungua {{ f.title }}">
+        {% if f.is_image %}<img src="{% url 'client_file_raw' f.pk %}?thumb=1" alt="" loading="lazy" decoding="async">
+        {% else %}<span class="cf-ic"><i class="fas {% if f.ext == 'pdf' %}fa-file-pdf{% elif f.ext in 'zip rar 7z' %}fa-file-zipper{% elif f.ext in 'mp4 mov webm' %}fa-file-video{% elif f.ext in 'doc docx' %}fa-file-word{% elif f.ext in 'xls xlsx csv' %}fa-file-excel{% elif f.ext in 'ppt pptx' %}fa-file-powerpoint{% elif f.ext in 'ai eps psd cdr svg indd fig xd sketch' %}fa-pen-nib{% elif f.ext in 'heic heif tif tiff bmp' %}fa-file-image{% else %}fa-file{% endif %}"></i><span>{{ f.ext|upper|default:'FILE' }}</span></span>{% endif %}
+      </button>
+      <span class="cf-k">{{ f.get_kind_display }}</span>
+      <div class="cf-b">
+        <div class="cf-t">{{ f.title }}</div>
+        <div class="cf-m"><span>{{ f.client_name|default:'—' }}</span><span>{{ f.size|filesizeformat }}</span></div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="cf-empty" style="grid-column:1/-1">
+      {% if filtered %}<h4>Hakuna faili zinazolingana</h4>Jaribu neno jingine au <a href="{% url 'client_files' %}" style="color:var(--cyan)">ona zote</a>.
+      {% else %}<h4>Bado hakuna faili</h4>Pakia picha za utalii au logo ya mteja kwa kisanduku kilicho juu.{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if has_next or page > 1 %}
+  <div class="cf-pages">
+    {% if page > 1 %}<a class="jt-btn btn-ghost" href="?{% for k, v in params.items %}{{ k }}={{ v|urlencode }}&{% endfor %}ukurasa={{ page|add:'-1' }}"><i class="fas fa-arrow-left"></i> Nyuma</a>{% endif %}
+    {% if has_next %}<a class="jt-btn btn-ghost" href="?{% for k, v in params.items %}{{ k }}={{ v|urlencode }}&{% endfor %}ukurasa={{ page|add:'1' }}">Zaidi <i class="fas fa-arrow-right"></i></a>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="cf-bulk" id="cfBulk">
+    <b id="cfCount">0 zimechaguliwa</b>
+    <button class="jt-btn btn-cyan" type="submit" name="action" value="zip" style="font-size:12.5px"><i class="fas fa-file-zipper"></i> Pakua ZIP</button>
+    <button class="jt-btn btn-ghost cf-del" type="submit" name="action" value="delete" style="font-size:12.5px" data-confirm-delete><i class="fas fa-trash"></i> Futa</button>
+    <button class="jt-btn btn-ghost" type="button" data-clear style="font-size:12.5px">Ondoa</button>
+  </div>
+</form>
+
+<div class="cf-view" id="cfView" role="dialog" aria-modal="true" aria-label="Angalia file">
+  <div class="cf-box">
+    <div class="cf-stage" id="cfStage"></div>
+    <div class="cf-side">
+      <button type="button" class="cf-x" data-close aria-label="Funga"><i class="fas fa-xmark"></i></button>
+      <h3 id="cfVTitle"></h3>
+      <dl class="cf-dl" id="cfVInfo"></dl>
+      <div class="cf-acts">
+        <a class="jt-btn btn-cyan" id="cfVDown" href="#" download><i class="fas fa-download"></i> Pakua</a>
+        <a class="jt-btn btn-ghost" id="cfVOpen" href="#" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> Fungua</a>
+        <button class="jt-btn btn-ghost" type="button" data-edit><i class="fas fa-pen"></i> Hariri</button>
+      </div>
+      <form class="cf-edit" id="cfEdit" method="post">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="cf-f"><label>Jina</label><input name="title" maxlength="160" required></div>
+        <div class="cf-2">
+          <div class="cf-f"><label>Aina</label><select name="kind">{% for k, v in kind_choices %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+          <div class="cf-f"><label>Mteja</label><input name="client_name" maxlength="120" list="cfClients"></div>
+        </div>
+        <div class="cf-f"><label>Lebo</label><input name="tags" maxlength="200"></div>
+        <div class="cf-f"><label>Maelezo</label><textarea name="notes" rows="3"></textarea></div>
+        <button class="jt-btn btn-cyan" type="submit" style="width:100%;justify-content:center"><i class="fas fa-check"></i> Hifadhi mabadiliko</button>
+      </form>
+      <form id="cfDel" method="post" style="margin-top:12px" data-jt-full>{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="jt-btn btn-ghost cf-del" type="submit" style="font-size:12.5px" data-confirm-delete-one><i class="fas fa-trash"></i> Futa file hili</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var BASE = '{% url "client_files" %}';
+  var MAX = {{ max_bytes }};
+  var SHRINK = ['utalii', 'picha'];
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+  // ── Kupakia (XHR moja kwa kila file, ili kila moja ionyeshe maendeleo yake) ──
+  var form = $('cfForm'), input = $('cfInput'), drop = $('cfDrop'), queue = $('cfQueue');
+  var picked = [];
+  function syncKeep() {
+    var row = $('cfKeepRow');
+    if (row) row.style.display = SHRINK.indexOf($('cfKind').value) === -1 ? 'none' : '';
+  }
+  if (form && !form._cf) {
+    form._cf = 1;
+    $('cfKind').addEventListener('change', syncKeep); syncKeep();
+    function add(files) {
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i], row = document.createElement('div');
+        row.className = 'cf-q';
+        row.innerHTML = '<span class="n"></span><span class="s"></span><span class="p"><i></i></span>';
+        row.querySelector('.n').textContent = f.name;
+        row.querySelector('.s').textContent = kb(f.size);
+        if (f.size > MAX) { row.classList.add('err'); row.querySelector('.s').textContent = 'zaidi ya 25MB'; }
+        else picked.push({ file: f, row: row });
+        queue.appendChild(row);
+      }
+      drop.querySelector('b').textContent = picked.length + ' tayari kupakiwa · ongeza zaidi au bonyeza Pakia';
+    }
+    input.addEventListener('change', function () { add(input.files); input.value = ''; });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) { if (e.dataTransfer) add(e.dataTransfer.files); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!picked.length) { input.click(); return; }
+      var go = $('cfGo'); go.disabled = true;
+      var done = 0, okCount = 0, list = picked.slice(); picked = [];
+      function next() {
+        var item = list.shift();
+        if (!item) {
+          go.disabled = false;
+          go.innerHTML = '<i class="fas fa-lock"></i> Pakia kwa usalama';
+          if (okCount) location.reload();
+          return;
+        }
+        go.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inapakia ' + (done + 1) + ' / ' + (done + list.length + 1);
+        var fd = new FormData(form);
+        fd.delete('file');
+        fd.append('file', item.file, item.file.name);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', BASE);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        var bar = item.row.querySelector('.p i'), st = item.row.querySelector('.s');
+        xhr.upload.onprogress = function (ev) { if (ev.lengthComputable) bar.style.width = Math.round(ev.loaded * 92 / ev.total) + '%'; };
+        xhr.onload = function () {
+          var r = {}; try { r = JSON.parse(xhr.responseText); } catch (_) {}
+          if (xhr.status === 200 && r.ok) {
+            okCount++; bar.style.width = '100%'; item.row.classList.add('ok');
+            st.textContent = r.original_size > r.size ? kb(r.original_size) + ' → ' + kb(r.size) : '✓ ' + kb(r.size);
+          } else {
+            item.row.classList.add('err'); st.textContent = 'imeshindwa';
+            var e2 = document.createElement('span'); e2.className = 'e';
+            e2.textContent = r.error || ('Seva ilijibu ' + xhr.status); item.row.appendChild(e2);
+          }
+          done++; next();
+        };
+        xhr.onerror = function () { item.row.classList.add('err'); st.textContent = 'mtandao umekatika'; done++; next(); };
+        xhr.send(fd);
+      }
+      next();
+    });
+  }
+
+  // ── Kuchagua ──
+  function updateBulk() {
+    var n = document.querySelectorAll('#cfGrid input[name=ids]:checked').length;
+    var bar = $('cfBulk'); if (!bar) return;
+    bar.classList.toggle('on', n > 0);
+    $('cfCount').textContent = n + (n === 1 ? ' imechaguliwa' : ' zimechaguliwa');
+  }
+
+  // ── Dirisha la kuangalia ──
+  var items = [], cur = -1;
+  function open(i) {
+    items = Array.prototype.slice.call(document.querySelectorAll('#cfGrid .cf-it'));
+    if (i < 0 || i >= items.length) return;
+    cur = i;
+    var d = items[i].dataset, raw = BASE + d.id + '/raw/';
+    var stage = $('cfStage');
+    var nav = items.length > 1 ? '<button type="button" class="cf-nav l" data-prev aria-label="Iliyotangulia"><i class="fas fa-chevron-left"></i></button><button type="button" class="cf-nav r" data-next aria-label="Inayofuata"><i class="fas fa-chevron-right"></i></button>' : '';
+    stage.innerHTML = (d.img ? '<img src="' + raw + '?thumb=1" alt="">' : '<span class="cf-ic"><i class="fas fa-file"></i><span>' + esc(d.ext || 'FILE') + '</span></span>') + nav;
+    if (d.img) {
+      var big = new Image();
+      big.onload = function () { var im = stage.querySelector('img'); if (im && cur === i) im.src = big.src; };
+      big.src = raw;
+    }
+    $('cfVTitle').textContent = d.title;
+    var rows = [['Aina', d.kindname], ['Mteja', d.client || '—'], ['Ukubwa', d.size + (d.osize ? ' (asili ' + d.osize + ')' : '')]];
+    if (d.dims) rows.push(['Vipimo', d.dims + ' px']);
+    if (d.tags) rows.push(['Lebo', d.tags]);
+    rows.push(['Jina la asili', d.orig]);
+    rows.push(['Imepakiwa', d.date + (d.by ? ' · ' + d.by : '')]);
+    if (d.notes) rows.push(['Maelezo', d.notes]);
+    $('cfVInfo').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
+    $('cfVDown').href = raw + '?download=1';
+    var op = $('cfVOpen'); op.href = raw; op.style.display = (d.img || d.inline) ? '' : 'none';
+    var ed = $('cfEdit'); ed.classList.remove('on'); ed.action = BASE + d.id + '/edit/';
+    var el = ed.elements; el.title.value = d.title; el.kind.value = d.kindkey; el.client_name.value = d.client; el.tags.value = d.tags; el.notes.value = d.notes;
+    $('cfDel').action = BASE + d.id + '/delete/';
+    $('cfView').classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function close() {
+    var v = $('cfView'); if (!v) return;
+    v.classList.remove('on'); document.documentElement.style.overflow = ''; cur = -1;
+  }
+
+  // Wasikilizaji wa document wanawekwa mara moja tu (jt-fast inaendesha script hii kila ukurasa unapoonyeshwa)
+  if (!window.__cfBound) {
+    window.__cfBound = 1;
+    document.addEventListener('click', function (e) {
+      if (!document.getElementById('cfGrid')) return;
+      var t = e.target;
+      var openBtn = t.closest('[data-open]');
+      if (openBtn) {
+        var it = openBtn.closest('.cf-it');
+        var all = Array.prototype.slice.call(document.querySelectorAll('#cfGrid .cf-it'));
+        // Ukiwa unachagua, kugusa picha kunaichagua badala ya kuifungua
+        if (document.querySelector('#cfGrid input[name=ids]:checked')) {
+          var cb = it.querySelector('input[name=ids]'); cb.checked = !cb.checked;
+          it.classList.toggle('sel', cb.checked); updateBulk(); return;
+        }
+        open(all.indexOf(it)); return;
+      }
+      if (t.closest('[data-close]') || t.id === 'cfView') { close(); return; }
+      if (t.closest('[data-prev]')) { open((cur - 1 + items.length) % items.length); return; }
+      if (t.closest('[data-next]')) { open((cur + 1) % items.length); return; }
+      if (t.closest('[data-edit]')) { $('cfEdit').classList.toggle('on'); return; }
+      if (t.closest('[data-clear]')) {
+        document.querySelectorAll('#cfGrid input[name=ids]:checked').forEach(function (c) { c.checked = false; c.closest('.cf-it').classList.remove('sel'); });
+        updateBulk(); return;
+      }
+      var del = t.closest('[data-confirm-delete]');
+      if (del) {
+        var n = document.querySelectorAll('#cfGrid input[name=ids]:checked').length;
+        if (!confirm('Futa faili ' + n + '? Hazitarudi.')) e.preventDefault();
+        return;
+      }
+      if (t.closest('[data-confirm-delete-one]') && !confirm('Futa file hili? Halitarudi.')) e.preventDefault();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.matches && e.target.matches('#cfGrid input[name=ids]')) {
+        e.target.closest('.cf-it').classList.toggle('sel', e.target.checked); updateBulk();
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      var v = document.getElementById('cfView');
+      if (!v || !v.classList.contains('on')) return;
+      if (e.target.closest && e.target.closest('input,textarea,select')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') open((cur - 1 + items.length) % items.length);
+      else if (e.key === 'ArrowRight') open((cur + 1) % items.length);
+    });
+  }
+  updateBulk();
+})();
+</script>
+{% endblock %}
