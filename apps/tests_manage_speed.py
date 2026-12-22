@@ -192,3 +192,72 @@ class AuditLogPageTest(_Staff):
 
     def test_one_query(self):
         self.assertLessEqual(len(self.queries('/manage/infra/audit/')), 1)
+
+
+class TogetherTest(TestCase):
+    """apps/speed.together: maswali yasiyotegemeana yanaenda kwa pamoja (Des 22 2026)."""
+
+    def test_results_keep_their_order(self):
+        from apps.speed import together
+        self.assertEqual(together(lambda: 1, lambda: 2, lambda: 3), [1, 2, 3])
+
+    def test_sqlite_tests_run_one_by_one(self):
+        import threading
+        from apps.speed import together
+        names = together(lambda: threading.current_thread().name, lambda: threading.current_thread().name)
+        self.assertEqual(names[0], names[1])
+
+    def test_threads_used_when_allowed_and_failure_falls_back(self):
+        import threading
+        from unittest import mock
+        from apps import speed
+        with mock.patch.object(speed, '_parallel_ok', return_value=True), \
+                mock.patch.object(speed, '_job', side_effect=lambda fn: fn()):
+            names = speed.together(lambda: threading.current_thread().name,
+                                   lambda: threading.current_thread().name)
+        self.assertNotEqual(names[0], names[1])
+        calls = []
+
+        def flaky():
+            calls.append(threading.current_thread().name)
+            if len(calls) == 1:
+                raise RuntimeError('muunganisho umekatika')
+            return 'sawa'
+
+        with mock.patch.object(speed, '_parallel_ok', return_value=True), \
+                mock.patch.object(speed, '_job', side_effect=lambda fn: fn()):
+            self.assertEqual(speed.together(lambda: 'kwanza', flaky), ['kwanza', 'sawa'])
+        self.assertEqual(len(calls), 2)
+
+    def test_nested_call_does_not_wait_on_its_own_pool(self):
+        from apps import speed
+        speed._local.in_pool = True
+        try:
+            self.assertFalse(speed._parallel_ok())
+        finally:
+            speed._local.in_pool = False
+
+
+class ManageClickFeedbackTest(_Staff):
+    """William, Des 22 2026: "nalazimika kubonyeza zaidi ya mara 3 ... haijulikani kama nimebonyeza"."""
+
+    def test_press_feedback_styles_are_loaded(self):
+        html = self.client.get('/manage/websites/').content.decode()
+        self.assertIn('css/interaction.', html)       # mstari wa juu + kitufe kinachozunguka
+        self.assertIn('js/interaction.', html)
+        self.assertNotIn('Dalili za kubonyeza', html)      # maoni ya template hayaonekani
+
+    def test_jt_fast_keeps_one_request_per_link_and_never_swaps_under_a_finger(self):
+        from pathlib import Path
+        js = (Path(__file__).parent / 'static' / 'js' / 'jt-fast.js').read_text()
+        self.assertIn("cache: 'no-store'", js)            # hakuna foleni ya cache ya Chrome
+        self.assertIn('going.url === bare', js)            # mbofyo wa pili hauanzishi upya
+        self.assertIn('jt-going', js)                      # dalili papo hapo
+        self.assertIn('if (!how.quiet)', js)               # nakala ya kimya haigusi menyu/kichwa
+        css = (Path(__file__).parent / 'static' / 'css' / 'manage.css').read_text()
+        self.assertIn('.jt-going', css)
+        self.assertIn('html.jt-wait .jt-main', css)
+
+    def test_dashboards_render_with_parallel_builders(self):
+        for url in ('/manage/', '/manage/wafanyakazi/'):
+            self.assertEqual(self.client.get(url).status_code, 200, url)

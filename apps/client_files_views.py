@@ -174,7 +174,9 @@ def client_files(request):
         if album is None:
             raise Http404('Albamu haipo')
 
-    qs = ClientFile.objects.all()
+    # select_related: kila kadi inaonyesha aliyepakia (f.uploaded_by.username). Bila
+    # hii kila faili lilikuwa swali lake: maswali 49, ~8s (Oregon -> Stockholm).
+    qs = ClientFile.objects.select_related('uploaded_by')
     if album:
         qs = qs.filter(album_id=album['id'])
     if kind in dict(ClientFile.KINDS):

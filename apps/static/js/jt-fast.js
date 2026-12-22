@@ -67,6 +67,11 @@
   var loaded = {};
   var modal = null, modalPushed = false;
   var shown = location.pathname + location.search;
+  var going = null;         // {url, my, p}: urambazaji unaoendelea sasa
+  var pressed = null;       // link/kitufe kilichobonyezwa (kinaonyesha "inafungua")
+  var dimT = null;
+  var lastInput = 0;        // mara ya mwisho mtu aligusa/kubonyeza (ms)
+  var down = false;         // kidole/kipanya kimebonyeza sasa hivi
 
   Array.prototype.forEach.call(document.scripts, function (s) {
     if (s.src) loaded[s.src] = 1;
@@ -153,6 +158,9 @@
       body: opts.body,
       credentials: 'same-origin',
       redirect: 'follow',
+      // Bila hii Chrome inapanga maombi ya URL ile ile mstari mmoja (cache
+      // lock): kubonyeza mara 3 = kusubiri maombi 3 moja baada ya jingine.
+      cache: 'no-store',
     }).then(function (r) {
       var ct = r.headers.get('content-type') || '';
       if (ct.indexOf('text/html') === -1) {
@@ -310,9 +318,13 @@
       else history.replaceState({ jt: 1, y: 0 }, '', url);
     }
     document.title = doc.title;
-    replaceInner('.jt-topbar', doc);
-    replaceInner('#jtSb', doc);
-    replaceInner('#jtTabs', doc);   // vichupo vya chini (simu)
+    if (!how.quiet) {
+      // Nakala mpya ya kimya haigusi kichwa wala menyu: kidole kinaweza kuwa
+      // juu ya kitufe chake wakati huo, na mbofyo ungepotea.
+      replaceInner('.jt-topbar', doc);
+      replaceInner('#jtSb', doc);
+      replaceInner('#jtTabs', doc);   // vichupo vya chini (simu)
+    }
     typed = false;
     var css = swapRange('jtCssA', 'jtCssB', doc);
     main.innerHTML = nm.innerHTML;
@@ -331,7 +343,25 @@
     return true;
   }
 
+  // ── Dalili ya kubonyeza ─────────────────────────────────
+  // Papo hapo: link/kitufe kinapata .jt-going (CSS: kinafifia na kuzunguka).
+  // Baada ya 150ms bila jibu: sehemu kuu inafifia (html.jt-wait). Mbofyo
+  // haupotei bila mtu kujua.
+  function press(el) {
+    unpress();
+    if (el && el.classList) { el.classList.add('jt-going'); pressed = el; }
+    clearTimeout(dimT);
+    dimT = setTimeout(function () { document.documentElement.classList.add('jt-wait'); }, 150);
+  }
+
+  function unpress() {
+    clearTimeout(dimT);
+    document.documentElement.classList.remove('jt-wait');
+    if (pressed) { pressed.classList.remove('jt-going'); pressed = null; }
+  }
+
   function done(el) {
+    unpress();
     if (window.jt) {
       window.jt.progress.done();
       if (el) window.jt.done(el);
@@ -384,15 +414,31 @@
       var old = seen[url.split('#')[0]];
       remember(res.url, res.html);
       if (typed || (old && old.html === res.html)) return;
-      var doc = parse(res.html), nm = doc.querySelector('.jt-main');
-      if (!nm || nm.innerHTML === main.innerHTML) return;
-      swap(doc, res.url, { push: false, y: window.scrollY, quiet: true });
+      var tries = 0;
+      (function apply() {
+        if (my !== navId || typed) return;
+        // Kidole/kipanya kiko juu ya kitu sasa hivi: tunasubiri kimalize.
+        // Kubadilisha ukurasa kati ya kugusa na kuachia ndiko kulikokuwa
+        // kunapoteza mibofyo.
+        if ((down || Date.now() - lastInput < 700) && tries++ < 20) { setTimeout(apply, 400); return; }
+        var doc = parse(res.html), nm = doc.querySelector('.jt-main');
+        if (!nm || nm.innerHTML === main.innerHTML) return;
+        swap(doc, res.url, { push: false, y: window.scrollY, quiet: true });
+      })();
     }).catch(function () { /* nakala iliyopo inabaki */ });
   }
 
   function go(url, how) {
-    var my = ++navId;
     var post = how.method === 'POST';
+    var bare = url.split('#')[0];
+    // Kubonyeza tena link ile ile wakati inafunguka hakuanzishi ombi jipya
+    // (zamani kila mbofyo ulifuta uliotangulia na kuanza upya).
+    if (!post && going && going.url === bare && going.my === navId) {
+      press(how.el || pressed);
+      return going.p;
+    }
+    var my = ++navId;
+    press(how.el);
     if (post) { cache = {}; seen = {}; }
     var quick = !post && how.instant !== false && recall(url);
     if (quick) {
@@ -406,7 +452,7 @@
       }
     }
     var p = post ? request(url, how) : (take(url) || request(url, {}));
-    return p.then(function (res) {
+    var out = p.then(function (res) {
       if (my !== navId) return;
       if (res.kind === 'file') {
         if (!post) { off = true; location.href = url; return; }
@@ -430,6 +476,11 @@
       done(how.el);
       notice('Network problem. Nothing changed on this page, please try again.');
     });
+    if (!post) {
+      going = { url: bare, my: my, p: out };
+      out.then(function () { if (going && going.my === my) going = null; });
+    }
+    return out;
   }
 
   // ── Dirisha (popup) ─────────────────────────────────────
@@ -542,6 +593,13 @@
     }
     go(t.url.href, { push: true, method: 'POST', body: fd, form: form, el: s });
   });
+
+  function touched() { lastInput = Date.now(); }
+  document.addEventListener('pointerdown', function () { down = true; touched(); }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) {
+    document.addEventListener(t, function () { down = false; touched(); }, true);
+  });
+  document.addEventListener('keydown', touched, true);
 
   // Ukianza kuandika, nakala mpya haibadilishi ukurasa (usipoteze ulichoandika)
   document.addEventListener('input', function (e) {

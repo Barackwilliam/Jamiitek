@@ -53,69 +53,57 @@ def management_dashboard(request):
 
 
 def _dashboard_data():
-    websites = list(ManagedWebsite.objects.select_related('client').order_by('-created_at'))
+    from apps.speed import together
     today = date.today()
 
     # Hesabu zote kwa swali MOJA kwa kila jedwali (conditional aggregation).
-    # Awali zilikuwa maswali 7 tofauti — kila moja safari ya kwenda
-    # Supabase. Matokeo ni yale yale.
-    from django.db.models import Count, Q
-    w = ManagedWebsite.objects.aggregate(
-        total=Count('pk'),
-        active=Count('pk', filter=Q(status='active')),
-        suspended=Count('pk', filter=Q(status='suspended')),
-        maintenance=Count('pk', filter=Q(status='maintenance')),
-        terminated=Count('pk', filter=Q(status='terminated')),
+    # Maswali yote hayategemeani, kwa hiyo yanaenda kwa pamoja (apps/speed.py
+    # together): awali 11 moja baada ya jingine, ~2.6s (Des 22 2026).
+    def site_counts():
+        return ManagedWebsite.objects.aggregate(
+            total=Count('pk'),
+            active=Count('pk', filter=Q(status='active')),
+            suspended=Count('pk', filter=Q(status='suspended')),
+            maintenance=Count('pk', filter=Q(status='maintenance')),
+            terminated=Count('pk', filter=Q(status='terminated')),
+        )
+
+    def revenue():
+        return HostingPayment.objects.aggregate(
+            month=Sum('amount', filter=Q(payment_date__month=today.month,
+                                         payment_date__year=today.year)),
+            total=Sum('amount'),
+        )
+
+    try:
+        bot_jobs = _dashboard_bot_jobs(today)
+    except Exception:               # JamiiBot haipo / imevunjika: dashibodi bado inafunguka
+        bot_jobs = ()
+    (websites, w, rev, pending_actions, recent_notifications, recent_payments,
+     *bot) = together(
+        lambda: list(ManagedWebsite.objects.select_related('client').order_by('-created_at')),
+        site_counts,
+        revenue,
+        lambda: list(ScheduledAction.objects.filter(
+            status='pending').select_related('website').order_by('scheduled_at')[:10]),
+        lambda: list(ClientNotification.objects.select_related(
+            'client', 'website').order_by('-sent_at')[:8]),
+        lambda: list(HostingPayment.objects.select_related(
+            'website__client').order_by('-payment_date')[:6]),
+        *bot_jobs,
     )
-    rev = HostingPayment.objects.aggregate(
-        month=Sum('amount', filter=Q(payment_date__month=today.month,
-                                     payment_date__year=today.year)),
-        total=Sum('amount'),
-    )
+    if bot and None not in bot:
+        b, pay, msg, bots_pending_setup = bot
+        bot_stats = dict(b, revenue=pay['revenue'] or 0,
+                         pending_payments=pay['pending_payments'], **msg)
+    else:
+        bot_stats, bots_pending_setup = {}, []
     stats = dict(w, revenue_month=rev['month'] or 0, revenue_total=rev['total'] or 0)
 
     overdue = [w for w in websites if w.is_overdue and w.status == 'active']
     expiring_soon = [w for w in websites
                      if w.days_until_expiry is not None
                      and 0 <= w.days_until_expiry <= 14 and not w.is_overdue]
-
-    pending_actions = list(ScheduledAction.objects.filter(
-        status='pending').select_related('website').order_by('scheduled_at')[:10])
-    recent_notifications = list(ClientNotification.objects.select_related(
-        'client', 'website').order_by('-sent_at')[:8])
-    recent_payments = list(HostingPayment.objects.select_related(
-        'website__client').order_by('-payment_date')[:6])
-
-    # ── Bot stats ──────────────────────────────────────────────────
-    try:
-        from apps.chatbot.models import BotConfig, BotSubscription, SubscriptionPayment, Message, Conversation
-        from django.db.models import Sum as DSum
-        from django.db.models import Count as DCount, Q as DQ
-        b = BotConfig.objects.aggregate(
-            total=DCount('pk'),
-            active=DCount('pk', filter=DQ(status='active')),
-            pending=DCount('pk', filter=DQ(status='pending')),
-            suspended=DCount('pk', filter=DQ(status='suspended')),
-        )
-        pay = SubscriptionPayment.objects.aggregate(
-            revenue=DSum('amount', filter=DQ(status='verified')),
-            pending_payments=DCount('pk', filter=DQ(status='pending')),
-        )
-        # Jedwali la jumbe ni kubwa: jumla zinahesabiwa upya kila dakika tu
-        from django.core.cache import cache
-        msg = cache.get('manage:msg_totals')
-        if msg is None:
-            msg = Message.objects.aggregate(
-                total_msgs=DCount('pk'),
-                today_msgs=DCount('pk', filter=DQ(created_at__date=today)),
-            )
-            cache.set('manage:msg_totals', msg, 60)
-        bot_stats = dict(b, revenue=pay['revenue'] or 0,
-                         pending_payments=pay['pending_payments'], **msg)
-        bots_pending_setup = list(BotConfig.objects.filter(status='pending').select_related('client')[:5])
-    except Exception:
-        bot_stats = {}
-        bots_pending_setup = []
 
     return {
         'websites': websites[:10],
@@ -128,6 +116,51 @@ def _dashboard_data():
         'bot_stats': bot_stats,
         'bots_pending_setup': bots_pending_setup,
     }
+
+
+def _dashboard_bot_jobs(today):
+    """Maswali ya JamiiBot kwa dashibodi, kila moja peke yake (kwa together())."""
+    from apps.chatbot.models import BotConfig, SubscriptionPayment, Message
+    from django.core.cache import cache
+
+    def bots():
+        return BotConfig.objects.aggregate(
+            total=Count('pk'),
+            active=Count('pk', filter=Q(status='active')),
+            pending=Count('pk', filter=Q(status='pending')),
+            suspended=Count('pk', filter=Q(status='suspended')),
+        )
+
+    def pays():
+        return SubscriptionPayment.objects.aggregate(
+            revenue=Sum('amount', filter=Q(status='verified')),
+            pending_payments=Count('pk', filter=Q(status='pending')),
+        )
+
+    def msgs():
+        # Jedwali la jumbe ni kubwa: jumla zinahesabiwa upya kila dakika tu
+        msg = cache.get('manage:msg_totals')
+        if msg is None:
+            msg = Message.objects.aggregate(
+                total_msgs=Count('pk'),
+                today_msgs=Count('pk', filter=Q(created_at__date=today)),
+            )
+            cache.set('manage:msg_totals', msg, 60)
+        return msg
+
+    def pending_setup():
+        return list(BotConfig.objects.filter(status='pending').select_related('client')[:5])
+
+    def safe(fn):
+        def run():
+            try:
+                return fn()
+            except Exception:       # kama awali: kosa la JamiiBot halizuii dashibodi
+                logger.exception('dashboard: takwimu za JamiiBot')
+                return None
+        return run
+
+    return tuple(safe(fn) for fn in (bots, pays, msgs, pending_setup))
 
 
 # ── WEBSITE LIST ───────────────────────────────────────────────────

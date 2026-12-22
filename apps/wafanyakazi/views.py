@@ -61,9 +61,12 @@ def dashboard(request):
 
     # Data inakaa RAM hadi dakika 2 (apps/speed.py panel_cache): inafutika papo hapo
     # kazi/ripoti yoyote ikihifadhiwa au ukibonyeza kitufe chochote cha panel.
-    from apps.speed import panel_cache
-    tasks = panel_cache(f'timu:tasks:{worker}:{view}', build_tasks)
-    office = panel_cache('timu:office', _office_data, warm=True)
+    from apps.speed import panel_cache, together
+    # Ofisi kwanza: inaendeshwa kwenye thread hii, na maswali yake yenyewe yanaenda kwa pamoja
+    office, tasks = together(
+        lambda: panel_cache('timu:office', _office_data, warm=True),
+        lambda: panel_cache(f'timu:tasks:{worker}:{view}', build_tasks),
+    )
     team = office['team']
 
     return render(request, 'wafanyakazi/dashboard.html', dict(
@@ -77,17 +80,27 @@ def dashboard(request):
 
 
 def _office_data():
-    team = ofisi.team(snapshot())
-    says, says_report = ofisi.william_says()
+    # Maswali ~18 yasiyotegemeana: yanaenda kwa pamoja (apps/speed.py together).
+    # Awali moja baada ya jingine, ~3.4s kila baada ya kubonyeza kitufe (Des 22 2026).
+    from apps.speed import together
+    team, (says, says_report), feed, counts, reports, last_run, scores = together(
+        lambda: ofisi.team(snapshot()),
+        ofisi.william_says,
+        ofisi.feed,
+        ofisi.counts,
+        lambda: list(Ripoti.objects.all()[:6]),
+        lambda: Alama.get('run:last'),
+        lambda: kadi.scores(timezone.now()),
+    )
     return {
         'team': team,
-        'feed': ofisi.feed(), 'counts': ofisi.counts(),
+        'feed': feed, 'counts': counts,
         'william_says': says, 'william_report': says_report,
-        'reports': list(Ripoti.objects.all()[:6]),
-        'last_run': _when(Alama.get('run:last')),
+        'reports': reports,
+        'last_run': _when(last_run),
         'wilife_ready': wilife.is_configured(),
         'facebook_ready': facebook.is_configured(),
-        'kadi': [r for r in kadi.scores(timezone.now()) if r['rasimu'] or r['zimekataliwa']],
+        'kadi': [r for r in scores if r['rasimu'] or r['zimekataliwa']],
     }
 
 

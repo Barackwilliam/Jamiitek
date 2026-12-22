@@ -86,40 +86,43 @@ def _overview_data():
     import json
     # Kasi: awali kila Conversation (pamoja na memory/metadata) ilipakiwa ili
     # kuhesabu tu. Sasa idadi inatoka kwa annotate, na hali 4 kwa swali moja.
-    all_bots = list(BotConfig.objects.select_related('client', 'subscription__plan')
-                    .annotate(conv_count=Count('conversations'))
-                    .order_by('-created_at'))
-    all_clients = ChatbotClient.objects.count()
-    by_status = BotConfig.objects.aggregate(
-        active=Count('pk', filter=Q(status='active')),
-        pending=Count('pk', filter=Q(status='pending')),
-        suspended=Count('pk', filter=Q(status='suspended')),
-        draft=Count('pk', filter=Q(status='draft')),
+    from apps.speed import together
+    from .stats import daily_counts
+
+    def totals_():
+        # Jumla za majedwali makubwa — zinahesabiwa upya kila dakika moja tu
+        totals = cache.get('manage:bot_totals')
+        if totals is None:
+            totals = (Message.objects.count(), Conversation.objects.count())
+            cache.set('manage:bot_totals', totals, 60)
+        return totals
+
+    # Maswali hayategemeani: yanaenda kwa pamoja (apps/speed.py together).
+    # Awali 11 moja baada ya jingine, ~2.5s (Des 22 2026).
+    (all_bots, all_clients, by_status, (total_msgs, total_convs), today_msgs,
+     total_revenue, pending_payments, recent_clients, chart_data) = together(
+        lambda: list(BotConfig.objects.select_related('client', 'subscription__plan')
+                     .annotate(conv_count=Count('conversations'))
+                     .order_by('-created_at')),
+        lambda: ChatbotClient.objects.count(),
+        lambda: BotConfig.objects.aggregate(
+            active=Count('pk', filter=Q(status='active')),
+            pending=Count('pk', filter=Q(status='pending')),
+            suspended=Count('pk', filter=Q(status='suspended')),
+            draft=Count('pk', filter=Q(status='draft')),
+        ),
+        totals_,
+        lambda: Message.objects.filter(created_at__date=date.today()).count(),
+        lambda: SubscriptionPayment.objects.filter(status='verified').aggregate(t=Sum('amount'))['t'] or 0,
+        lambda: SubscriptionPayment.objects.filter(status='pending').count(),
+        lambda: list(ChatbotClient.objects.select_related('user').order_by('-created_at')[:8]),
+        # Chart data — last 30 days
+        lambda: daily_counts(Message.objects.all(), 30),
     )
     active_bots, pending_bots = by_status['active'], by_status['pending']
     suspended_bots, draft_bots = by_status['suspended'], by_status['draft']
 
-    # Jumla za majedwali makubwa — zinahesabiwa upya kila dakika moja tu
-    totals = cache.get('manage:bot_totals')
-    if totals is None:
-        totals = (Message.objects.count(), Conversation.objects.count())
-        cache.set('manage:bot_totals', totals, 60)
-    total_msgs, total_convs = totals
-    today_msgs  = Message.objects.filter(created_at__date=date.today()).count()
-
-    total_revenue = SubscriptionPayment.objects.filter(
-        status='verified'
-    ).aggregate(t=Sum('amount'))['t'] or 0
-
-    pending_payments = SubscriptionPayment.objects.filter(status='pending').count()
-
-    recent_clients = list(ChatbotClient.objects.select_related('user').order_by('-created_at')[:8])
-
     bots_needing_setup = [b for b in all_bots if b.status == 'pending']
-
-    # Chart data — last 30 days
-    from .stats import daily_counts
-    chart_data = daily_counts(Message.objects.all(), 30)
 
     return {
         'all_bots': all_bots,
