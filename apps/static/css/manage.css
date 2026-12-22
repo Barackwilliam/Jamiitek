@@ -605,3 +605,10 @@ input[type="month"] { color-scheme: dark; }
   font-size: 11px; color: var(--text-3);
 }
 .cmd-foot span { display: flex; align-items: center; gap: 5px; }
+
+/* Kichwa kirefu cha ukurasa kwenye kichwa cha juu (mf. "SEO ya Google")
+   kilitokeza juu ya vitufe kwenye simu: sasa kinakatwa kwa "…" (Des 22 2026). */
+.tb-left { flex:1; min-width:0; }
+.tb-title { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.tb-right { flex-shrink:0; }
+@media (max-width:576px) { .tb-right > .jt-btn { padding:7px 11px !important; } .tb-new-t { display:none; } }
