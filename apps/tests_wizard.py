@@ -219,3 +219,13 @@ class BoldFillsScreenTest(TestCase):
         html = self.client.get('/chatbot/website/').content.decode()
         self.assertIn('html[data-design=bold] .jt-main{max-width:none}', html)
         self.assertIn('data-design="bold"', html)
+
+    def test_bold_has_no_side_gap_on_phones(self):
+        # html[data-design=bold]{--sbw:108px} ni mahususi kuliko html{...}; simu lazima ishinde zote
+        user = User.objects.create_user('juma_p', 'jp@example.com', 'Sahihi-Kabisa-2026')
+        cb = ChatbotClient.objects.create(user=user, full_name='Juma', business_name='Duka', email='jp@example.com')
+        BotConfig.objects.create(client=cb, bot_name='A', business_name='B', description='C', status='active')
+        self.client.force_login(user)
+        self.client.cookies['jb_look'] = 'bold.royal'
+        html = self.client.get('/chatbot/website/').content.decode()
+        self.assertIn('html,html[data-design]{--sbw:0px; --top:58px}', html)

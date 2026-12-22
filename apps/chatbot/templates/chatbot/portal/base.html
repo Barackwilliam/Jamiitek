@@ -271,7 +271,8 @@
 
     /* ── SIMU NA TABLET ─────────────────────────────────────────────── */
     @media(max-width:991px){
-      html{--sbw:0px; --top:58px}
+      /* William (Des 22): Bold ilibaki na --sbw:108px kwenye simu (html[data-design=bold] inashinda html), skrini ikajaa nusu tu */
+      html,html[data-design]{--sbw:0px; --top:58px}
       .jt-sb{transform:translateX(-102%);width:min(86vw,320px)}
       .jt-sb.open{transform:none;box-shadow:var(--sh2)}
       .jt-topbar{padding:0 12px}
