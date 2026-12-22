@@ -1802,32 +1802,40 @@ class CompanyProfileBrochureTest(TestCase):
         from apps.models import CompanyProfile
         self.profile = CompanyProfile.objects.create(is_active=True, phone='0750910158')
 
-    def test_brochure_shows_team_prices_and_qr(self):
+    def test_brochure_shows_prices_and_qr(self):
         html = self.client.get('/company-profile/').content.decode()
-        for text in ('William Eliya Chipindi', 'Debora Osward', 'Beatha Matembo', 'Grace William',
-                     '180,000', '450,000', '500,000', '650,000', '+255 750 910 158',
-                     'data:image/png;base64,', '/static/profile/team1.', 'class="fab"', '/company-profile/pdf/'):
+        for text in ('180,000', '450,000', '500,000', '650,000', '+255 750 910 158',
+                     'data:image/png;base64,', 'class="fab"', '/company-profile/pdf/'):
             self.assertIn(text, html, text)
         # Domain kutoka TLD_PRICES
         self.assertIn('22,000', html)
         self.assertIn('36,000', html)
         self.assertNotIn('150,000', html)
 
-    def test_team_and_packages_editable_from_admin(self):
-        self.profile.team = [{'name': 'Asha Juma', 'role': 'Marketing', 'skill': 'Growth'}]
+    def test_team_is_not_shown(self):
+        # Des 22 2026, mmiliki: timu (majina na picha) iondolewe kwenye company profile.
+        # Data iliyopo kwenye `team` haifutwi, haionyeshwi tu.
+        self.profile.team = [{'name': 'Asha Juma', 'role': 'Marketing', 'photo': 'profile/team1.jpg'}]
+        self.profile.save()
+        for lang in ('en', 'sw'):
+            html = self.client.get(f'/company-profile/?lang={lang}').content.decode()
+            for text in ('Asha Juma', 'William Eliya Chipindi', 'Debora Osward', 'Beatha Matembo',
+                         'Grace William', '/static/profile/team', 'Meet the', 'Kutana na', 'Our Team',
+                         'Timu yetu', 'id="d6"'):
+                self.assertNotIn(text, html, f'{lang}: {text}')
+
+    def test_packages_editable_from_admin(self):
         self.profile.packages = [{'name': 'Starter', 'price': 99000, 'features': ['One page']}]
         self.profile.save()
         html = self.client.get('/company-profile/').content.decode()
-        self.assertIn('Asha Juma', html)
         self.assertIn('99,000', html)
-        self.assertNotIn('Beatha Matembo', html)
 
     def test_swahili_uses_the_new_brochure(self):
         r = self.client.get('/company-profile/?lang=sw')
         self.assertEqual(r.status_code, 200)
         self.assertTemplateUsed(r, 'docs/brochure_pages_sw.html')
         html = r.content.decode()
-        for text in ('Wasifu wa', 'Huduma zetu', 'Kutana na', 'Website kamili', 'Mbunifu',
+        for text in ('Wasifu wa', 'Huduma zetu', 'Website kamili', 'kurasa 11',
                      'Pakua PDF', '?lang=en', '/company-profile/pdf/?lang=sw', '450,000'):
             self.assertIn(text, html, text)
         self.assertNotIn('Service Offering', html)

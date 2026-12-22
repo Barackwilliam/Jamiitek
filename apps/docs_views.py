@@ -75,7 +75,7 @@ BROCHURE_PDF = 'profile/JamiiTek-Company-Profile.pdf'
 
 def company_profile_view(request):
     """
-    Ukurasa wa umma wa company profile: brochure ya kurasa 12, kwa Kiingereza
+    Ukurasa wa umma wa company profile: brochure ya kurasa 11, kwa Kiingereza
     au Kiswahili (?lang=sw).
     """
     profile = CompanyProfile.objects.filter(is_active=True).first()
