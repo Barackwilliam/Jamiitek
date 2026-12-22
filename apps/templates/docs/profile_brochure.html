@@ -404,7 +404,7 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
 .book{padding-bottom:24px}
 .book .pg{zoom:var(--z,1);box-shadow:0 10px 30px rgba(11,21,48,.15)}
 @page{size:210mm 297mm;margin:0}
-@media print{body{background:none}.tb{display:none}.book{padding:0}.book .pg{zoom:1;margin:0;box-shadow:none;break-after:page}}
+@media print{html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:none}.tb{display:none}.book{padding:0}.book .pg{zoom:1;margin:0;box-shadow:none;break-after:page}}
 
 /* Jalada (mtindo B: bluu kamili) */
 #d1{background:var(--b);color:#fff}
