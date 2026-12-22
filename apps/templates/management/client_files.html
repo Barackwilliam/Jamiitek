@@ -121,6 +121,37 @@
 .cf-edit{display:none;border-top:1px solid var(--border);padding-top:14px}
 .cf-edit.on{display:block}
 .cf-del{color:#f87171!important}
+
+/* Albamu */
+.cf-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.cf-tab{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:11px;border:1px solid var(--border);color:var(--text-3);
+  text-decoration:none;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--ink,#fff) 2%,transparent)}
+.cf-tab span{font-family:var(--mono);font-size:10.5px;opacity:.75}
+.cf-tab.on{border-color:var(--cyan);color:var(--text);background:color-mix(in srgb,var(--cyan) 12%,transparent)}
+.cf-tabs .sp{flex:1}
+.cf-new{position:relative}
+.cf-new summary{list-style:none;cursor:pointer}.cf-new summary::-webkit-details-marker{display:none}
+.cf-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:50;width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cf-ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+@media (max-width:520px){.cf-ag{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.cf-al{display:block;text-decoration:none;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--card);transition:border-color .2s,transform .2s}
+.cf-al:hover{border-color:color-mix(in srgb,var(--cyan) 45%,transparent);transform:translateY(-2px)}
+.cf-al .cv{aspect-ratio:16/10;position:relative;background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);overflow:hidden}
+.cf-al .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cf-al .cv::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.cf-al .cv .n{position:absolute;right:10px;bottom:9px;z-index:1;color:#fff;font-family:var(--mono);font-size:11px;display:flex;gap:6px;align-items:center}
+.cf-al .b{padding:11px 12px 12px}
+.cf-al .t{font-weight:700;font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-al .m{font-size:12px;color:var(--text-3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-ah{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.cf-ah h2{font-family:var(--head);font-size:20px;font-weight:800;color:var(--text);margin:2px 0 4px;line-height:1.2}
+.cf-ah .m{font-size:12.5px;color:var(--text-3)}
+.cf-ah .nt{font-size:12.5px;color:var(--text-3);margin-top:8px;line-height:1.5;max-width:640px}
+.cf-back{font-size:12px;color:var(--cyan);text-decoration:none}
+.cf-aedit{display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px}
+.cf-aedit.on{display:block}
+.cf-bulk select,.cf-bulk input{background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);border:1px solid var(--border);border-radius:9px;padding:8px 10px;color:var(--text);font-size:12.5px;max-width:190px}
 </style>
 
 <div class="cf-head">
@@ -145,7 +176,80 @@
   </div>
 </div>
 
-<details class="cf-card cf-up" id="cfUp"{% if not summary.total %} open{% endif %}>
+<div class="cf-tabs">
+  <a class="cf-tab{% if not view and not album %} on{% endif %}" href="{% url 'client_files' %}">Faili zote <span>{{ summary.total }}</span></a>
+  <a class="cf-tab{% if view or album %} on{% endif %}" href="{% url 'client_files' %}?ona=albamu">Albamu <span>{{ album_count }}</span></a>
+  <span class="sp"></span>
+  <details class="cf-new">
+    <summary class="jt-btn btn-ghost" style="font-size:12.5px"><i class="fas fa-folder-plus"></i> Albamu mpya</summary>
+    <form class="cf-pop" method="post" action="{% url 'client_album_new' %}">{% csrf_token %}
+      <div class="cf-f"><label>Jina la albamu</label><input name="name" maxlength="120" required placeholder="Websites za Juma 2026"></div>
+      <div class="cf-f"><label>Mteja (si lazima)</label><input name="client_name" maxlength="120" list="cfClients" value="{{ client }}"></div>
+      <div class="cf-f"><label>Maelezo (si lazima)</label><textarea name="notes" rows="2" placeholder="Picha za tovuti 3 alizotuma"></textarea></div>
+      <button class="jt-btn btn-cyan" type="submit" style="width:100%;justify-content:center"><i class="fas fa-check"></i> Unda albamu</button>
+    </form>
+  </details>
+</div>
+
+{% if album %}
+<div class="cf-card">
+  <div class="cf-ah">
+    <div style="min-width:0">
+      <a class="cf-back" href="{% url 'client_files' %}?ona=albamu"><i class="fas fa-arrow-left"></i> Albamu zote</a>
+      <h2>{{ album.name }}</h2>
+      <div class="m">{% if album.client %}{{ album.client }} · {% endif %}faili {{ album.n }} · {{ album.size|filesizeformat }}</div>
+      {% if album.notes %}<div class="nt">{{ album.notes|linebreaksbr }}</div>{% endif %}
+    </div>
+    <div class="cf-hr">
+      {% if album.n %}<form method="post" action="{% url 'client_album_zip' album.id %}" data-jt-full style="display:inline">{% csrf_token %}
+        <button class="jt-btn btn-cyan" type="submit" style="font-size:12.5px"><i class="fas fa-file-zipper"></i> Pakua albamu (ZIP)</button></form>{% endif %}
+      <button class="jt-btn btn-ghost" type="button" data-album-edit style="font-size:12.5px"><i class="fas fa-pen"></i> Hariri</button>
+      <form method="post" action="{% url 'client_album_delete' album.id %}" style="display:inline" data-confirm-album>{% csrf_token %}
+        <button class="jt-btn btn-ghost cf-del" type="submit" style="font-size:12.5px"><i class="fas fa-trash"></i> Futa albamu</button></form>
+    </div>
+  </div>
+  <form class="cf-aedit" id="cfAEdit" method="post" action="{% url 'client_album_edit' album.id %}">{% csrf_token %}
+    <div class="cf-2">
+      <div class="cf-f"><label>Jina</label><input name="name" maxlength="120" required value="{{ album.name }}"></div>
+      <div class="cf-f"><label>Mteja</label><input name="client_name" maxlength="120" list="cfClients" value="{{ album.client }}"></div>
+    </div>
+    <div class="cf-f"><label>Maelezo</label><textarea name="notes" rows="2">{{ album.notes }}</textarea></div>
+    <button class="jt-btn btn-cyan" type="submit"><i class="fas fa-check"></i> Hifadhi</button>
+  </form>
+</div>
+{% endif %}
+
+{% if view %}
+<form class="cf-tool" method="get" action="{% url 'client_files' %}" style="grid-template-columns:1fr 200px">
+  <input type="hidden" name="ona" value="albamu">
+  <input class="q" type="search" name="q" value="{{ q }}" placeholder="Tafuta albamu kwa jina au mteja…" aria-label="Tafuta albamu">
+  <select name="mteja" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" aria-label="Mteja">
+    <option value="">Wateja wote</option>
+    {% for name, n in summary.clients %}<option value="{{ name }}"{% if name|lower == client|lower %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+</form>
+<div class="cf-ag">
+  {% for a in albums %}
+  <a class="cf-al" href="{% url 'client_files' %}?albamu={{ a.id }}">
+    <div class="cv">
+      {% if a.cover %}<img src="{% url 'client_file_raw' a.cover %}?thumb=1" alt="" loading="lazy" decoding="async">
+      {% else %}<span class="cf-ic"><i class="fas fa-folder-open"></i></span>{% endif %}
+      <span class="n"><i class="fas fa-images"></i> {{ a.n }}</span>
+    </div>
+    <div class="b">
+      <div class="t">{{ a.name }}</div>
+      <div class="m">{{ a.client|default:'—' }} · {{ a.size|filesizeformat }}</div>
+    </div>
+  </a>
+  {% empty %}
+  <div class="cf-empty" style="grid-column:1/-1">
+    {% if q or client %}<h4>Hakuna albamu inayolingana</h4><a href="{% url 'client_files' %}?ona=albamu" style="color:var(--cyan)">Ona albamu zote</a>
+    {% else %}<h4>Bado hakuna albamu</h4>Bonyeza "Albamu mpya" juu, au chagua albamu wakati wa kupakia. Unaweza pia kuchagua faili zilizopo na kuziweka kwenye albamu.{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<details class="cf-card cf-up" id="cfUp"{% if not summary.total or album and not album.n %} open{% endif %}>
   <summary><span><i class="fas fa-cloud-arrow-up" style="color:var(--cyan);margin-right:8px"></i>Pakia picha au faili</span><i class="fas fa-chevron-down"></i></summary>
   <form id="cfForm" method="post" enctype="multipart/form-data" action="{% url 'client_files' %}" data-jt-skip>{% csrf_token %}
     <div class="cf-up-body">
@@ -164,7 +268,16 @@
           <div class="cf-f"><label>Aina</label>
             <select name="kind" id="cfKind">{% for k, v in kind_choices %}<option value="{{ k }}"{% if k == kind or not kind and k == 'utalii' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
           <div class="cf-f"><label>Mteja (si lazima)</label>
-            <input name="client_name" maxlength="120" list="cfClients" placeholder="Rina Tours" value="{{ client }}"></div>
+            <input name="client_name" maxlength="120" list="cfClients" placeholder="Rina Tours" value="{% if album %}{{ album.client }}{% else %}{{ client }}{% endif %}"></div>
+        </div>
+        <div class="cf-2">
+          <div class="cf-f"><label>Albamu</label>
+            <select name="album" data-album-pick>
+              <option value="">Bila albamu</option>
+              {% for a in summary.albums %}<option value="{{ a.id }}"{% if album and a.id == album.id %} selected{% endif %}>{{ a.name }}{% if a.client %} · {{ a.client }}{% endif %}</option>{% endfor %}
+              <option value="new">+ Albamu mpya…</option>
+            </select></div>
+          <div class="cf-f" data-album-new style="display:none"><label>Jina la albamu mpya</label><input name="album_name" maxlength="120" placeholder="Website ya duka la Asha"></div>
         </div>
         <div class="cf-f"><label>Lebo (tenganisha kwa koma)</label><input name="tags" maxlength="200" placeholder="serengeti, safari, 2026"></div>
         <div class="cf-f"><label>Maelezo (si lazima)</label><textarea name="notes" rows="2" placeholder="Alizituma WhatsApp 20 Des kwa ajili ya tovuti mpya"></textarea></div>
@@ -179,6 +292,7 @@
 
 <form class="cf-tool" method="get" action="{% url 'client_files' %}">
   {% if kind %}<input type="hidden" name="aina" value="{{ kind }}">{% endif %}
+  {% if album %}<input type="hidden" name="albamu" value="{{ album.id }}">{% endif %}
   <input class="q" type="search" name="q" value="{{ q }}" placeholder="Tafuta jina, mteja, lebo au maelezo…" aria-label="Tafuta">
   <select name="mteja" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" aria-label="Mteja">
     <option value="">Wateja wote</option>
@@ -193,9 +307,9 @@
 </form>
 
 <div class="cf-chips">
-  <a class="cf-chip{% if not kind %} on{% endif %}" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if client %}mteja={{ client|urlencode }}&{% endif %}panga={{ sort }}">Zote <span>{{ summary.total }}</span></a>
+  <a class="cf-chip{% if not kind %} on{% endif %}" href="?{% if album %}albamu={{ album.id }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}{% if client %}mteja={{ client|urlencode }}&{% endif %}panga={{ sort }}">Zote <span>{{ summary.total }}</span></a>
   {% for k, v, n in kinds %}
-  <a class="cf-chip{% if kind == k %} on{% endif %}" href="?aina={{ k }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if client %}&mteja={{ client|urlencode }}{% endif %}&panga={{ sort }}">{{ v }} <span>{{ n }}</span></a>
+  <a class="cf-chip{% if kind == k %} on{% endif %}" href="?aina={{ k }}{% if album %}&albamu={{ album.id }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% if client %}&mteja={{ client|urlencode }}{% endif %}&panga={{ sort }}">{{ v }} <span>{{ n }}</span></a>
   {% endfor %}
 </div>
 
@@ -217,7 +331,7 @@
          data-osize="{% if f.original_size > f.size %}{{ f.original_size|filesizeformat }}{% endif %}"
          data-dims="{% if f.width %}{{ f.width }} × {{ f.height }}{% endif %}"
          data-date="{{ f.created_at|date:'j M Y, H:i' }}" data-by="{{ f.uploaded_by.username|default:'' }}"
-         data-ext="{{ f.ext|upper }}" data-img="{% if f.is_image %}1{% endif %}"
+         data-ext="{{ f.ext|upper }}" data-img="{% if f.is_image %}1{% endif %}" data-album="{{ f.album_id|default:'' }}"
          data-inline="{% if f.content_type == 'application/pdf' %}1{% endif %}">
       <label class="cf-sel" title="Chagua"><input type="checkbox" name="ids" value="{{ f.pk }}"><i class="fas fa-check"></i></label>
       <button type="button" class="cf-th" data-open aria-label="Fungua {{ f.title }}">
@@ -248,10 +362,19 @@
   <div class="cf-bulk" id="cfBulk">
     <b id="cfCount">0 zimechaguliwa</b>
     <button class="jt-btn btn-cyan" type="submit" name="action" value="zip" style="font-size:12.5px"><i class="fas fa-file-zipper"></i> Pakua ZIP</button>
+    <select name="album" data-album-pick aria-label="Albamu">
+      <option value="">{% if album %}Toa kwenye albamu{% else %}Chagua albamu…{% endif %}</option>
+      {% for a in summary.albums %}{% if not album or a.id != album.id %}<option value="{{ a.id }}">{{ a.name }}</option>{% endif %}{% endfor %}
+      <option value="new">+ Albamu mpya…</option>
+    </select>
+    <input name="album_name" maxlength="120" placeholder="Jina la albamu" data-album-new style="display:none">
+    <input type="hidden" name="client_name" value="{% if album %}{{ album.client }}{% else %}{{ client }}{% endif %}">
+    <button class="jt-btn btn-ghost" type="submit" name="action" value="album" style="font-size:12.5px" data-album-move><i class="fas fa-folder-plus"></i> Weka</button>
     <button class="jt-btn btn-ghost cf-del" type="submit" name="action" value="delete" style="font-size:12.5px" data-confirm-delete><i class="fas fa-trash"></i> Futa</button>
     <button class="jt-btn btn-ghost" type="button" data-clear style="font-size:12.5px">Ondoa</button>
   </div>
 </form>
+{% endif %}
 
 <div class="cf-view" id="cfView" role="dialog" aria-modal="true" aria-label="Angalia file">
   <div class="cf-box">
@@ -272,6 +395,8 @@
           <div class="cf-f"><label>Aina</label><select name="kind">{% for k, v in kind_choices %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
           <div class="cf-f"><label>Mteja</label><input name="client_name" maxlength="120" list="cfClients"></div>
         </div>
+        <div class="cf-f"><label>Albamu</label>
+          <select name="album"><option value="">Bila albamu</option>{% for a in summary.albums %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
         <div class="cf-f"><label>Lebo</label><input name="tags" maxlength="200"></div>
         <div class="cf-f"><label>Maelezo</label><textarea name="notes" rows="3"></textarea></div>
         <button class="jt-btn btn-cyan" type="submit" style="width:100%;justify-content:center"><i class="fas fa-check"></i> Hifadhi mabadiliko</button>
@@ -328,14 +453,18 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!picked.length) { input.click(); return; }
+      var nmIn = form.querySelector('input[name=album_name]'), pkSel = form.querySelector('select[name=album]');
+      if (pkSel && pkSel.value === 'new' && nmIn && !nmIn.value.trim()) { nmIn.focus(); return; }
       var go = $('cfGo'); go.disabled = true;
-      var done = 0, okCount = 0, list = picked.slice(); picked = [];
+      var done = 0, okCount = 0, lastAlbum = null, list = picked.slice(); picked = [];
       function next() {
         var item = list.shift();
         if (!item) {
           go.disabled = false;
           go.innerHTML = '<i class="fas fa-lock"></i> Pakia kwa usalama';
-          if (okCount) location.reload();
+          var pk = form.querySelector('select[name=album]');
+          if (okCount && lastAlbum && pk && pk.value === 'new') location.href = BASE + '?albamu=' + lastAlbum;
+          else if (okCount) location.reload();
           return;
         }
         go.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inapakia ' + (done + 1) + ' / ' + (done + list.length + 1);
@@ -350,7 +479,7 @@
         xhr.onload = function () {
           var r = {}; try { r = JSON.parse(xhr.responseText); } catch (_) {}
           if (xhr.status === 200 && r.ok) {
-            okCount++; bar.style.width = '100%'; item.row.classList.add('ok');
+            okCount++; if (r.album) lastAlbum = r.album; bar.style.width = '100%'; item.row.classList.add('ok');
             st.textContent = r.original_size > r.size ? kb(r.original_size) + ' → ' + kb(r.size) : '✓ ' + kb(r.size);
           } else {
             item.row.classList.add('err'); st.textContent = 'imeshindwa';
@@ -400,7 +529,7 @@
     $('cfVDown').href = raw + '?download=1';
     var op = $('cfVOpen'); op.href = raw; op.style.display = (d.img || d.inline) ? '' : 'none';
     var ed = $('cfEdit'); ed.classList.remove('on'); ed.action = BASE + d.id + '/edit/';
-    var el = ed.elements; el.title.value = d.title; el.kind.value = d.kindkey; el.client_name.value = d.client; el.tags.value = d.tags; el.notes.value = d.notes;
+    var el = ed.elements; el.title.value = d.title; el.kind.value = d.kindkey; el.client_name.value = d.client; el.tags.value = d.tags; el.notes.value = d.notes; el.album.value = d.album || '';
     $('cfDel').action = BASE + d.id + '/delete/';
     $('cfView').classList.add('on');
     document.documentElement.style.overflow = 'hidden';
@@ -431,6 +560,14 @@
       if (t.closest('[data-prev]')) { open((cur - 1 + items.length) % items.length); return; }
       if (t.closest('[data-next]')) { open((cur + 1) % items.length); return; }
       if (t.closest('[data-edit]')) { $('cfEdit').classList.toggle('on'); return; }
+      if (t.closest('[data-album-edit]')) { var ae = $('cfAEdit'); if (ae) ae.classList.toggle('on'); return; }
+      if (t.closest('[data-album-move]')) {
+        var pick = t.closest('form').querySelector('select[name=album]');
+        var nm = t.closest('form').querySelector('input[name=album_name]');
+        if (pick && pick.value === 'new' && nm && !nm.value.trim()) { e.preventDefault(); nm.focus(); return; }
+        if (pick && pick.value === '' && !/Toa/.test(pick.options[0].text)) { e.preventDefault(); pick.focus(); return; }
+        return;
+      }
       if (t.closest('[data-clear]')) {
         document.querySelectorAll('#cfGrid input[name=ids]:checked').forEach(function (c) { c.checked = false; c.closest('.cf-it').classList.remove('sel'); });
         updateBulk(); return;
@@ -443,7 +580,17 @@
       }
       if (t.closest('[data-confirm-delete-one]') && !confirm('Futa file hili? Halitarudi.')) e.preventDefault();
     });
+    document.addEventListener('submit', function (e) {
+      if (e.target.matches && e.target.matches('[data-confirm-album]') && !confirm('Futa albamu hii? Faili zake zitabaki kwenye Faili zote.')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+    }, true);
     document.addEventListener('change', function (e) {
+      if (e.target.matches && e.target.matches('select[data-album-pick]')) {
+        var box = e.target.closest('form'), nw = box && box.querySelector('[data-album-new]');
+        if (nw) { nw.style.display = e.target.value === 'new' ? '' : 'none'; if (e.target.value === 'new') { var i = nw.matches('input') ? nw : nw.querySelector('input'); if (i) i.focus(); } }
+        return;
+      }
       if (e.target.matches && e.target.matches('#cfGrid input[name=ids]')) {
         e.target.closest('.cf-it').classList.toggle('sel', e.target.checked); updateBulk();
       }

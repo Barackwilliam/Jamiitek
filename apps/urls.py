@@ -88,6 +88,10 @@ urlpatterns = [
 
     path('manage/files/', client_files_views.client_files, name='client_files'),
     path('manage/files/bulk/', client_files_views.client_files_bulk, name='client_files_bulk'),
+    path('manage/files/albamu/new/', client_files_views.client_album_save, name='client_album_new'),
+    path('manage/files/albamu/<int:pk>/edit/', client_files_views.client_album_save, name='client_album_edit'),
+    path('manage/files/albamu/<int:pk>/delete/', client_files_views.client_album_delete, name='client_album_delete'),
+    path('manage/files/albamu/<int:pk>/zip/', client_files_views.client_album_zip, name='client_album_zip'),
     path('manage/files/<int:pk>/raw/', client_files_views.client_file_raw, name='client_file_raw'),
     path('manage/files/<int:pk>/edit/', client_files_views.client_file_edit, name='client_file_edit'),
     path('manage/files/<int:pk>/delete/', client_files_views.client_file_delete, name='client_file_delete'),

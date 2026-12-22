@@ -11,6 +11,24 @@ from django.conf import settings
 from django.db import models
 
 
+class ClientAlbum(models.Model):
+    """Kundi la faili: picha zote za mteja mmoja au kazi moja (mf. websites 3 za mtu mmoja)."""
+    name = models.CharField(max_length=120)
+    client_name = models.CharField('Mteja', max_length=120, blank=True, db_index=True)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-id']
+        verbose_name = 'Client album'
+
+    def __str__(self):
+        return self.name
+
+
 class ClientFile(models.Model):
     KINDS = [
         ('utalii', 'Picha za utalii'),
@@ -26,6 +44,8 @@ class ClientFile(models.Model):
     client_name = models.CharField('Mteja', max_length=120, blank=True, db_index=True)
     tags = models.CharField(max_length=200, blank=True)
     notes = models.TextField(blank=True)
+    album = models.ForeignKey(ClientAlbum, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name='files')
 
     path = models.CharField(max_length=255)
     thumb_path = models.CharField(max_length=255, blank=True)
