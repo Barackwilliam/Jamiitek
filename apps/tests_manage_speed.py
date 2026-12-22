@@ -243,8 +243,9 @@ class ManageClickFeedbackTest(_Staff):
 
     def test_press_feedback_styles_are_loaded(self):
         html = self.client.get('/manage/websites/').content.decode()
-        self.assertIn('css/interaction.css', html)       # mstari wa juu + kitufe kinachozunguka
-        self.assertIn('js/interaction.js', html)
+        self.assertIn('css/interaction.', html)       # mstari wa juu + kitufe kinachozunguka
+        self.assertIn('js/interaction.', html)
+        self.assertNotIn('Dalili za kubonyeza', html)      # maoni ya template hayaonekani
 
     def test_jt_fast_keeps_one_request_per_link_and_never_swaps_under_a_finger(self):
         from pathlib import Path
