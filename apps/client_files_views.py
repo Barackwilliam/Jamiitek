@@ -26,14 +26,15 @@ from datetime import datetime
 from io import BytesIO
 
 from django.contrib import messages
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 
 from . import storage, storage_usage
-from .client_files_models import ClientFile
+from .client_files_models import ClientAlbum, ClientFile
 from .management_views import staff_required
 from .speed import bump_panel, panel_cache
 
@@ -41,8 +42,8 @@ logger = logging.getLogger('jamiitek.client_files')
 
 MAX_BYTES = 25 * 1024 * 1024          # kwa file moja (Supabase ya bure: 50MB)
 PER_PAGE = 48
-ZIP_MAX_FILES = 60
-ZIP_MAX_BYTES = 200 * 1024 * 1024
+ZIP_MAX_FILES = 200
+ZIP_MAX_BYTES = 300 * 1024 * 1024
 SHRINK_MAX_SIDE = 2560
 THUMB_SIDE = 480
 SHRINK_KINDS = {'utalii', 'picha'}
@@ -124,12 +125,21 @@ def _summary():
             size += r['b'] or 0
         from .models import Client
         known = set(clients)
-        suggest = sorted(known | set(
-            n for n in Client.objects.values_list('name', flat=True) if n), key=str.lower)
+        cover = (ClientFile.objects.filter(album=OuterRef('pk')).exclude(thumb_path='')
+                 .order_by('created_at', 'id').values('pk')[:1])
+        albums = [
+            {'id': a.pk, 'name': a.name, 'client': a.client_name, 'notes': a.notes,
+             'n': a.n, 'size': a.b or 0, 'cover': a.cover, 'updated': a.updated_at}
+            for a in ClientAlbum.objects.annotate(n=Count('files'), b=Sum('files__size'),
+                                                  cover=Subquery(cover))
+        ]
+        suggest_albums = known | {a['client'] for a in albums if a['client']}
         return {
+            'albums': albums,
             'kinds': kinds,
             'clients': sorted(clients.items(), key=lambda kv: (-kv[1], kv[0].lower())),
-            'suggest': suggest[:400],
+            'suggest': sorted(suggest_albums | set(
+                n for n in Client.objects.values_list('name', flat=True) if n), key=str.lower)[:400],
             'total': total,
             'size': size,
         }
@@ -154,7 +164,19 @@ def client_files(request):
     except ValueError:
         page = 1
 
+    summary = _summary()
+    by_id = {a['id']: a for a in summary['albums']}
+    view = 'albamu' if request.GET.get('ona') == 'albamu' else ''
+    album = None
+    raw_album = request.GET.get('albamu') or ''
+    if raw_album.isdigit():
+        album = by_id.get(int(raw_album))
+        if album is None:
+            raise Http404('Albamu haipo')
+
     qs = ClientFile.objects.all()
+    if album:
+        qs = qs.filter(album_id=album['id'])
     if kind in dict(ClientFile.KINDS):
         qs = qs.filter(kind=kind)
     else:
@@ -167,16 +189,25 @@ def client_files(request):
                            | Q(tags__icontains=word) | Q(notes__icontains=word)
                            | Q(original_name__icontains=word))
     start = (page - 1) * PER_PAGE
-    # Hakuna COUNT: tunaleta moja zaidi ili kujua kama kuna ukurasa unaofuata
-    items = list(qs.order_by(*SORTS[sort])[start:start + PER_PAGE + 1])
-    has_next = len(items) > PER_PAGE
-    items = items[:PER_PAGE]
+    if view:
+        items, has_next = [], False          # ukurasa wa albamu hauhitaji faili
+    else:
+        # Hakuna COUNT: tunaleta moja zaidi ili kujua kama kuna ukurasa unaofuata
+        items = list(qs.order_by(*SORTS[sort])[start:start + PER_PAGE + 1])
+        has_next = len(items) > PER_PAGE
+        items = items[:PER_PAGE]
+    albums = summary['albums']
+    if view and (q or client):
+        low = q.lower()
+        albums = [a for a in albums
+                  if (not client or a['client'].lower() == client.lower())
+                  and (not low or low in a['name'].lower() or low in a['client'].lower())]
 
-    summary = _summary()
     project = storage_usage.usage() if storage.is_configured() else None
     if storage.is_configured() and not project:
         storage_usage.measure_soon()
-    params = {k: v for k, v in (('q', q), ('aina', kind), ('mteja', client), ('panga', sort)) if v}
+    params = {k: v for k, v in (('q', q), ('aina', kind), ('mteja', client), ('panga', sort),
+                                ('albamu', str(album['id']) if album else '')) if v}
     return render(request, 'management/client_files.html', {
         'nav': 'client_files', 'title': 'Picha na faili za wateja',
         'files': items, 'summary': summary,
@@ -185,6 +216,7 @@ def client_files(request):
         'q': q, 'kind': kind, 'client': client, 'sort': sort, 'sorts': list(SORTS),
         'page': page, 'has_next': has_next, 'params': params,
         'filtered': bool(q or kind or client),
+        'view': view, 'album': album, 'albums': albums, 'album_count': len(summary['albums']),
         'project': project,
         'used_pct': min(100, storage_usage.percent(project) if project
                         else round(summary['size'] * 100 / storage_usage.limit_bytes(), 1)),
@@ -193,6 +225,19 @@ def client_files(request):
         'accept': ','.join(f'.{e}' for e in sorted(ALLOWED_EXTS)),
         'configured': storage.is_configured(),
     })
+
+
+def _album_from(data, user):
+    """Albamu kutoka fomu: `album` = id iliyopo, au `album_name` = jipya (au lililopo lenye jina hilo)."""
+    raw = data.get('album') or ''
+    if raw.isdigit():
+        return ClientAlbum.objects.filter(pk=int(raw)).first()
+    name = _clean(data.get('album_name'), 120)
+    if raw != 'new' or not name:
+        return None
+    client = _clean(data.get('client_name'), 120)
+    found = ClientAlbum.objects.filter(name__iexact=name, client_name__iexact=client).first()
+    return found or ClientAlbum.objects.create(name=name, client_name=client, created_by=user)
 
 
 def _wants_json(request):
@@ -263,6 +308,7 @@ def _upload(request):
         if storage.put_private(tk, thumb, 'image/webp').get('success'):
             thumb_path = tk
 
+    album = _album_from(request.POST, request.user)
     title = _clean(request.POST.get('title'), 160)
     if not title or request.POST.get('title_from_name') == '1':
         stem = original.rsplit('.', 1)[0] if '.' in original else original
@@ -274,13 +320,15 @@ def _upload(request):
         notes=(request.POST.get('notes') or '').strip()[:2000],
         path=path, thumb_path=thumb_path, original_name=original,
         content_type=content_type, size=len(data), original_size=original_size,
-        width=width, height=height, uploaded_by=request.user,
+        width=width, height=height, uploaded_by=request.user, album=album,
     )
+    if album:
+        album.save(update_fields=['updated_at'])
     bump_panel()
     storage_usage.add(len(data) + len(thumb if thumb_path else b''))
     if _wants_json(request):
         return JsonResponse({'ok': True, 'id': obj.pk, 'size': obj.size,
-                             'original_size': original_size})
+                             'original_size': original_size, 'album': album.pk if album else None})
     messages.success(request, f'"{obj.title}" imehifadhiwa.')
     return redirect('client_files')
 
@@ -338,7 +386,9 @@ def client_file_edit(request, pk):
     obj.client_name = _clean(request.POST.get('client_name'), 120)
     obj.tags = _tags(request.POST.get('tags'))
     obj.notes = (request.POST.get('notes') or '').strip()[:2000]
-    obj.save(update_fields=['title', 'kind', 'client_name', 'tags', 'notes'])
+    if 'album' in request.POST:
+        obj.album = _album_from(request.POST, request.user)
+    obj.save(update_fields=['title', 'kind', 'client_name', 'tags', 'notes', 'album'])
     bump_panel()
     messages.success(request, f'"{obj.title}" imesasishwa.')
     return redirect(request.POST.get('next') if _safe_next(request.POST.get('next')) else 'client_files')
@@ -388,11 +438,25 @@ def client_files_bulk(request):
         messages.success(request, f'Faili {len(files)} zimefutwa.')
         return redirect(back)
 
+    if action == 'album':
+        target = _album_from(request.POST, request.user)
+        ClientFile.objects.filter(pk__in=[o.pk for o in files]).update(album=target)
+        if target:
+            target.save(update_fields=['updated_at'])
+        bump_panel()
+        messages.success(request, f'Faili {len(files)} zimewekwa kwenye albamu "{target.name}".' if target
+                         else f'Faili {len(files)} zimetolewa kwenye albamu.')
+        return redirect(back)
+
     if len(ids) > ZIP_MAX_FILES:
         messages.error(request, f'Chagua faili {ZIP_MAX_FILES} au chache zaidi kwa ZIP moja.')
         return redirect(back)
+    return _zip(request, files, back, 'jamiitek-faili')
+
+
+def _zip(request, files, back, base_name):
     if sum(o.size for o in files) > ZIP_MAX_BYTES:
-        messages.error(request, 'Faili ulizochagua ni zaidi ya 200MB. Gawanya katika ZIP mbili.')
+        messages.error(request, 'Faili hizi ni zaidi ya 300MB. Chagua chache na upakue kwa ZIP mbili.')
         return redirect(back)
 
     tmp = tempfile.SpooledTemporaryFile(max_size=20 * 1024 * 1024)
@@ -421,6 +485,60 @@ def client_files_bulk(request):
         return redirect(back)
     tmp.seek(0)
     resp = FileResponse(tmp, as_attachment=True, content_type='application/zip',
-                        filename=f'jamiitek-faili-{datetime.now():%Y%m%d-%H%M}.zip')
+                        filename=f'{base_name}-{datetime.now():%Y%m%d-%H%M}.zip')
     resp['Cache-Control'] = 'private, no-store'
     return resp
+
+
+# ── Albamu ─────────────────────────────────────────────────────────
+
+@staff_required
+@require_POST
+def client_album_save(request, pk=None):
+    """Unda (pk=None) au hariri albamu."""
+    name = _clean(request.POST.get('name'), 120)
+    if not name:
+        messages.error(request, 'Andika jina la albamu.')
+        return redirect(_back(request))
+    album = get_object_or_404(ClientAlbum, pk=pk) if pk else ClientAlbum(created_by=request.user)
+    album.name = name
+    album.client_name = _clean(request.POST.get('client_name'), 120)
+    album.notes = (request.POST.get('notes') or '').strip()[:2000]
+    album.save()
+    bump_panel()
+    messages.success(request, f'Albamu "{album.name}" imehifadhiwa.')
+    return redirect(f"{reverse('client_files')}?albamu={album.pk}")
+
+
+@staff_required
+@require_POST
+def client_album_delete(request, pk):
+    """Inafuta albamu tu; faili zake zinabaki (bila albamu)."""
+    album = get_object_or_404(ClientAlbum, pk=pk)
+    n = album.files.count()
+    name = album.name
+    album.delete()
+    bump_panel()
+    messages.success(request, f'Albamu "{name}" imefutwa. Faili zake {n} bado zipo kwenye Faili zote.')
+    return redirect(f"{reverse('client_files')}?ona=albamu")
+
+
+@staff_required
+@require_POST
+def client_album_zip(request, pk):
+    album = get_object_or_404(ClientAlbum, pk=pk)
+    files = list(album.files.all()[:ZIP_MAX_FILES + 1])
+    back = f"{reverse('client_files')}?albamu={album.pk}"
+    if not files:
+        messages.error(request, 'Albamu hii haina faili bado.')
+        return redirect(back)
+    if len(files) > ZIP_MAX_FILES:
+        messages.error(request, f'Albamu ina zaidi ya faili {ZIP_MAX_FILES}. Chagua baadhi na upakue kwa ZIP.')
+        return redirect(back)
+    slug = re.sub(r'[^A-Za-z0-9-]+', '-', album.name).strip('-')[:50] or 'albamu'
+    return _zip(request, files, back, slug)
+
+
+def _back(request):
+    nxt = request.POST.get('next')
+    return nxt if _safe_next(nxt) else 'client_files'

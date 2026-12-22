@@ -16,7 +16,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
 from apps import storage
-from apps.client_files_models import ClientFile
+from apps.client_files_models import ClientAlbum, ClientFile
 
 User = get_user_model()
 
@@ -67,7 +67,7 @@ class _FakeBucket:
 
 
 @override_settings(PANEL_CACHE_SECONDS=120, PANEL_ASYNC=False)
-class ClientFilesTest(TestCase):
+class _FilesBase(TestCase):
     def setUp(self):
         caches['fast'].clear()
         self.bucket = _FakeBucket()
@@ -90,6 +90,9 @@ class ClientFilesTest(TestCase):
         post.update(extra)
         post['file'] = SimpleUploadedFile(name, data)
         return self.client.post('/manage/files/', post, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+
+
+class ClientFilesTest(_FilesBase):
 
     # ── Kupakia ──
     def test_tourism_photo_is_shrunk_and_gets_a_thumbnail(self):
@@ -252,6 +255,90 @@ class ClientFilesTest(TestCase):
         self.client.post('/manage/files/bulk/', {'ids': ids, 'action': 'delete'})
         self.assertFalse(ClientFile.objects.exists())
         self.assertEqual(self.bucket.objects, {})
+
+
+class AlbumTest(_FilesBase):
+    """William: "sehemu nitakayoweka picha za group hasa kwa website zinazotoka kwa mtu mmoja"."""
+
+    def test_upload_into_new_album_reuses_it_for_the_next_files(self):
+        r1 = self.upload(_png_logo(), 'home.png', kind='kazi', client_name='Asha', album='new',
+                         album_name='Websites za Asha')
+        r2 = self.upload(_png_logo(), 'about.png', kind='kazi', client_name='Asha', album='new',
+                         album_name='websites za asha')
+        self.assertEqual(ClientAlbum.objects.count(), 1)
+        a = ClientAlbum.objects.get()
+        self.assertEqual((a.name, a.client_name), ('Websites za Asha', 'Asha'))
+        self.assertEqual(r1.json()['album'], a.pk)
+        self.assertEqual(r2.json()['album'], a.pk)
+        self.assertEqual(a.files.count(), 2)
+
+    def test_album_page_shows_only_its_files_and_albums_list(self):
+        a = ClientAlbum.objects.create(name='Duka la Juma', client_name='Juma')
+        self.upload(_png_logo(), 'ndani.png', kind='kazi', album=str(a.pk))
+        self.upload(_png_logo(), 'nje.png', kind='kazi')
+        html = self.client.get(f'/manage/files/?albamu={a.pk}').content.decode()
+        self.assertIn('Duka la Juma', html)
+        self.assertIn('data-title="ndani"', html)
+        self.assertNotIn('data-title="nje"', html)
+        html = self.client.get('/manage/files/?ona=albamu').content.decode()
+        self.assertIn('Duka la Juma', html)
+        self.assertIn(f'/manage/files/{a.files.get().pk}/raw/?thumb=1', html)   # jalada
+        self.assertEqual(self.client.get('/manage/files/?albamu=999').status_code, 404)
+
+    def test_album_pages_stay_fast(self):
+        a = ClientAlbum.objects.create(name='A')
+        for i in range(4):
+            self.upload(_png_logo(), f'x{i}.png', kind='logo', album=str(a.pk))
+        for url in ('/manage/files/?ona=albamu', f'/manage/files/?albamu={a.pk}'):
+            self.client.get(url)
+            with CaptureQueriesContext(connection) as q:
+                self.assertEqual(self.client.get(url).status_code, 200)
+            sql = [x['sql'] for x in q.captured_queries
+                   if 'django_session' not in x['sql'] and 'auth_user' not in x['sql'].split('FROM')[1][:30]]
+            self.assertLessEqual(len(sql), 1, (url, sql))
+
+    def test_move_selected_files_into_album_and_out(self):
+        self.upload(_png_logo(), 'a.png', kind='logo')
+        self.upload(_png_logo(), 'b.png', kind='logo')
+        ids = list(ClientFile.objects.values_list('pk', flat=True))
+        self.client.post('/manage/files/bulk/', {'ids': ids, 'action': 'album', 'album': 'new',
+                                                 'album_name': 'Logo za Rina', 'client_name': 'Rina Tours'})
+        a = ClientAlbum.objects.get()
+        self.assertEqual(a.files.count(), 2)
+        self.client.post('/manage/files/bulk/', {'ids': ids[:1], 'action': 'album', 'album': ''})
+        self.assertEqual(a.files.count(), 1)
+
+    def test_edit_rename_and_delete_album_keeps_files(self):
+        a = ClientAlbum.objects.create(name='Zamani')
+        self.upload(_png_logo(), 'a.png', kind='logo', album=str(a.pk))
+        r = self.client.post(f'/manage/files/albamu/{a.pk}/edit/', {'name': 'Mpya', 'client_name': 'Mbossai Milk'})
+        self.assertEqual(r['Location'], f'/manage/files/?albamu={a.pk}')
+        a.refresh_from_db()
+        self.assertEqual((a.name, a.client_name), ('Mpya', 'Mbossai Milk'))
+        self.client.post(f'/manage/files/albamu/{a.pk}/delete/')
+        self.assertFalse(ClientAlbum.objects.exists())
+        f = ClientFile.objects.get()
+        self.assertIsNone(f.album_id)
+        self.assertIn(f.path, self.bucket.objects)
+
+    def test_create_album_and_download_it_as_zip(self):
+        r = self.client.post('/manage/files/albamu/new/', {'name': 'Safari ya Moshi', 'client_name': 'ESCF'})
+        a = ClientAlbum.objects.get()
+        self.assertEqual(r['Location'], f'/manage/files/?albamu={a.pk}')
+        self.upload(_png_logo(), 'tembo.png', kind='utalii', client_name='ESCF', album=str(a.pk))
+        r = self.client.post(f'/manage/files/albamu/{a.pk}/zip/')
+        self.assertEqual(r['Content-Type'], 'application/zip')
+        self.assertIn('Safari-ya-Moshi', r['Content-Disposition'])
+        z = zipfile.ZipFile(io.BytesIO(b''.join(r.streaming_content)))
+        self.assertEqual(len(z.namelist()), 1)
+
+    def test_edit_file_moves_it_to_album(self):
+        a = ClientAlbum.objects.create(name='A')
+        self.upload(_png_logo(), 'a.png', kind='logo')
+        f = ClientFile.objects.get()
+        self.client.post(f'/manage/files/{f.pk}/edit/', {'title': 'a', 'kind': 'logo', 'album': str(a.pk)})
+        f.refresh_from_db()
+        self.assertEqual(f.album_id, a.pk)
 
 
 class PrivateBucketTest(TestCase):
