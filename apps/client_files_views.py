@@ -198,6 +198,10 @@ def client_files(request):
         items = list(qs.order_by(*SORTS[sort])[start:start + PER_PAGE + 1])
         has_next = len(items) > PER_PAGE
         items = items[:PER_PAGE]
+        # Vipicha vinatoka Supabase moja kwa moja kwa link ya muda (bucket bado ni
+        # ya siri); bila thumb au link ikishindwa, vinapita Django kama awali.
+        for f in items:
+            f.thumb_src = storage.signed_private_url(f.thumb_path) if f.thumb_path else ''
     albums = summary['albums']
     if view and (q or client):
         low = q.lower()

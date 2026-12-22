@@ -456,6 +456,38 @@ def open_private(path):
     return obj['Body'], obj.get('ContentLength') or 0
 
 
+SIGNED_SECONDS = 24 * 3600     # link ya muda inafanya kazi siku moja
+SIGNED_REUSE = 12 * 3600       # ...na link ile ile inatumika nusu ya muda huo, ili browser iweke nakala
+
+
+def signed_private_url(path):
+    """
+    Link ya muda (S3 presigned GET) ya file la siri: browser inalichukua moja kwa
+    moja kutoka Supabase badala ya kupitia Django (kila kipicha kilikuwa ~1s na
+    kilishika thread ya seva, Des 22 2026). Bucket inabaki ya siri; link inakufa
+    baada ya SIGNED_SECONDS. Inahesabiwa hapa hapa (hakuna ombi la mtandao) na
+    inakaa RAM ili URL isibadilike kila ukurasa unapofunguliwa.
+    Inarudisha '' kama haiwezekani (mpigaji anatumia njia ya Django).
+    """
+    if not is_configured() or not path:
+        return ''
+    from django.core.cache import caches
+    cache = caches['fast']
+    key = f'psig:{private_bucket()}:{path}'
+    url = cache.get(key)
+    if url:
+        return url
+    try:
+        url = _s3().generate_presigned_url(
+            'get_object', Params={'Bucket': private_bucket(), 'Key': path},
+            ExpiresIn=SIGNED_SECONDS)
+    except (ClientError, BotoCoreError, ValueError):
+        logger.warning('signed url ya %s imeshindwa', path, exc_info=True)
+        return ''
+    cache.set(key, url, SIGNED_REUSE)
+    return url
+
+
 def delete_private(path):
     if not is_configured() or not path:
         return False

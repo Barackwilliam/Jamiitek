@@ -482,3 +482,35 @@ class FilesPageQueryTest(_FilesBase):
         make(10)
         self.assertEqual(count(), few)
         self.assertContains(self.client.get('/manage/files/'), 'data-by="staff5"')
+
+
+class SignedThumbTest(_FilesBase):
+    """Des 22 2026: vipicha vinatoka Supabase kwa link ya muda, si kupitia Django (~1s kila kimoja)."""
+
+    def make(self, thumb='thumbs/a.webp'):
+        return ClientFile.objects.create(title='simba', path='files/a.webp', thumb_path=thumb,
+                                         original_name='a.jpg', content_type='image/webp', width=10, height=10)
+
+    def test_grid_uses_signed_link_and_falls_back(self):
+        with_thumb = self.make()
+        signed = 'https://abc.supabase.co/storage/v1/s3/jamiitek-private/thumbs/a.webp?X-Amz-Signature=x'
+        with mock.patch.object(storage, 'signed_private_url', return_value=signed):
+            html = self.client.get('/manage/files/').content.decode()
+        self.assertIn(signed.replace('&', '&amp;'), html)
+        self.assertNotIn(f'/manage/files/{with_thumb.pk}/raw/?thumb=1', html)
+        with mock.patch.object(storage, 'signed_private_url', return_value=''):
+            html = self.client.get('/manage/files/').content.decode()
+        self.assertIn(f'/manage/files/{with_thumb.pk}/raw/?thumb=1', html)
+
+    def test_signed_link_is_reused_so_the_browser_can_cache_it(self):
+        client = mock.Mock()
+        client.generate_presigned_url.side_effect = ['https://s/1', 'https://s/2']
+        with mock.patch.object(storage, '_s3', return_value=client):
+            first = storage.signed_private_url('thumbs/b.webp')
+            again = storage.signed_private_url('thumbs/b.webp')
+        self.assertEqual(first, 'https://s/1')
+        self.assertEqual(again, first)
+        self.assertEqual(client.generate_presigned_url.call_count, 1)
+        kwargs = client.generate_presigned_url.call_args.kwargs
+        self.assertEqual(kwargs['Params']['Bucket'], storage.private_bucket())
+        self.assertLessEqual(kwargs['ExpiresIn'], 24 * 3600)

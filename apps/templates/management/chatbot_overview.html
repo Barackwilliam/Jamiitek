@@ -148,7 +148,7 @@
     <i class="fas fa-hand"></i>
     <span>{% if waiting_handoffs == 1 %}Mteja 1 anasubiri muhudumu{% else %}Wateja {{ waiting_handoffs }} wanasubiri muhudumu{% endif %}</span>
     {% if waiting_worst >= 60 %}
-      <span class="hwait-bad">mrefu zaidi: saa {{ waiting_worst|divisibleby:1 }}</span>
+      <span class="hwait-bad">mrefu zaidi: saa {% widthratio waiting_worst 60 1 %}</span>
     {% endif %}
   </div>
   <div class="hwait-sub">
