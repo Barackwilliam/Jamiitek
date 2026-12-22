@@ -464,9 +464,10 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
 /* ═ SIMU: kurasa zinapangika upya, maandishi kwa ukubwa wa kusomeka ═ */
 @media screen and (max-width:760px){
  body{background:#E7EAF0}
- .tb{margin-bottom:12px}
- .book{padding:0 10px 120px}
- .book .pg{zoom:1;width:auto;max-width:560px;height:auto;margin:0 auto 14px;padding:34px 20px 66px;border-radius:22px;box-shadow:0 8px 24px rgba(11,21,48,.08)}
+ /* ukurasa unajaa skrini ukingo hadi ukingo, bila nafasi wala kona za mviringo (mmiliki, Des 22 2026) */
+ .tb{margin-bottom:0}
+ .book{padding:0 0 120px}
+ .book .pg{zoom:1;width:auto;height:auto;margin:0 0 8px;padding:34px 20px 66px;border-radius:0;box-shadow:none}
  .book .pg .fn{left:20px;right:20px;bottom:22px;font-size:9.5px}
  p{font-size:14px;line-height:1.65}
  .h{font-size:36px}
@@ -680,7 +681,7 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
 </a>
 <script>
 /* Kurasa ni A4 (794px); kwenye skrini ndogo zinapunguzwa ili zitoshe. */
-(function(){function f(){var z=Math.min(1,(window.innerWidth-16)/794);document.documentElement.style.setProperty('--z',z);document.documentElement.style.setProperty('--pw',Math.min(window.innerWidth-20,560))}f();window.addEventListener('resize',f)})();
+(function(){function f(){var z=Math.min(1,(window.innerWidth-16)/794);document.documentElement.style.setProperty('--z',z);document.documentElement.style.setProperty('--pw',Math.min(window.innerWidth,760))}f();window.addEventListener('resize',f)})();
 /* Kitufe cha kupakua: kinaonyesha kinapakua, kisha kinarudi kawaida. */
 (function(){var b=document.getElementById('fab');if(!b)return;var t=b.querySelector('b'),L={{ ui_js|safe }};
 b.addEventListener('click',function(){if(b.classList.contains('busy'))return;b.classList.add('busy');t.textContent=L.busy;
