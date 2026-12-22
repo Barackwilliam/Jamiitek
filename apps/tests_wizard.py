@@ -205,3 +205,17 @@ class WizardFollowsDashboardLookTest(TestCase):
         html = self.client.get('/chatbot/website/').content.decode()
         self.assertEqual(html.count('id="jbLook"'), 1)
         self.assertIn("document.cookie='jb_look='", html)
+
+
+class BoldFillsScreenTest(TestCase):
+    """William (Des 22): muundo wa Bold haukujaa skrini nzima kwenye dashibodi ya JamiiBot."""
+
+    def test_bold_main_area_has_no_width_cap(self):
+        user = User.objects.create_user('juma_b', 'jb@example.com', 'Sahihi-Kabisa-2026')
+        cb = ChatbotClient.objects.create(user=user, full_name='Juma', business_name='Duka', email='jb@example.com')
+        BotConfig.objects.create(client=cb, bot_name='A', business_name='B', description='C', status='active')
+        self.client.force_login(user)
+        self.client.cookies['jb_look'] = 'bold.royal'
+        html = self.client.get('/chatbot/website/').content.decode()
+        self.assertIn('html[data-design=bold] .jt-main{max-width:none}', html)
+        self.assertIn('data-design="bold"', html)
