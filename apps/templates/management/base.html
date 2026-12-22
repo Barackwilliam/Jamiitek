@@ -388,8 +388,9 @@ document.querySelectorAll('#sbNav > .sb-link, #sbNav .sb-head').forEach(function
 
 /* ── Pro (menyu juu) na Bold (reli ya icons): kundi linafunguka kama dirisha dogo ── */
 function sbPopMode() {
+  /* Pro na Bold: kwenye kompyuta na simu makundi ni madirisha madogo (si droo) */
   var d = document.documentElement.getAttribute('data-design');
-  return (d === 'pro' || d === 'bold') && window.matchMedia('(min-width: 992px)').matches;
+  return d === 'pro' || d === 'bold';
 }
 document.addEventListener('click', function (e) {
   if (!sbPopMode()) return;
