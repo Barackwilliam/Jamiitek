@@ -612,3 +612,19 @@ input[type="month"] { color-scheme: dark; }
 .tb-title { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .tb-right { flex-shrink:0; }
 @media (max-width:576px) { .tb-right > .jt-btn { padding:7px 11px !important; } .tb-new-t { display:none; } }
+
+/* ── Dalili ya kubonyeza (Des 22 2026, William: "nalazimika kubonyeza zaidi ya mara 3
+   ... haijulikani kama nimebonyeza") ───────────────────────────────────────────
+   jt-fast.js: link iliyobonyezwa inapata .jt-going papo hapo (inafifia na kuonyesha
+   duara linalozunguka); ukurasa usipofika ndani ya 150ms, sehemu kuu inafifia
+   (html.jt-wait) mpaka ufike. Mstari wa juu unatoka interaction.css. */
+.jt-going { position:relative; opacity:.7; cursor:progress; }
+.jt-going::after {
+  content:""; position:absolute; top:50%; right:8px; width:12px; height:12px; margin-top:-6px;
+  border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+  animation:jt-spin .6s linear infinite; pointer-events:none;
+}
+.sb-link.jt-going, .cmd-row.jt-going { background:var(--acc-soft, rgba(0,229,255,.12)); }
+html.jt-wait .jt-main { opacity:.55; transition:opacity .15s; cursor:progress; }
+@keyframes jt-spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .jt-going::after { animation:none; } }

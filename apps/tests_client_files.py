@@ -458,3 +458,27 @@ class StorageAlertTest(TestCase):
         with mock.patch.object(storage, '_s3', return_value=_S3Pages({'media': [90 * MB]})):
             call_command('storage_usage', quiet=True)
         self.notify.assert_called_once()
+
+
+class FilesPageQueryTest(_FilesBase):
+    """Des 22 2026: /manage/files/ ilikuwa maswali 49, ~8s (kila kadi ilimuuliza aliyepakia)."""
+
+    def test_list_does_not_ask_once_per_file(self):
+        def make(n):
+            for i in range(n):
+                u = User.objects.create_user(f'staff{ClientFile.objects.count()}', is_staff=True)
+                ClientFile.objects.create(title=f'f{i}', path=f'files/x{i}.pdf', original_name='x.pdf',
+                                          content_type='application/pdf', uploaded_by=u)
+
+        def count():
+            self.client.get('/manage/files/')            # cache ya vichujio ijae
+            with CaptureQueriesContext(connection) as q:
+                r = self.client.get('/manage/files/')
+            self.assertEqual(r.status_code, 200)
+            return len(q.captured_queries)
+
+        make(2)
+        few = count()
+        make(10)
+        self.assertEqual(count(), few)
+        self.assertContains(self.client.get('/manage/files/'), 'data-by="staff5"')

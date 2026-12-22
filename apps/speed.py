@@ -218,6 +218,68 @@ def warm_panel():
             _rebuild_in_background(name, builder, hard, soft)
 
 
+# ── 3b. Maswali kwa pamoja ─────────────────────────────────────────
+# Kila swali ni safari ya Oregon -> Stockholm (~0.17s). Dashibodi zenye maswali
+# 10-18 yasiyotegemeana zilikuwa zinasubiri moja baada ya jingine (2.6-3.5s,
+# Des 22 2026). together() inayaendesha kwenye thread chache, kila moja na
+# muunganisho wake wa database unaobaki hai (CONN_MAX_AGE), kwa hiyo muda ni wa
+# kundi refu zaidi tu. Kosa lolote: yanaendeshwa tena moja moja, kama zamani.
+PARALLEL_WORKERS = 3
+_pool = {'ex': None}
+_pool_lock = threading.Lock()
+
+
+def _executor():
+    with _pool_lock:
+        if _pool['ex'] is None:
+            from concurrent.futures import ThreadPoolExecutor
+            _pool['ex'] = ThreadPoolExecutor(max_workers=PARALLEL_WORKERS, thread_name_prefix='jt-pamoja')
+        return _pool['ex']
+
+
+def _parallel_ok():
+    if not getattr(settings, 'PANEL_PARALLEL', True) or getattr(_local, 'in_pool', False):
+        return False
+    conn = connections['default']
+    # SQLite (tests) haina muunganisho wa kushirikiana kati ya threads; ndani ya
+    # transaction thread nyingine isingeona data ambayo haijahifadhiwa.
+    return conn.vendor == 'postgresql' and not conn.in_atomic_block
+
+
+def _job(fn):
+    from django.db import close_old_connections
+    _local.in_pool = True
+    close_old_connections()            # kama mwanzoni mwa ombi: wa zamani/wenye kosa unafungwa
+    _skip_recent_health_check()        # ...na SELECT 1 inarukwa kama ulitumika sasa hivi
+    try:
+        return fn()
+    except Exception:
+        for conn in connections.all(initialized_only=True):
+            conn.close()
+        raise
+    finally:
+        _mark_finished()
+        _local.in_pool = False
+
+
+def together(*fns):
+    """Inaendesha kazi (bila hoja) kwa pamoja; inarudisha matokeo kwa mpangilio wake.
+    Ya kwanza inaendeshwa kwenye thread hii (muunganisho wake uko tayari)."""
+    if len(fns) < 2 or not _parallel_ok():
+        return [fn() for fn in fns]
+    try:
+        ex = _executor()
+        futures = [ex.submit(_job, fn) for fn in fns[1:]]
+    except RuntimeError:               # pragma: no cover - mfumo unazima
+        return [fn() for fn in fns]
+    first = fns[0]()
+    try:
+        return [first] + [f.result(timeout=30) for f in futures]
+    except Exception:
+        log.exception('together: kwa pamoja imeshindwa, moja moja sasa')
+        return [first] + [fn() for fn in fns[1:]]
+
+
 # ── 4. Cache ya mtumiaji ───────────────────────────────────────────
 def user_key(user_id):
     return f'authuser:{user_id}'
