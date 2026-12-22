@@ -177,6 +177,7 @@ Imekamilika:
 - Makala 3 za Kiswahili za blog: bei ya website Tanzania, chatbot ya WhatsApp ni nini, kuanza biashara ya WiFi hotspot (migration 0074)
 - Makala ya Kiswahili "Jinsi Ilivyokuwa Baada ya Kupoteza iPhone Yangu" (Find My iPhone; migrations 0077 + 0079, picha `static/images/blog/find-my-iphone-on-au-off.webp`). Slug ikibadilishwa, ongeza ya zamani kwenye `OLD_SLUGS` (`apps/blog_views.py`) ili ipate 301
 - Makala ya Kiswahili "WhatsApp imedukuliwa? Jinsi ya kuirudisha" (migration 0078, picha `static/images/blog/whatsapp-imedukuliwa-jinsi-ya-kuirudisha.webp`)
+- Makala ya Kiswahili "PIN, Pattern au Password: Ipi Salama Zaidi Kwenye Simu Yako?" (migration 0082, picha `static/images/blog/pin-pattern-au-password-ipi-salama-zaidi.webp`; kionjo chake kimeandaliwa kwa mkono, kwa hiyo iko `SHARED_BY_HAND` ya Grace)
 - SEO ya makala: `apps/blog_seo.py` inatambua lugha (html lang, og:locale na `inLanguage` sw/en) na kugeuza sehemu ya "Maswali…"/"FAQ" (h2, kisha h3 = swali, aya = jibu) kuwa FAQPage schema
 - Makala ya zamani ya MikroTik WiFi (EN) sasa inasema JamiiLite 5G iko hewani na jaribio la bure, si "coming soon" (migration 0075)
 - JamiiLite 5G: majaribio bure siku 30, kisha TZS 10,000/mwezi (kama wifi.jamiitek.co.tz, ambayo inasoma siku kutoka kwenye mipangilio yake). Kurasa za huduma, homepage, makala na demo ya JamiiBot zinasema hivyo (migration 0076). Siku zikibadilishwa JamiiLite, badilisha hapa pia.

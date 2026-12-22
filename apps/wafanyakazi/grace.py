@@ -280,7 +280,8 @@ def _post(now):
 # mkono siku hiyo, kwa hiyo hazipati kionjo kingine wala post ya kila siku.
 VIONJO_FROM = date(2026, 12, 16)
 SHARED_BY_HAND = {'whatsapp-imedukuliwa-jinsi-ya-kuirudisha',
-                  'jinsi-ilivyokuwa-baada-ya-kupoteza-iphone-yangu'}
+                  'jinsi-ilivyokuwa-baada-ya-kupoteza-iphone-yangu',
+                  'pin-pattern-au-password-ipi-salama-zaidi'}
 VIONJO_LOOKBACK_DAYS = 4
 VIONJO_PER_RUN = 2
 BODY_FOR_AI = 3500
