@@ -1,31 +1,18 @@
 """
-Company profile mpya (brochure ya kurasa 12).
+Company profile mpya (brochure ya kurasa 11).
 
 Muundo na maandishi makuu yako kwenye template `docs/profile_brochure.html`.
-Hapa ndipo data zinazobadilika zinaandaliwa: timu, vifurushi vya bei, bei za
-domain, mawasiliano na QR code. Timu na vifurushi vinahaririwa kwenye admin
-(CompanyProfile → Brochure); vikiwa tupu, vilivyo hapa chini vinatumika.
+Hapa ndipo data zinazobadilika zinaandaliwa: vifurushi vya bei, bei za domain,
+mawasiliano na QR code. Vifurushi vinahaririwa kwenye admin (CompanyProfile →
+Brochure); vikiwa tupu, vilivyo hapa chini vinatumika. Timu (majina na picha)
+haionyeshwi tena kwenye profile (agizo la mmiliki, Des 22 2026).
 """
 import base64
 import io
 import re
 from functools import lru_cache
 
-from django.templatetags.static import static
-
 from .domain_checker import TLD_PRICES
-
-# Picha zisizo na http zinasomwa kama static (apps/static/...).
-DEFAULT_TEAM = [
-    {'name': 'William Eliya Chipindi', 'role': 'Founder, CEO & Lead Developer',
-     'skill': 'Leadership', 'photo': 'profile/team1.jpg', 'position': '58% 20%'},
-    {'name': 'Debora Osward', 'role': 'Designer',
-     'skill': 'Design', 'photo': 'profile/team2.jpg', 'position': '62% 22%'},
-    {'name': 'Beatha Matembo', 'role': 'Developer',
-     'skill': 'Development', 'photo': 'profile/team3.jpg', 'position': '58% 18%'},
-    {'name': 'Grace William', 'role': 'Customer Support',
-     'skill': 'Support', 'photo': 'profile/team4.jpg', 'position': '50% 4%'},
-]
 
 TEMPLATE_HOSTING_PER_MONTH = 15000
 # Bei ya kuanzia ya website kamili (custom) — chanzo KIMOJA cha "websites from …"
@@ -68,18 +55,12 @@ DEFAULT_PACKAGES_SW = [
      'features': ['App moja kwa maduka yote mawili', 'Imeunganishwa na mfumo wako', 'Arifa (notifications)']},
 ]
 
-TEAM_SW = {
-    'Founder, CEO & Lead Developer': 'Mwanzilishi, CEO & Mtengenezaji Mkuu',
-    'Designer': 'Mbunifu', 'Developer': 'Mtengenezaji wa mifumo', 'Customer Support': 'Huduma kwa wateja',
-    'Leadership': 'Uongozi', 'Design': 'Ubunifu', 'Development': 'Utengenezaji', 'Support': 'Msaada',
-}
-
 # Maandishi ya ukurasa (toolbar, kitufe, meta) kwa kila lugha
 UI = {
-    'en': {'doc': 'Company Profile', 'pages': '12 pages', 'dl': 'Download PDF', 'busy': 'Downloading…',
+    'en': {'doc': 'Company Profile', 'pages': '11 pages', 'dl': 'Download PDF', 'busy': 'Downloading…',
            'done': 'Downloaded ✓', 'switch': 'Kiswahili', 'switch_url': '?lang=sw',
            'desc': 'Websites, management systems, mobile apps and WhatsApp automation — designed and built in Dar es Salaam, Tanzania.'},
-    'sw': {'doc': 'Wasifu wa Kampuni', 'pages': 'kurasa 12', 'dl': 'Pakua PDF', 'busy': 'Inapakua…',
+    'sw': {'doc': 'Wasifu wa Kampuni', 'pages': 'kurasa 11', 'dl': 'Pakua PDF', 'busy': 'Inapakua…',
            'done': 'Imepakuliwa ✓', 'switch': 'English', 'switch_url': '?lang=en',
            'desc': 'Websites, mifumo ya usimamizi, apps za simu na huduma za WhatsApp — zimebuniwa na kutengenezwa Dar es Salaam, Tanzania.'},
 }
@@ -89,21 +70,6 @@ DOMAIN_ROWS = [
     ('.co.tz', '.co.tz'), ('.tz', '.tz'), ('.com', '.com'), ('.org · .net', '.org'),
     ('.or.tz · .ac.tz', '.or.tz'), ('.africa', '.africa'),
 ]
-
-# Rangi za kadi za timu, kwa mzunguko
-TEAM_COLORS = [
-    ('linear-gradient(160deg,#4C74FF,#1B3FD1)', 'var(--or)'),
-    ('linear-gradient(160deg,#FF9A5C,#FF5A1F)', 'var(--b)'),
-    ('linear-gradient(160deg,#1E2C5E,#0B1530)', 'var(--or)'),
-    ('linear-gradient(160deg,#4C74FF,#14214A)', 'var(--or)'),
-]
-
-
-def _asset_url(path):
-    path = (path or '').strip()
-    if not path:
-        return ''
-    return path if path.startswith(('http://', 'https://', '/')) else static(path)
 
 
 def phone_display(raw):
@@ -138,19 +104,6 @@ def qr_data_uri(text):
 def _sw(d, key):
     """Thamani ya Kiswahili (key_sw) ikiwepo, la sivyo ya Kiingereza."""
     return d.get(f'{key}_sw') or d.get(key)
-
-
-def _team(profile, lang='en'):
-    rows = [m for m in (profile.team or []) if isinstance(m, dict) and m.get('name')] or DEFAULT_TEAM
-    out = []
-    for i, m in enumerate(rows):
-        bg, accent = TEAM_COLORS[i % len(TEAM_COLORS)]
-        m = {**m, 'bg': bg, 'accent': accent, 'photo_url': _asset_url(m.get('photo'))}
-        if lang == 'sw':
-            for k in ('role', 'skill'):
-                m[k] = m.get(f'{k}_sw') or TEAM_SW.get(m.get(k), m.get(k))
-        out.append(m)
-    return out
 
 
 def _packages(profile, lang='en'):
@@ -194,7 +147,6 @@ def brochure_context(profile, lang='en'):
         'ui': UI[lang],
         'ui_js': json.dumps({k: UI[lang][k] for k in ('dl', 'busy', 'done')}),
         'pages_template': f'docs/brochure_pages_{lang}.html',
-        'team': _team(profile, lang),
         'packages': _packages(profile, lang),
         'domains': _domains(),
         'template_hosting': f'{TEMPLATE_HOSTING_PER_MONTH:,}',

@@ -1621,7 +1621,7 @@ class CompanyProfile(models.Model):
 
     logo_url = models.URLField(blank=True)
 
-    # Brochure mpya (kurasa 12). Zikiwa tupu, apps/profile_brochure.py inatumia za msingi.
+    # Brochure mpya (kurasa 11; `team` haionyeshwi tena). Zikiwa tupu, apps/profile_brochure.py inatumia za msingi.
     # team: [{"name","role","skill","photo","position"}] — photo ni URL au njia ya static
     team = models.JSONField(default=list, blank=True)
     # packages: [{"name","headline","price","note","features":[...],"badge","dark"}]

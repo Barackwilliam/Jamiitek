@@ -1,11 +1,11 @@
 """
-Tengeneza upya PDF ya company profile (brochure ya kurasa 12).
+Tengeneza upya PDF ya company profile (brochure ya kurasa 11).
 
     python manage.py build_profile_pdf
 
 Inachora template ileile ya /company-profile/ kwa Chromium (Playwright), kwa
 hiyo PDF inafanana na ukurasa wa web. Iendeshe kwenye kompyuta yako (si
-Render) baada ya kubadilisha timu, bei au mawasiliano, kisha commit faili
+Render) baada ya kubadilisha bei au mawasiliano, kisha commit faili
 apps/static/profile/JamiiTek-Company-Profile.pdf.
 
 Inahitaji:  pip install playwright && playwright install chromium

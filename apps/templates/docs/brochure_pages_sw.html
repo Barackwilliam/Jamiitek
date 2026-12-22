@@ -51,15 +51,14 @@
     <div class="row"><span class="n">03</span><b>Huduma zetu<small>Websites, mifumo, apps, WhatsApp, USSD, SEO</small></b><span class="pn">05</span></div>
     <div class="row"><span class="n">04</span><b>Tunavyofanya kazi<small>Hatua nne, bila mshangao</small></b><span class="pn">06</span></div>
     <div class="row"><span class="n">05</span><b>Kazi zetu<small>Kazi halisi, zipo hewani leo</small></b><span class="pn">07</span></div>
-    <div class="row"><span class="n">06</span><b>Timu yetu<small>Watu walio nyuma ya kazi</small></b><span class="pn">09</span></div>
-    <div class="row"><span class="n">07</span><b>Bei, Huduma &amp; Mawasiliano<small>Bei, masharti, huduma baada ya kukabidhi na jinsi ya kutufikia</small></b><span class="pn">10</span></div>
+    <div class="row"><span class="n">06</span><b>Bei, Huduma &amp; Mawasiliano<small>Bei, masharti, huduma baada ya kukabidhi na jinsi ya kutufikia</small></b><span class="pn">09</span></div>
   </div>
   <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>03</b></div>
 </section>
 
 <!-- KWA NINI -->
 <section class="pg" id="d8">
- <div class="ph"><img src="{% static 'profile/team2.jpg' %}"></div><div class="bl"></div><div class="or"></div>
+ <div class="ph"><img src="{% static 'profile/kili-bigfive.jpg' %}" alt="Kili Wild Adventure website"></div><div class="bl"></div><div class="or"></div>
  <div class="hd"><small>Kwa nini JamiiTek</small><h2>Kwa nini<br><span>JamiiTek?</span></h2></div>
  <div class="bd"><b>60+</b><span>kazi<br>zilizokabidhiwa</span></div>
  <div class="gr"><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 5c1 3.5 3.5 6 7 7.5M10.5 5c-1 3.5-3.5 6-7 7.5"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></i><b>Lugha mbili</b><p>Kila website na mfumo unakuwa kwa Kiswahili na Kiingereza, ili wateja wasome kuhusu huduma zako kwa lugha wanayoielewa zaidi.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/><path d="M9 11h6M9 14h4"/></svg></i><b>Imejengwa kwa Tanzania</b><p>Vitufe vya WhatsApp, kupiga simu kwa kubonyeza na malipo ya simu vinawekwa tangu siku ya kwanza — jinsi wateja wako wanavyouliza na kununua tayari.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></i><b>Bei moja ya uhakika</b><p>Unapata bei moja wazi na tarehe ya kukabidhi kabla kazi haijaanza. Hakuna gharama za ziada zilizofichwa njiani.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg></i><b>Unaona maendeleo kila wiki</b><p>Kila wiki unaona kazi halisi ikiendelea na kutoa maoni, ili matokeo ya mwisho yawe kama ulivyoomba.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></i><b>Ni mali yako</b><p>Domain inasajiliwa kwa jina lako, maudhui ni yako, na dashboard rahisi inawawezesha wafanyakazi wako kubadilisha kurasa wakati wowote.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></i><b>Hatuondoki</b><p>Baada ya kukabidhi tunasimamia hosting, tunatuma vikumbusho na ankara za malipo, tunatoa risiti na tunapatikana WhatsApp kwa msaada.</p></div></div>
@@ -154,24 +153,6 @@
   <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>08</b></div>
 </section>
 
-<!-- TIMU -->
-<section class="pg" id="d6">
-  <div class="in6"><div class="h">Kutana na <em>Timu</em><span>.</span></div>
-    <p class="sub">Watengenezaji, wabunifu na wataalamu wa masoko wa Kitanzania — watu wanaopokea simu zako na kujenga kazi yako.</p></div>
-  <div class="tg6">
-    {% for m in team %}<div class="tm{% if m.photo %} hp{% endif %}" style="--g:{{ m.bg }};--a:{{ m.accent }}"><div class="ph">{% if m.photo %}<img src="{{ m.photo_url }}" style="object-position:{{ m.position|default:'50% 20%' }}" alt="{{ m.name }}">{% endif %}</div>
-      <div class="ov"><span class="sk">{{ m.skill }}</span><b>{{ m.name }}</b><small>{{ m.role }}</small></div><i class="corner"></i></div>
-    {% endfor %}
-  </div>
-  <div class="band6">
-    <div><b>{{ team|length }}</b><small>Wanatimu wakuu</small></div>
-    <div><b>EN/SW</b><small>Tunazungumza lugha yako</small></div>
-    <div><b>Siku 1</b><small>Tunajibu na mpango &amp; bei</small></div>
-    <div class="q">“Timu inayojenga kazi yako ndiyo timu inayokuhudumia baadaye.”</div>
-  </div>
-  <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>09</b></div>
-</section>
-
 <!-- BEI -->
 <section class="pg" id="d10">
   <div class="in10"><div class="h">Bei<br>&amp; <em>masharti</em><span>.</span></div><p class="sub">Bei za kuanzia zilizo wazi kwa kila huduma. Kila kazi inapata nukuu ya bei ya bure na ya uhakika kabla kazi haijaanza.</p></div>
@@ -189,7 +170,7 @@
     <div><b>Malipo</b><p>Malipo ya awali kuanza kazi, na kiasi kilichobaki wakati wa kukabidhi. Mipango ya malipo inapatikana.</p></div>
     <div><b>Nukuu za bei</b><p>Ni bure, ni za uhakika na zina tarehe ya kukabidhi — kabla kazi haijaanza.</p></div>
   </div>
-  <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>10</b></div>
+  <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>09</b></div>
 </section>
 
 <!-- BAADA YA KUKABIDHI -->
@@ -208,7 +189,7 @@
  <div class="rn"><div class="rh">Jinsi malipo ya kila mwaka yanavyofanyika</div>
   <div class="st"><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></i><em>1</em><b>Tunakukumbusha</b><p>Kabla hosting au domain yako haijaisha, unapata kikumbusho kwa email na SMS.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><em>2</em><b>Unapata ankara</b><p>Ankara inayoonyesha wazi kiasi cha kulipa na tarehe ya mwisho.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></i><em>3</em><b>Unalipa na kutuma uthibitisho</b><p>Lipa, kisha pakia picha ya skrini au risiti ya malipo yako mtandaoni.</p></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></i><em>4</em><b>Unapokea risiti yako</b><p>Tunathibitisha malipo na kukutumia risiti rasmi iliyosainiwa.</p></div></div></div>
  <div class="sp"><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></i><span><b>Website yako inabaki hewani</b><p>Hosting salama yenye SSL na backups za mara kwa mara.</p></span></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/><path d="M9 11h6M9 14h4"/></svg></i><span><b>Msaada kwa WhatsApp</b><p>Maswali na marekebisho yanashughulikiwa na timu iliyojenga kazi yako.</p></span></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i><span><b>Mabadiliko unapoyahitaji</b><p>Kurasa mpya, bei, picha au huduma mpya kadri unavyokua.</p></span></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></i><span><b>Mafunzo kwa timu yako</b><p>Tunawaonyesha wafanyakazi wako jinsi ya kubadilisha website wenyewe.</p></span></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg></i><span><b>Kila malipo yana kumbukumbu</b><p>Ankara na risiti sahihi kwa kila malipo, kwa ajili ya kumbukumbu zako.</p></span></div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></i><span><b>Domain yako, kwa jina lako</b><p>Tunaisajili na kuihuisha ili usiipoteze kamwe.</p></span></div></div>
- <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>11</b></div>
+ <div class="fn"><span>{{ profile.short_name }} · Wasifu wa Kampuni {{ period }}</span><b>10</b></div>
 </section>
 
 <!-- JALADA LA NYUMA -->
