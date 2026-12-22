@@ -299,8 +299,16 @@ html[data-design=bold] .tb-title { font-size:21px; }
   html[data-design=bold] .sb-footer { border:0; padding:8px 0 12px; width:100%; }
   html[data-design=bold] .sb-user { justify-content:center; padding:6px; background:transparent; border:0; }
   html[data-design=bold] .sb-av { width:40px; height:40px; }
-  html[data-design=bold] .jt-topbar { border-bottom:0; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-design=bold] .jt-topbar { border-bottom:0; }
   html[data-design=bold] .jt-main { padding:20px 32px 40px; }
+}
+/* Bold kwenye skrini fupi (laptop): icons zote na picha ya mtumiaji zitoshee kwenye utepe */
+@media (min-width:992px) and (max-height:900px) {
+  html[data-design=bold] .sb-logo-area { padding:12px 0 6px; }
+  html[data-design=bold] .sb-nav > .sb-link,
+  html[data-design=bold] .sb-head { width:48px; height:48px; margin:3px auto; border-radius:16px; }
+  html[data-design=bold] .sb-footer { padding:4px 0 10px; }
+  html[data-design=bold] .sb-av { width:36px; height:36px; }
 }
 
 /* ══ SIMU ══════════════════════════════════════════════════════════
@@ -358,7 +366,7 @@ html[data-design=bold] .tb-title { font-size:21px; }
   /* BOLD: kituo cha icons kinachoelea chini, kikubwa na mviringo */
   html[data-design=bold] .mob-menu-btn,
   html[data-design=bold] #mobOverlay { display:none !important; }
-  html[data-design=bold] .jt-topbar { border-bottom:0; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-design=bold] .jt-topbar { border-bottom:0; }
   html[data-design=bold] .jt-sidebar,
   html[data-design=bold] .jt-sidebar.open {
     transform:none; top:auto; left:12px; right:12px; bottom:max(12px,env(safe-area-inset-bottom)); width:auto; height:72px;
