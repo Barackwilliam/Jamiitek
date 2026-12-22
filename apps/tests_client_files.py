@@ -79,6 +79,9 @@ class ClientFilesTest(TestCase):
         p = mock.patch.object(storage, 'is_configured', return_value=True)
         p.start()
         self.addCleanup(p.stop)
+        p = mock.patch('apps.storage_usage.measure_soon')
+        p.start()
+        self.addCleanup(p.stop)
         self.staff = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
         self.client.force_login(self.staff)
 
@@ -267,3 +270,104 @@ class PrivateBucketTest(TestCase):
         self.assertEqual(kw['Bucket'], 'siri')
         self.assertTrue(kw['CacheControl'].startswith('private'))
         storage._private_ready = False
+
+
+class _S3Pages:
+    """S3 bandia: bucket mbili, ya kwanza ina kurasa mbili."""
+    def __init__(self, sizes):
+        self.sizes = sizes            # bucket -> [ukubwa wa kila file]
+
+    def list_buckets(self):
+        return {'Buckets': [{'Name': n} for n in self.sizes]}
+
+    def list_objects_v2(self, Bucket, MaxKeys=1000, ContinuationToken=None):
+        if Bucket not in self.sizes:
+            from botocore.exceptions import ClientError
+            raise ClientError({'Error': {'Code': 'NoSuchBucket'}}, 'ListObjectsV2')
+        objs = self.sizes[Bucket]
+        start = int(ContinuationToken or 0)
+        chunk = objs[start:start + 2]
+        more = start + 2 < len(objs)
+        return {'Contents': [{'Size': x} for x in chunk], 'IsTruncated': more,
+                'NextContinuationToken': str(start + 2) if more else None}
+
+
+MB = 1024 * 1024
+
+
+@override_settings(SUPABASE_STORAGE_LIMIT_MB=100, STORAGE_ALERT_PERCENT=80,
+                   SUPABASE_BUCKET='media', SUPABASE_PRIVATE_BUCKET='jamiitek-private')
+class StorageAlertTest(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        caches['fast'].clear()
+        for name, val in (('is_configured', True),):
+            p = mock.patch.object(storage, name, return_value=val)
+            p.start()
+            self.addCleanup(p.stop)
+        self.notify = mock.patch('apps.notify.notify', return_value=1).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def measure(self, sizes):
+        from apps import storage_usage
+        with mock.patch.object(storage, '_s3', return_value=_S3Pages(sizes)):
+            return storage_usage.measure()
+
+    def test_measures_every_bucket_and_page(self):
+        data = self.measure({'media': [10 * MB, 20 * MB, 5 * MB], 'jamiitek-private': [15 * MB]})
+        self.assertEqual(data['bytes'], 50 * MB)
+        self.assertEqual(data['files'], 4)
+        from apps import storage_usage
+        self.assertEqual(storage_usage.percent(), 50.0)
+
+    def test_alerts_at_80_once_then_at_90_and_resets_below(self):
+        from apps import storage_usage
+        data = self.measure({'media': [79 * MB]})
+        self.assertIsNone(storage_usage.check_and_alert(data))
+        data = self.measure({'media': [81 * MB]})
+        self.assertEqual(storage_usage.check_and_alert(data), 80)
+        self.assertIn('81%', self.notify.call_args.args[0])
+        self.assertIsNone(storage_usage.check_and_alert(data))       # haijirudii
+        data = self.measure({'media': [91 * MB]})
+        self.assertEqual(storage_usage.check_and_alert(data), 90)
+        self.assertEqual(self.notify.call_count, 2)
+        data = self.measure({'media': [40 * MB]})
+        self.assertIsNone(storage_usage.check_and_alert(data))
+        data = self.measure({'media': [85 * MB]})
+        self.assertEqual(storage_usage.check_and_alert(data), 80)    # imeanza upya
+        self.assertEqual(self.notify.call_count, 3)
+
+    def test_reminds_after_a_week(self):
+        from apps import storage_usage
+        data = self.measure({'media': [85 * MB]})
+        storage_usage.check_and_alert(data)
+        with mock.patch('apps.storage_usage.time.time', return_value=data['at'] + 8 * 24 * 3600):
+            self.assertEqual(storage_usage.check_and_alert(data), 80)
+        self.assertEqual(self.notify.call_count, 2)
+
+    def test_banner_on_every_manage_page(self):
+        staff = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(staff)
+        self.measure({'media': [50 * MB]})
+        self.assertNotIn('Hifadhi ya Supabase imefika', self.client.get('/manage/websites/').content.decode())
+        self.measure({'media': [83 * MB]})
+        html = self.client.get('/manage/websites/').content.decode()
+        self.assertIn('Hifadhi ya Supabase imefika 83.0%', html)
+        self.assertIn('83 MB kati ya 100 MB', html)
+
+    def test_upload_that_crosses_the_line_triggers_a_check(self):
+        from apps import storage_usage
+        self.measure({'media': [79 * MB]})
+        with mock.patch('apps.storage_usage.threading.Thread') as t:
+            storage_usage.add(2 * MB)
+        t.assert_called_once()
+        self.assertEqual(storage_usage.usage()['bytes'], 81 * MB)
+
+    def test_command_is_scheduled_and_runs_quietly(self):
+        from django.core.management import call_command
+        from apps import daily_tasks
+        self.assertIn('storage_usage', daily_tasks.PERIODIC)
+        with mock.patch.object(storage, '_s3', return_value=_S3Pages({'media': [90 * MB]})):
+            call_command('storage_usage', quiet=True)
+        self.notify.assert_called_once()

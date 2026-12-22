@@ -32,7 +32,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 
-from . import storage
+from . import storage, storage_usage
 from .client_files_models import ClientFile
 from .management_views import staff_required
 from .speed import bump_panel, panel_cache
@@ -40,7 +40,6 @@ from .speed import bump_panel, panel_cache
 logger = logging.getLogger('jamiitek.client_files')
 
 MAX_BYTES = 25 * 1024 * 1024          # kwa file moja (Supabase ya bure: 50MB)
-FREE_STORAGE_BYTES = 1024 ** 3        # 1 GB ya Supabase ya bure (project nzima)
 PER_PAGE = 48
 ZIP_MAX_FILES = 60
 ZIP_MAX_BYTES = 200 * 1024 * 1024
@@ -174,6 +173,9 @@ def client_files(request):
     items = items[:PER_PAGE]
 
     summary = _summary()
+    project = storage_usage.usage() if storage.is_configured() else None
+    if storage.is_configured() and not project:
+        storage_usage.measure_soon()
     params = {k: v for k, v in (('q', q), ('aina', kind), ('mteja', client), ('panga', sort)) if v}
     return render(request, 'management/client_files.html', {
         'nav': 'client_files', 'title': 'Picha na faili za wateja',
@@ -183,8 +185,11 @@ def client_files(request):
         'q': q, 'kind': kind, 'client': client, 'sort': sort, 'sorts': list(SORTS),
         'page': page, 'has_next': has_next, 'params': params,
         'filtered': bool(q or kind or client),
-        'used_pct': min(100, round(summary['size'] * 100 / FREE_STORAGE_BYTES, 1)),
-        'free_storage': FREE_STORAGE_BYTES, 'max_bytes': MAX_BYTES,
+        'project': project,
+        'used_pct': min(100, storage_usage.percent(project) if project
+                        else round(summary['size'] * 100 / storage_usage.limit_bytes(), 1)),
+        'storage_limit': storage_usage.limit_bytes(), 'alert_pct': storage_usage.alert_percent(),
+        'max_bytes': MAX_BYTES,
         'accept': ','.join(f'.{e}' for e in sorted(ALLOWED_EXTS)),
         'configured': storage.is_configured(),
     })
@@ -272,6 +277,7 @@ def _upload(request):
         width=width, height=height, uploaded_by=request.user,
     )
     bump_panel()
+    storage_usage.add(len(data) + len(thumb if thumb_path else b''))
     if _wants_json(request):
         return JsonResponse({'ok': True, 'id': obj.pk, 'size': obj.size,
                              'original_size': original_size})
@@ -351,6 +357,7 @@ def client_file_delete(request, pk):
         storage.delete_private(obj.thumb_path)
     title = obj.title
     obj.delete()
+    storage_usage.add(-obj.size)
     bump_panel()
     messages.success(request, f'"{title}" imefutwa.')
     nxt = request.POST.get('next')
@@ -376,6 +383,7 @@ def client_files_bulk(request):
             if obj.thumb_path:
                 storage.delete_private(obj.thumb_path)
         ClientFile.objects.filter(pk__in=[o.pk for o in files]).delete()
+        storage_usage.add(-sum(o.size for o in files))
         bump_panel()
         messages.success(request, f'Faili {len(files)} zimefutwa.')
         return redirect(back)

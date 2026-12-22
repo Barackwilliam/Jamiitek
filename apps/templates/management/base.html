@@ -242,6 +242,7 @@
 <main class="jt-main" data-jt-scope="^/manage/" data-jt-instant
       data-jt-full="/manage/(login|logout|upload|storage)|guard\.php|files-repo|/manage/profile/|/(invoices|proposals|contracts)/(new|[0-9]+/edit)|/receipts/[0-9]+/pdf">
   {% include 'management/_ai_health.html' %}
+  {% include 'management/_storage_alert.html' %}
   {% if messages %}
   <div class="jt-msgs">
     {% for m in messages %}

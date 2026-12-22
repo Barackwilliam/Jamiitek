@@ -139,9 +139,9 @@
 
 <div class="cf-card">
   <div class="cf-meter">
-    <span><b>{{ summary.total|intcomma }}</b> faili · <b>{{ summary.size|filesizeformat }}</b> zimetumika</span>
-    <div class="cf-bar{% if used_pct >= 90 %} full{% elif used_pct >= 70 %} warn{% endif %}" title="{{ used_pct }}% ya 1 GB"><i style="width:{{ used_pct }}%"></i></div>
-    <span>Kifurushi cha bure cha Supabase: 1 GB kwa project nzima (pamoja na picha za tovuti)</span>
+    <span><b>{{ summary.total|intcomma }}</b> faili hapa · <b>{{ summary.size|filesizeformat }}</b></span>
+    <div class="cf-bar{% if used_pct >= 95 %} full{% elif used_pct >= alert_pct %} warn{% endif %}" title="{{ used_pct }}% ya {{ storage_limit|filesizeformat }}"><i style="width:{{ used_pct }}%"></i></div>
+    <span>{% if project %}Supabase nzima: <b>{{ project.bytes|filesizeformat }}</b> kati ya {{ storage_limit|filesizeformat }} ({{ used_pct }}%), pamoja na picha za tovuti{% else %}Nafasi ya Supabase nzima inapimwa sasa (kikomo {{ storage_limit|filesizeformat }}){% endif %} · tahadhari ikifika {{ alert_pct }}%</span>
   </div>
 </div>
 
