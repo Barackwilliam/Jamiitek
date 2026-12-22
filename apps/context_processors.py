@@ -82,6 +82,23 @@ def ai_health(request):
     return {'ai_health': load}
 
 
+def storage_alert(request):
+    """Onyo la Supabase Storage kufika 80% (/manage) — kutoka RAM, linasomwa tu kiolezo kikilitumia."""
+    if not request.path.startswith('/manage/'):
+        return {}
+    user = getattr(request, 'user', None)
+    if not user or not user.is_authenticated or not user.is_staff:
+        return {}
+
+    def load():
+        from apps import storage_usage
+        try:
+            return storage_usage.banner()
+        except Exception:
+            return None
+    return {'storage_alert': load}
+
+
 def portal_design(request):
     """Design ya Client Portal ('classic' | 'bento') kwa kurasa za /portal/ tu."""
     if not request.path.startswith('/portal/'):

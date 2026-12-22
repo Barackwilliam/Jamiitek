@@ -1,0 +1,10 @@
+{% with s=storage_alert %}{% if s %}
+<div role="status" style="display:flex;gap:12px;align-items:flex-start;margin:0 0 18px;padding:12px 14px;border-radius:12px;border:1px solid {% if s.full %}#fecaca;background:#fef2f2;color:#7f1d1d{% else %}#fde68a;background:#fffbeb;color:#78350f{% endif %};font-size:.88rem;line-height:1.45">
+  <span style="font-size:1.1rem;line-height:1.2">{% if s.full %}⛔{% else %}⚠️{% endif %}</span>
+  <span style="min-width:0">
+    <strong>Hifadhi ya Supabase imefika {{ s.pct }}%</strong>
+    <span style="display:block">{{ s.used }} kati ya {{ s.limit }} zimetumika (picha za tovuti + Picha &amp; Faili). Ikijaa, upakiaji mpya utakataliwa.</span>
+    <a href="{% url 'client_files' %}?panga=kubwa" style="color:inherit;font-weight:600;font-size:.82rem">Ona faili kubwa zaidi →</a>
+  </span>
+</div>
+{% endif %}{% endwith %}

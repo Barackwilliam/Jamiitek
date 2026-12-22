@@ -170,6 +170,7 @@ TEMPLATES = [
                 'apps.context_processors.sidebar_nav',
                 'apps.context_processors.social_links',
                 'apps.context_processors.ai_health',
+                'apps.context_processors.storage_alert',
                 'apps.context_processors.portal_design',
                 'apps.context_processors.manage_look',
                 'apps.chatbot.context_processors.portal',
@@ -396,6 +397,11 @@ WILLIAM_PHONE_NUMBER_ID       = os.getenv('WILLIAM_PHONE_NUMBER_ID', '')
 # storage yako yote.
 SUPABASE_URL = os.getenv('SUPABASE_URL', '')
 SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'media')
+# Bucket isiyo ya umma: picha na faili ambazo wateja wanatuma (Manage → Picha na faili)
+SUPABASE_PRIVATE_BUCKET = os.getenv('SUPABASE_PRIVATE_BUCKET', 'jamiitek-private')
+# Nafasi ya file ya kifurushi cha Supabase (bure = 1 GB) na asilimia ya tahadhari (apps/storage_usage.py)
+SUPABASE_STORAGE_LIMIT_MB = int(os.getenv('SUPABASE_STORAGE_LIMIT_MB', '1024') or 1024)
+STORAGE_ALERT_PERCENT = int(os.getenv('STORAGE_ALERT_PERCENT', '80') or 80)
 
 # Funguo za S3, SI service_role.
 #

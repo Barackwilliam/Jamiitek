@@ -12,6 +12,7 @@ from . import contract_views
 from . import proposal_views
 from . import docs_views
 from . import company_docs_views
+from . import client_files_views
 from . import vault_views
 from .views import select_website_type, dynamic_form, proposal_preview, generate_pdf
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
@@ -85,6 +86,11 @@ urlpatterns = [
     path('invoice/<str:token>/paid/', docs_views.invoice_proof, name='invoice_proof'),
 
 
+    path('manage/files/', client_files_views.client_files, name='client_files'),
+    path('manage/files/bulk/', client_files_views.client_files_bulk, name='client_files_bulk'),
+    path('manage/files/<int:pk>/raw/', client_files_views.client_file_raw, name='client_file_raw'),
+    path('manage/files/<int:pk>/edit/', client_files_views.client_file_edit, name='client_file_edit'),
+    path('manage/files/<int:pk>/delete/', client_files_views.client_file_delete, name='client_file_delete'),
     path('manage/company-documents/', company_docs_views.company_docs, name='company_docs'),
     path('manage/company-documents/<int:pk>/', company_docs_views.company_doc_file, name='company_doc_file'),
     path('manage/company-documents/<int:pk>/delete/', company_docs_views.company_doc_delete, name='company_doc_delete'),
