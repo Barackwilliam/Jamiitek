@@ -261,3 +261,14 @@ class ManageClickFeedbackTest(_Staff):
     def test_dashboards_render_with_parallel_builders(self):
         for url in ('/manage/', '/manage/wafanyakazi/'):
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+
+class HandoffWaitLabelTest(TestCase):
+    def test_hours_not_true(self):
+        """'mrefu zaidi: saa True' (divisibleby inarudisha True/False) -> idadi ya saa."""
+        from pathlib import Path
+        from django.template import Context, Template
+        html = (Path(__file__).parent / 'templates' / 'management' / 'chatbot_overview.html').read_text()
+        self.assertNotIn('waiting_worst|divisibleby', html)
+        self.assertIn('{% widthratio waiting_worst 60 1 %}', html)
+        self.assertEqual(Template('{% widthratio w 60 1 %}').render(Context({'w': 150})), '2')

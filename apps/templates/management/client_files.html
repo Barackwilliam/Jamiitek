@@ -335,7 +335,7 @@
          data-inline="{% if f.content_type == 'application/pdf' %}1{% endif %}">
       <label class="cf-sel" title="Chagua"><input type="checkbox" name="ids" value="{{ f.pk }}"><i class="fas fa-check"></i></label>
       <button type="button" class="cf-th" data-open aria-label="Fungua {{ f.title }}">
-        {% if f.is_image %}<img src="{% url 'client_file_raw' f.pk %}?thumb=1" alt="" loading="lazy" decoding="async">
+        {% if f.is_image %}<img src="{% if f.thumb_src %}{{ f.thumb_src }}{% else %}{% url 'client_file_raw' f.pk %}?thumb=1{% endif %}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
         {% else %}<span class="cf-ic"><i class="fas {% if f.ext == 'pdf' %}fa-file-pdf{% elif f.ext in 'zip rar 7z' %}fa-file-zipper{% elif f.ext in 'mp4 mov webm' %}fa-file-video{% elif f.ext in 'doc docx' %}fa-file-word{% elif f.ext in 'xls xlsx csv' %}fa-file-excel{% elif f.ext in 'ppt pptx' %}fa-file-powerpoint{% elif f.ext in 'ai eps psd cdr svg indd fig xd sketch' %}fa-pen-nib{% elif f.ext in 'heic heif tif tiff bmp' %}fa-file-image{% else %}fa-file{% endif %}"></i><span>{{ f.ext|upper|default:'FILE' }}</span></span>{% endif %}
       </button>
       <span class="cf-k">{{ f.get_kind_display }}</span>
@@ -512,7 +512,9 @@
     var d = items[i].dataset, raw = BASE + d.id + '/raw/';
     var stage = $('cfStage');
     var nav = items.length > 1 ? '<button type="button" class="cf-nav l" data-prev aria-label="Iliyotangulia"><i class="fas fa-chevron-left"></i></button><button type="button" class="cf-nav r" data-next aria-label="Inayofuata"><i class="fas fa-chevron-right"></i></button>' : '';
-    stage.innerHTML = (d.img ? '<img src="' + raw + '?thumb=1" alt="">' : '<span class="cf-ic"><i class="fas fa-file"></i><span>' + esc(d.ext || 'FILE') + '</span></span>') + nav;
+    var th = items[i].querySelector('.cf-th img');   /* kipicha kilichopo (tayari kwenye browser) */
+    var small = th ? (th.currentSrc || th.src) : raw + '?thumb=1';
+    stage.innerHTML = (d.img ? '<img src="' + esc(small) + '" alt="" referrerpolicy="no-referrer">' : '<span class="cf-ic"><i class="fas fa-file"></i><span>' + esc(d.ext || 'FILE') + '</span></span>') + nav;
     if (d.img) {
       var big = new Image();
       big.onload = function () { var im = stage.querySelector('img'); if (im && cur === i) im.src = big.src; };
