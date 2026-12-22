@@ -60,6 +60,30 @@ def manage_chatbot_overview(request):
     from django.core.cache import cache
     from django.db.models import Q
 
+    # Wanaosubiri binadamu: namba pekee hapa inayogusa mteja anayesubiri SASA
+    # HIVI — inasomwa kila mara (swali MOJA: orodha ya 50 inatosha kuhesabu).
+    waiting_list = list(Conversation.objects
+                        .filter(is_human_handoff=True, handoff_at__isnull=False)
+                        .select_related('bot')
+                        .order_by('handoff_at')[:50])
+    waiting_handoffs = len(waiting_list)
+    waiting_worst = waiting_list[0].handoff_waiting_minutes if waiting_list else 0
+
+    # Mengine yote yanakaa RAM (apps/speed.py panel_cache): ukurasa unafunguka
+    # bila kusubiri maswali 9, na nakala mpya inajengwa nyuma.
+    from apps.speed import panel_cache
+    context = dict(panel_cache('bot:overview', _overview_data, warm=True),
+                   waiting_handoffs=waiting_handoffs,
+                   waiting_list=waiting_list[:6],
+                   waiting_worst=waiting_worst)
+    return render(request, 'management/chatbot_overview.html', context)
+
+
+def _overview_data():
+    """Data ya /manage/chatbot/ isiyotegemea ombi (inakaa RAM — panel_cache)."""
+    from datetime import date
+    from django.core.cache import cache
+    import json
     # Kasi: awali kila Conversation (pamoja na memory/metadata) ilipakiwa ili
     # kuhesabu tu. Sasa idadi inatoka kwa annotate, na hali 4 kwa swali moja.
     all_bots = list(BotConfig.objects.select_related('client', 'subscription__plan')
@@ -89,17 +113,7 @@ def manage_chatbot_overview(request):
 
     pending_payments = SubscriptionPayment.objects.filter(status='pending').count()
 
-    # Wanaosubiri binadamu. Hii ndiyo namba pekee hapa inayogusa mteja
-    # anayesubiri SASA HIVI — inapaswa kuonekana kabla ya nyingine zote.
-    waiting_qs = (Conversation.objects
-                  .filter(is_human_handoff=True, handoff_at__isnull=False)
-                  .select_related('bot')
-                  .order_by('handoff_at'))
-    waiting_handoffs = waiting_qs.count()
-    waiting_list = list(waiting_qs[:6])
-    waiting_worst = waiting_list[0].handoff_waiting_minutes if waiting_list else 0
-
-    recent_clients = ChatbotClient.objects.select_related('user').order_by('-created_at')[:8]
+    recent_clients = list(ChatbotClient.objects.select_related('user').order_by('-created_at')[:8])
 
     bots_needing_setup = [b for b in all_bots if b.status == 'pending']
 
@@ -107,8 +121,7 @@ def manage_chatbot_overview(request):
     from .stats import daily_counts
     chart_data = daily_counts(Message.objects.all(), 30)
 
-    import json
-    context = {
+    return {
         'all_bots': all_bots,
         'all_clients': all_clients,
         'active_bots': active_bots,
@@ -124,11 +137,7 @@ def manage_chatbot_overview(request):
         'recent_clients': recent_clients,
         'bots_needing_setup': bots_needing_setup,
         'chart_data': json.dumps(chart_data),
-        'waiting_handoffs': waiting_handoffs,
-        'waiting_list': waiting_list,
-        'waiting_worst': waiting_worst,
     }
-    return render(request, 'management/chatbot_overview.html', context)
 
 
 # ════════════════════════════════════════════════════════
@@ -331,11 +340,11 @@ def manage_bot_payments(request):
         status='rejected'
     ).select_related('subscription__bot__client').order_by('-payment_date')[:10]
 
-    total_revenue = SubscriptionPayment.objects.filter(
-        status='verified'
-    ).aggregate(t=Sum('amount'))['t'] or 0
-
-    pending_amount = pending.aggregate(t=Sum('amount'))['t'] or 0
+    # Jumla mbili kwa swali MOJA (zilikuwa maswali 2)
+    sums = SubscriptionPayment.objects.aggregate(
+        verified=Sum('amount', filter=Q(status='verified')),
+        pending=Sum('amount', filter=Q(status='pending')))
+    total_revenue, pending_amount = sums['verified'] or 0, sums['pending'] or 0
 
     context = {
         'pending': pending,
@@ -448,13 +457,17 @@ def manage_bot_clients(request):
             Q(phone__icontains=search)
         )
 
+    # Hesabu 4 kwa swali MOJA (zilikuwa maswali 4, ~0.2s kila moja)
     today = date.today()
-    total_clients   = ChatbotClient.objects.count()
-    active_bots     = ChatbotClient.objects.filter(bots__status='active').distinct().count()
-    this_month      = ChatbotClient.objects.filter(
-        created_at__month=today.month, created_at__year=today.year
-    ).count()
-    no_bot          = ChatbotClient.objects.filter(bots__isnull=True).count()
+    stats = ChatbotClient.objects.aggregate(
+        total=Count('pk', distinct=True),
+        active=Count('pk', filter=Q(bots__status='active'), distinct=True),
+        month=Count('pk', filter=Q(created_at__month=today.month, created_at__year=today.year),
+                    distinct=True),
+        no_bot=Count('pk', filter=Q(bots__isnull=True), distinct=True),
+    )
+    total_clients, active_bots = stats['total'], stats['active']
+    this_month, no_bot = stats['month'], stats['no_bot']
 
     context = {
         'clients':       clients,

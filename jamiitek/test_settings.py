@@ -28,6 +28,7 @@ CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'
 # tests zake zinaziwasha zenyewe — apps/tests_speed.py
 PAGE_CACHE_ENABLED = False
 PANEL_CACHE_SECONDS = 0
+PANEL_ASYNC = False   # tests: nakala mpya inajengwa papo hapo (thread haioni data ya test)
 DEFERRED_COUNTS = False
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

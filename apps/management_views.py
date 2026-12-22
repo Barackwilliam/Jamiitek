@@ -49,7 +49,7 @@ def management_dashboard(request):
     # inafutika ukihifadhi kitu au ukibonyeza kitufe chochote cha panel.
     from .speed import panel_cache
     return render(request, 'management/dashboard.html',
-                  dict(panel_cache('manage:dashboard', _dashboard_data), title='Dashboard'))
+                  dict(panel_cache('manage:dashboard', _dashboard_data, warm=True), title='Dashboard'))
 
 
 def _dashboard_data():
@@ -206,7 +206,9 @@ def website_add(request):
                 messages.error(request, f'Error: {e}')
     return render(request, 'management/website_add.html', {
         'title': 'Add Website',
-        'clients': Client.objects.all().order_by('name'),
+        # select_related: kiolezo kinaonyesha @username ya kila mteja — awali
+        # swali moja kwa kila mteja (maswali 27 kwenye prod, 4.4s)
+        'clients': Client.objects.select_related('user').order_by('name'),
     })
 
 
@@ -232,7 +234,9 @@ def website_edit(request, pk):
         return redirect('website_detail', pk=pk)
     return render(request, 'management/website_edit.html', {
         'title': f'Edit — {website.name}', 'website': website,
-        'clients': Client.objects.all().order_by('name'),
+        # select_related: kiolezo kinaonyesha @username ya kila mteja — awali
+        # swali moja kwa kila mteja (maswali 27 kwenye prod, 4.4s)
+        'clients': Client.objects.select_related('user').order_by('name'),
     })
 
 

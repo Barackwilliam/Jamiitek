@@ -13,6 +13,7 @@ import json
 import logging
 
 from django.contrib import messages
+from django.utils import timezone
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -256,10 +257,84 @@ def infra_credential_fields(request):
 
 @staff_required
 def infra_audit(request):
-    logs = (IntegrationAuditLog.objects
-            .select_related('user', 'website')[:200])
-    return render(request, 'management/infra_audit.html',
-                  {'title': 'Audit log', 'logs': logs})
+    """
+    Kumbukumbu za vitendo vya Infrastructure. Swali MOJA kwa ukurasa: safu 60
+    tu (awali 200 kwa mara moja, ~0.6s ndani ya swali moja), zikipangwa kwa
+    siku, na vichujio vya aina + utafutaji.
+    """
+    from django.db.models import Q
+    q = (request.GET.get('q') or '').strip()
+    kind = (request.GET.get('aina') or '').strip()
+    qs = (IntegrationAuditLog.objects.select_related('user', 'website')
+          .only('created_at', 'action', 'ip_address', 'detail', 'user__username',
+                'website__name'))
+    if kind in AUDIT_KINDS:
+        qs = qs.filter(action__icontains=AUDIT_KINDS[kind]['match'])
+    if q:
+        qs = qs.filter(Q(action__icontains=q) | Q(user__username__icontains=q)
+                       | Q(website__name__icontains=q) | Q(ip_address__icontains=q))
+    try:
+        page = max(1, int(request.GET.get('ukurasa') or 1))
+    except ValueError:
+        page = 1
+    size = 60
+    rows = list(qs[(page - 1) * size: page * size + 1])
+    more = len(rows) > size
+    rows = rows[:size]
+    for r in rows:
+        r.kind = audit_kind(r.action)
+        r.summary = audit_summary(r.detail)
+    from datetime import timedelta
+    today = timezone.localdate()
+    days = []
+    for r in rows:
+        d = timezone.localtime(r.created_at).date()
+        if not days or days[-1]['day'] != d:
+            label = ('Leo' if d == today else 'Jana' if d == today - timedelta(days=1)
+                     else d.strftime('%d/%m/%Y'))
+            days.append({'day': d, 'label': label, 'rows': []})
+        days[-1]['rows'].append(r)
+    return render(request, 'management/infra_audit.html', {
+        'title': 'Audit log', 'days': days, 'count': len(rows), 'more': more,
+        'page': page, 'q': q, 'kind': kind,
+        'kinds': [(k, v['label'], v['icon']) for k, v in AUDIT_KINDS.items()],
+    })
+
+
+# Aina za vitendo kwa vichujio na rangi (kwa maneno yaliyomo kwenye `action`).
+# Mpangilio una maana: '_failed' inaangaliwa kwanza.
+AUDIT_KINDS = {
+    'failed': {'label': 'Imeshindwa', 'icon': 'fas fa-triangle-exclamation', 'match': '_failed', 'tone': 'bad'},
+    'alert': {'label': 'Tahadhari', 'icon': 'fas fa-bell', 'match': 'alert', 'tone': 'warn'},
+    'connect': {'label': 'Kuunganisha', 'icon': 'fas fa-plug', 'match': 'connect', 'tone': 'ok'},
+    'sync': {'label': 'Sync', 'icon': 'fas fa-rotate', 'match': 'sync', 'tone': 'acc'},
+    'whatsapp': {'label': 'WhatsApp', 'icon': 'fab fa-whatsapp', 'match': 'baileys', 'tone': 'ok'},
+    'report': {'label': 'Ripoti', 'icon': 'fas fa-file-lines', 'match': 'report', 'tone': 'acc'},
+    'update': {'label': 'Mabadiliko', 'icon': 'fas fa-pen', 'match': 'update', 'tone': 'acc'},
+}
+
+
+def audit_kind(action):
+    a = (action or '').lower()
+    for k, v in AUDIT_KINDS.items():
+        if v['match'] in a:
+            return {'key': k, **v}
+    return {'key': 'other', 'label': 'Kitendo', 'icon': 'fas fa-circle-dot', 'tone': 'mute'}
+
+
+def audit_summary(detail):
+    """Mstari mmoja unaoeleza kilichotokea (kichwa cha tahadhari, kosa, bot...)."""
+    if not isinstance(detail, dict):
+        return ''
+    for key in ('title', 'error', 'message'):
+        v = detail.get(key)
+        if v:
+            return str(v)[:160]
+    if detail.get('bot'):
+        return f"{detail['bot']}" + ('' if detail.get('ok', True) else ' · haikufaulu')
+    if detail.get('provider'):
+        return str(detail['provider'])
+    return ''
 
 
 # ══════════════════════════════════════════════════════════════════

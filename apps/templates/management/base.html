@@ -1,8 +1,9 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static mg_look %}<!DOCTYPE html>
+<html lang="en" data-design="{{ mg_look.design|default:'asili' }}" data-skin="{{ mg_look.skin|default:'royal' }}">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="{{ mg_look.bar|default:'#050810' }}" id="mgBar">
   <title>{% block title %}Control{% endblock %} — JamiiTek Command</title>
   <!-- ── Assets ─────────────────────────────────────────────
        Measured before trimming: bootstrap.bundle.js was loaded on every page
@@ -27,8 +28,25 @@
   <link href="{% static 'css/topup.css' %}" rel="stylesheet">
   <link href="{% static 'css/skeleton.css' %}" rel="stylesheet">
   <link href="{% static 'css/manage.css' %}" rel="stylesheet">
+  {% comment %}
+    Muonekano (Des 22 2026, William: "apply zile design 3 ... iliyopo sasa usiondoe
+    iwe default"): Asili (ya sasa, chaguo-msingi) + Studio/Pro/Bold za JamiiBot, na
+    mandhari 4. Chaguo liko kwenye cookie jt_mg_look (context_processors.manage_look).
+    Vigezo vya JamiiBot vinatumika tu muundo ukiwa si Asili (kichujio mg_scope).
+  {% endcomment %}
+  <style>
+    @font-face{font-family:'Jakarta';font-weight:600 800;font-display:swap;src:url("{% static 'fonts/plus-jakarta.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url("{% static 'fonts/inter-400.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url("{% static 'fonts/inter-500.woff2' %}") format('woff2')}
+    @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url("{% static 'fonts/inter-600.woff2' %}") format('woff2')}
+    {% filter mg_scope %}{% include "chatbot/portal/_look_vars.css" %}{% endfilter %}
+    {% include "chatbot/portal/_look_picker.css" %}
+  </style>
+  <link href="{% static 'css/manage-look.css' %}" rel="stylesheet">
 
+  <script id="jtCssA" type="text/x-jt"></script>
   {% block extra_css %}{% endblock %}
+  <script id="jtCssB" type="text/x-jt"></script>
 
   <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
 </head>
@@ -210,6 +228,7 @@
       <span>Search…</span>
       <kbd>Ctrl K</kbd>
     </button>
+    <button type="button" class="tb-btn tb-look" data-jb-look title="Muonekano (design na rangi)" aria-label="Muonekano"><i class="fas fa-palette"></i></button>
     <a href="{% url 'management_dashboard' %}" class="tb-btn" title="Dashboard"><i class="fas fa-gauge"></i></a>
     <a href="{% url 'website_add' %}" class="jt-btn btn-cyan" style="font-size:12px;padding:7px 14px">
       <i class="fas fa-plus"></i> New Website
@@ -218,7 +237,8 @@
 </header>
 
 <!-- MAIN -->
-<main class="jt-main">
+<main class="jt-main" data-jt-scope="^/manage/" data-jt-instant
+      data-jt-full="/manage/(login|logout|upload|storage)|guard\.php|files-repo|/manage/profile/|/(invoices|proposals|contracts)/(new|[0-9]+/edit)|/receipts/[0-9]+/pdf">
   {% include 'management/_ai_health.html' %}
   {% if messages %}
   <div class="jt-msgs">
@@ -291,7 +311,12 @@
     });
   }, 5000);
 </script>
+<script id="jtJsA" type="text/x-jt"></script>
 {% block extra_js %}{% endblock %}
+<script id="jtJsB" type="text/x-jt"></script>
+{# Kubadilisha sehemu ya kati tu (bila kupakia ukurasa mzima) — lazima iwe kabla ya skeleton_boot #}
+<script src="{% static 'js/jt-fast.js' %}"></script>
+{% include 'management/_look_picker.html' %}
 {% include 'includes/skeleton_boot.html' %}
 {% include 'includes/offline_guard.html' %}
 {% if TURNSTILE_ENABLED %}
@@ -318,6 +343,7 @@
 <script>
 /* ── Makundi ya sidebar: hali inakumbukwa ── */
 function sbToggle(btn){
+  if (typeof sbPopMode === 'function' && sbPopMode()) return;   /* Pro/Bold: dirisha dogo */
   var g = btn.parentElement;
   g.classList.toggle('open');
   try {
@@ -339,6 +365,44 @@ function sbToggle(btn){
      na kila kitu kinaonekana bila kuscroll. */
 })();
 
+/* ── Baada ya jt-fast kubadilisha ukurasa: link iliyochaguliwa kwenye menyu ── */
+document.addEventListener('jt:page', function (e) {
+  var doc = e.detail && e.detail.doc;
+  if (!doc) return;
+  var on = {};
+  doc.querySelectorAll('#sbNav .sb-link.active').forEach(function (a) { on[a.getAttribute('href')] = 1; });
+  document.querySelectorAll('#sbNav .sb-link').forEach(function (a) {
+    a.classList.toggle('active', !!on[a.getAttribute('href')]);
+  });
+  document.querySelectorAll('.sb-group').forEach(function (g) {
+    if (g.querySelector('.sb-link.active')) g.classList.add('open');
+  });
+  document.querySelectorAll('.sb-group.pop').forEach(function (g) { g.classList.remove('pop'); });
+  if (typeof closeSidebar === 'function') closeSidebar();
+});
+
+/* Bold: jina la link linaonekana kipanya kikikaa juu ya icon */
+document.querySelectorAll('#sbNav > .sb-link, #sbNav .sb-head').forEach(function (el) {
+  el.setAttribute('data-tip', el.textContent.trim());
+});
+
+/* ── Pro (menyu juu) na Bold (reli ya icons): kundi linafunguka kama dirisha dogo ── */
+function sbPopMode() {
+  var d = document.documentElement.getAttribute('data-design');
+  return (d === 'pro' || d === 'bold') && window.matchMedia('(min-width: 992px)').matches;
+}
+document.addEventListener('click', function (e) {
+  if (!sbPopMode()) return;
+  var head = e.target.closest && e.target.closest('.sb-head');
+  document.querySelectorAll('.sb-group.pop').forEach(function (g) {
+    if (!head || g !== head.parentElement) g.classList.remove('pop');
+  });
+  if (head) { e.stopPropagation(); head.parentElement.classList.toggle('pop'); }
+}, true);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') document.querySelectorAll('.sb-group.pop').forEach(function (g) { g.classList.remove('pop'); });
+});
+
 /* ── Command palette ── */
 var CMD = [];
 document.querySelectorAll('.sb-nav a[href]').forEach(function(a){
@@ -358,6 +422,9 @@ function cmdOpen(){
   q.value = ''; cmdFilter(); q.focus();
 }
 function cmdClose(){ document.getElementById('cmdBack').classList.remove('on'); }
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('.cmd-row')) cmdClose();
+});
 
 function cmdFilter(){
   var q = document.getElementById('cmdQ').value.toLowerCase().trim();
@@ -394,7 +461,10 @@ function cmdKey(e){
   if (e.key === 'Enter'){
     e.preventDefault();
     var hit = cmdHits[cmdIdx];
-    if (hit.blank) window.open(hit.href, '_blank'); else window.location = hit.href;
+    if (hit.blank) { window.open(hit.href, '_blank'); return; }
+    var row = document.querySelectorAll('.cmd-row')[cmdIdx];
+    cmdClose();
+    if (row) row.click(); else window.location = hit.href;   /* click → jt-fast */
   }
 }
 document.addEventListener('keydown', function(e){

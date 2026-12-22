@@ -12,9 +12,11 @@ Kasi ya maombi: kupima, na kupunguza safari za database (Oregon → Stockholm ~0
    ulitumika na kumaliza salama ndani ya sekunde HEALTH_SKIP_SECONDS zilizopita.
    Kosa likitokea, Django inaweka errors_occurred na ombi linalofuata linakagua tena.
 
-3. panel_cache — data ya dashibodi za panel (/manage/, /manage/wafanyakazi/)
-   kwenye RAM kwa sekunde PANEL_CACHE_SECONDS (120). Inafutika papo hapo kitu
-   kikihifadhiwa (signals) au staff akibonyeza kitufe chochote (POST).
+3. panel_cache — data ya dashibodi za panel (/manage/, /manage/wafanyakazi/...)
+   kwenye RAM. Staff akibonyeza kitufe (POST) au kitu anachohariri kikibadilika,
+   inajengwa upya papo hapo; timu ya AI ikihifadhi kitu au sekunde
+   PANEL_CACHE_SECONDS (120) zikipita, nakala iliyopo inaonyeshwa na mpya
+   inajengwa nyuma (stale-while-revalidate).
 
 4. Cache ya mtumiaji wa login (security.ThrottledModelBackend.get_user) —
    inafutika mtumiaji akihifadhiwa/kufutwa au makundi/ruhusa zake zikibadilika.
@@ -32,6 +34,7 @@ from django.db.models.signals import m2m_changed, post_delete, post_save
 log = logging.getLogger('apps.speed')
 
 SLOW_MS = 800
+STALE_MAX = 600              # panel: nakala ya zaidi ya dakika 10 inajengwa upya kabla ya kuonyeshwa
 HEALTH_SKIP_SECONDS = 20
 USER_TTL = 120
 
@@ -68,6 +71,8 @@ class RequestTimingMiddleware:
 
         if request.method == 'POST' and request.path.startswith(('/manage/', '/admin/')):
             bump_panel()
+        elif not _warmed['done'] and request.path.startswith('/manage/'):
+            warm_panel()
 
         user = getattr(request, 'user', None)
         if user is not None and getattr(user, 'is_staff', False):
@@ -100,41 +105,117 @@ def _mark_finished(**_kwargs):
 
 
 # ── 3. Cache ya panel ──────────────────────────────────────────────
+# Matoleo mawili:
+#  - "ngumu" (panel:ver): staff amebonyeza kitufe (POST) au kitu anachohariri
+#    kimebadilika (mteja, website, malipo...). Ukurasa unaofuata unajengwa upya
+#    PAPO HAPO, ili aone badiliko lake.
+#  - "laini" (panel:soft): timu ya AI imehifadhi kitu chake nyuma (inafanya hivyo
+#    kila dakika chache) au dakika 2 zimepita. Hapa staff anapewa nakala iliyopo
+#    mara moja (~0 maswali) na nakala mpya inajengwa nyuma kwenye thread.
+# Kabla ya hili, kila hifadhi ya timu ya AI ilifuta cache, kwa hiyo /manage/
+# ilikuwa inauliza database mara 10-11 kila mara (2.4-2.9s, Des 2026).
 _PANEL_VERSION = 'panel:ver'
+_PANEL_SOFT = 'panel:soft'
+_building = set()
+_building_lock = threading.Lock()
+_warm = {}                    # jina -> builder: zinajengwa nyuma mara staff anapofika
+_warmed = {'done': False}
 
 
 def _fast():
     return caches['fast']
 
 
-def _panel_version():
+def _counter(key):
     c = _fast()
-    v = c.get(_PANEL_VERSION)
+    v = c.get(key)
     if v is None:
         v = 1
-        c.set(_PANEL_VERSION, v, None)
+        c.set(key, v, None)
     return v
 
 
-def bump_panel(*_args, **_kwargs):
+def _panel_version():
+    return _counter(_PANEL_VERSION)
+
+
+def _bump(key):
     c = _fast()
     try:
-        c.incr(_PANEL_VERSION)
+        c.incr(key)
     except ValueError:
-        c.set(_PANEL_VERSION, 2, None)
+        c.set(key, 2, None)
 
 
-def panel_cache(name, builder):
-    """Data ya dashibodi (dict/list — si QuerySet). PANEL_CACHE_SECONDS = 0 inazima."""
+def bump_panel(*_args, **_kwargs):
+    """Badiliko la staff: ukurasa unaofuata unajengwa upya papo hapo."""
+    _bump(_PANEL_VERSION)
+
+
+def soften_panel(*_args, **_kwargs):
+    """Badiliko la nyuma (timu ya AI): nakala iliyopo inaonyeshwa, mpya inajengwa nyuma."""
+    _bump(_PANEL_SOFT)
+
+
+def _store(name, value, hard, soft):
+    _fast().set(f'panel:{name}', (hard, soft, time.monotonic(), value), 24 * 3600)
+
+
+def _rebuild_in_background(name, builder, hard, soft):
+    with _building_lock:
+        if name in _building:
+            return
+        _building.add(name)
+
+    def work():
+        try:
+            _store(name, builder(), hard, soft)
+        except Exception:                              # pragma: no cover - logi tu
+            log.exception('panel refresh %s', name)
+        finally:
+            with _building_lock:
+                _building.discard(name)
+            connections.close_all()
+
+    if getattr(settings, 'PANEL_ASYNC', True):
+        threading.Thread(target=work, name=f'panel-{name}', daemon=True).start()
+    else:
+        work()
+
+
+def panel_cache(name, builder, warm=False):
+    """
+    Data ya dashibodi (dict/list — si QuerySet). PANEL_CACHE_SECONDS = 0 inazima.
+    warm=True: builder haina hali ya ombi, kwa hiyo inaweza kujengwa mapema
+    (mara ya kwanza staff anapofungua panel baada ya deploy).
+    """
     ttl = getattr(settings, 'PANEL_CACHE_SECONDS', 120)
     if not ttl:
         return builder()
-    key = f'panel:{_panel_version()}:{name}'
-    value = _fast().get(key)
-    if value is None:
-        value = builder()
-        _fast().set(key, value, ttl)
+    if warm:
+        _warm[name] = builder
+    hard, soft = _panel_version(), _counter(_PANEL_SOFT)
+    entry = _fast().get(f'panel:{name}')
+    # Nakala ya zamani mno (hakuna aliyefungua kwa muda mrefu) haionyeshwi
+    if entry is not None and entry[0] == hard and time.monotonic() - entry[2] < STALE_MAX:
+        _h, built_soft, built_at, value = entry
+        if built_soft != soft or time.monotonic() - built_at > ttl:
+            _rebuild_in_background(name, builder, hard, soft)
+        return value
+    value = builder()
+    _store(name, value, hard, soft)
     return value
+
+
+def warm_panel():
+    """Mara ya kwanza mtu anafungua /manage/ baada ya kuanza: jenga dashibodi nyuma."""
+    if _warmed['done'] or not getattr(settings, 'PANEL_CACHE_SECONDS', 120):
+        return
+    _warmed['done'] = True
+    hard, soft = _panel_version(), _counter(_PANEL_SOFT)
+    for name, builder in list(_warm.items()):
+        if _fast().get(f'panel:{name}') is None:
+            _rebuild_in_background(name, builder, hard, soft)
 
 
 # ── 4. Cache ya mtumiaji ───────────────────────────────────────────
@@ -162,11 +243,12 @@ def connect():
 
     from django.apps import apps as django_apps
     panel_models = [
-        ('apps', ('ManagedWebsite', 'HostingPayment', 'ScheduledAction', 'ClientNotification', 'Client')),
-        ('chatbot', ('BotConfig', 'SubscriptionPayment')),
-        ('wafanyakazi', None),            # kila model ya timu
+        ('apps', ('ManagedWebsite', 'HostingPayment', 'ScheduledAction', 'ClientNotification', 'Client'), bump_panel),
+        ('chatbot', ('BotConfig', 'SubscriptionPayment'), bump_panel),
+        # Timu ya AI inahifadhi vitu vyake kila dakika chache: badiliko "laini"
+        ('wafanyakazi', None, soften_panel),
     ]
-    for label, names in panel_models:
+    for label, names, handler in panel_models:
         try:
             config = django_apps.get_app_config(label)
         except LookupError:
@@ -174,5 +256,5 @@ def connect():
         for model in config.get_models():
             if names is not None and model.__name__ not in names:
                 continue
-            post_save.connect(bump_panel, sender=model, dispatch_uid=f'jt_panel_save_{label}_{model.__name__}')
-            post_delete.connect(bump_panel, sender=model, dispatch_uid=f'jt_panel_del_{label}_{model.__name__}')
+            post_save.connect(handler, sender=model, dispatch_uid=f'jt_panel_save_{label}_{model.__name__}')
+            post_delete.connect(handler, sender=model, dispatch_uid=f'jt_panel_del_{label}_{model.__name__}')

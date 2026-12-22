@@ -1,24 +1,129 @@
 {% extends "management/base.html" %}
 {% block title %}Audit log{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+{% block extra_css %}
+<style>
+/* Audit log (Des 22 2026): kadi kwa kila kitendo, zimepangwa kwa siku, aina kwa rangi.
+   Rangi ni vigezo vya mandhari; rangi ya pili (baada ya koma) ndiyo ya muundo wa Asili. */
+.au{--au-panel:var(--panel,rgba(255,255,255,.035));--au-panel2:var(--panel2,rgba(255,255,255,.06));
+  --au-line:var(--line,rgba(255,255,255,.08));--au-ink:var(--ink,rgba(255,255,255,.92));
+  --au-ink2:var(--ink2,rgba(255,255,255,.62));--au-ink3:var(--ink3,rgba(255,255,255,.42));
+  --au-acc:var(--acc,#00d4ff);--au-acc-soft:var(--acc-soft,rgba(0,212,255,.12));
+  --au-ok:var(--ok,#00ff88);--au-ok-soft:var(--ok-soft,rgba(0,255,136,.1));
+  --au-warn:var(--warn,#ffb800);--au-warn-soft:var(--warn-soft,rgba(255,184,0,.12));
+  --au-bad:var(--bad,#ff3b5c);--au-bad-soft:var(--bad-soft,rgba(255,59,92,.12));
+  --au-r:var(--r-lg,16px);max-width:1040px;margin:0 auto}
+.au-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.au-hero h1{font:800 26px/1.15 var(--head);color:var(--au-ink);letter-spacing:-.02em;margin:0}
+.au-hero p{color:var(--au-ink3);font-size:14px;margin:6px 0 0}
+.au-count{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--au-panel);
+  border:1px solid var(--au-line);color:var(--au-ink2);font-size:13px;font-weight:600}
+.au-count i{color:var(--au-acc)}
+.au-bar{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--au-r);background:var(--au-panel);
+  border:1px solid var(--au-line);margin-bottom:22px}
+.au-search{display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;height:48px;border-radius:12px;background:var(--au-panel2);border:1px solid var(--au-line);margin:0}
+.au-search i{color:var(--au-ink3)}
+.au-search input{flex:1;min-width:0;height:100%;background:transparent!important;border:0!important;box-shadow:none!important;outline:0;color:var(--au-ink);font:500 14.5px var(--body);padding:0!important;min-height:0!important}
+.au-search button{border:0;background:var(--au-acc-soft);color:var(--au-acc);font-weight:700;font-size:13px;height:36px;padding:0 16px;border-radius:9px;cursor:pointer}
+.au-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.au-chips::-webkit-scrollbar{display:none}
+.au-chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--au-line);color:var(--au-ink2);font-size:13px;font-weight:600;text-decoration:none;transition:all .15s}
+.au-chip:hover{color:var(--au-ink);border-color:var(--au-ink3)}
+.au-chip.on{background:var(--au-acc);border-color:var(--au-acc);color:var(--on-acc,#050810)}
+.au-day{display:flex;align-items:center;gap:12px;margin:24px 0 10px;color:var(--au-ink3);font-size:12.5px;font-weight:700}
+.au-day::after{content:"";flex:1;height:1px;background:var(--au-line)}
+.au-day b{color:var(--au-ink);font-size:14px}
+.au-list{display:flex;flex-direction:column;gap:8px}
+.au-row{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;
+  background:var(--au-panel);border:1px solid var(--au-line);transition:border-color .15s}
+.au-row:hover{border-color:var(--au-ink3)}
+.au-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:16px}
+.t-ok .au-ic{background:var(--au-ok-soft);color:var(--au-ok)}
+.t-warn .au-ic{background:var(--au-warn-soft);color:var(--au-warn)}
+.t-bad .au-ic{background:var(--au-bad-soft);color:var(--au-bad)}
+.t-acc .au-ic{background:var(--au-acc-soft);color:var(--au-acc)}
+.t-mute .au-ic{background:var(--au-panel2);color:var(--au-ink3)}
+.au-main{min-width:0}
+.au-what{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--au-ink);font-weight:700;font-size:14.5px}
+.au-code{font:500 11.5px var(--mono);color:var(--au-ink3);background:var(--au-panel2);border:1px solid var(--au-line);padding:2px 8px;border-radius:6px}
+.au-sum{color:var(--au-ink2);font-size:13.5px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:7px;color:var(--au-ink3);font-size:12.5px}
+.au-meta span{display:inline-flex;align-items:center;gap:6px}
+.au-av{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:800;font-style:normal;
+  background:var(--au-acc-soft);color:var(--au-acc)}
+.au-time{font:600 13px var(--mono);color:var(--au-ink2);white-space:nowrap;text-align:right}
+.au-empty{text-align:center;padding:56px 20px;border-radius:var(--au-r);border:1px dashed var(--au-line);color:var(--au-ink3)}
+.au-empty i{font-size:30px;color:var(--au-acc);opacity:.7;margin-bottom:10px;display:block}
+.au-pager{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.au-pager a{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:12px;background:var(--au-panel);
+  border:1px solid var(--au-line);color:var(--au-ink);font-weight:600;font-size:13.5px;text-decoration:none}
+.au-pager a:hover{border-color:var(--au-ink3)}
+@media (max-width:640px){
+  .au-hero h1{font-size:22px}
+  .au-row{grid-template-columns:40px 1fr;gap:12px;padding:12px}
+  .au-ic{width:40px;height:40px}
+  .au-time{grid-column:2;text-align:left;margin-top:-4px;font-size:12px}
+  .au-sum{white-space:normal}
+}
+</style>
+{% endblock %}
 {% block content %}
-<table style="width:100%;border-collapse:collapse;font-size:12px">
-  <thead>
-    <tr style="text-align:left;border-bottom:1px solid var(--border);color:var(--text-3);font-size:10px;text-transform:uppercase;letter-spacing:1px">
-      <th style="padding:8px 6px">Lini</th><th style="padding:8px 6px">Nani</th>
-      <th style="padding:8px 6px">Kitendo</th><th style="padding:8px 6px">Project</th>
-      <th style="padding:8px 6px">IP</th>
-    </tr>
-  </thead>
-  <tbody>
-  {% for l in logs %}
-    <tr style="border-bottom:1px solid var(--border)">
-      <td style="padding:7px 6px;font-family:var(--mono);color:var(--text-3)">{{ l.created_at|date:"d/m/Y H:i" }}</td>
-      <td style="padding:7px 6px">{{ l.user|default:"system" }}</td>
-      <td style="padding:7px 6px;font-family:var(--mono)">{{ l.action }}</td>
-      <td style="padding:7px 6px">{{ l.website.name|default:"—" }}</td>
-      <td style="padding:7px 6px;font-family:var(--mono);color:var(--text-3)">{{ l.ip_address|default:"—" }}</td>
-    </tr>
-  {% empty %}<tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Hakuna bado.</td></tr>{% endfor %}
-  </tbody>
-</table>
+<div class="au">
+  <div class="au-hero">
+    <div>
+      <h1>Audit log</h1>
+      <p>Kila kitendo cha Infrastructure: nani alifanya nini, lini na kwenye project gani.</p>
+    </div>
+    <span class="au-count"><i class="fas fa-clipboard-list"></i> {{ count }} {% if more %}za karibuni{% else %}vitendo{% endif %}</span>
+  </div>
+
+  <form class="au-bar" method="get" action="">
+    <label class="au-search">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" name="q" value="{{ q }}" placeholder="Tafuta kitendo, mtu, project au IP" aria-label="Tafuta">
+      {% if kind %}<input type="hidden" name="aina" value="{{ kind }}">{% endif %}
+      <button type="submit">Tafuta</button>
+    </label>
+    <nav class="au-chips" aria-label="Aina ya kitendo">
+      <a class="au-chip {% if not kind %}on{% endif %}" href="?{% if q %}q={{ q|urlencode }}{% endif %}">Zote</a>
+      {% for key, label, icon in kinds %}
+      <a class="au-chip {% if kind == key %}on{% endif %}" href="?aina={{ key }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"><i class="{{ icon }}"></i> {{ label }}</a>
+      {% endfor %}
+    </nav>
+  </form>
+
+  {% for d in days %}
+  <div class="au-day"><b>{{ d.label }}</b> {{ d.rows|length }}</div>
+  <div class="au-list">
+    {% for l in d.rows %}
+    <div class="au-row t-{{ l.kind.tone }}">
+      <div class="au-ic"><i class="{{ l.kind.icon }}"></i></div>
+      <div class="au-main">
+        <div class="au-what">{{ l.kind.label }} <span class="au-code">{{ l.action }}</span></div>
+        {% if l.summary %}<div class="au-sum" title="{{ l.summary }}">{{ l.summary }}</div>{% endif %}
+        <div class="au-meta">
+          <span><i class="au-av">{% if l.user %}{{ l.user.username|first|upper }}{% else %}S{% endif %}</i>{{ l.user.username|default:"Mfumo" }}</span>
+          {% if l.website %}<span><i class="fas fa-globe"></i>{{ l.website.name }}</span>{% endif %}
+          {% if l.ip_address %}<span><i class="fas fa-location-dot"></i>{{ l.ip_address }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="au-time">{{ l.created_at|date:"H:i" }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% empty %}
+  <div class="au-empty">
+    <i class="fas fa-clipboard-check"></i>
+    {% if q or kind %}Hakuna kitendo kinacholingana na utafutaji huu.{% else %}Hakuna kitendo bado.{% endif %}
+  </div>
+  {% endfor %}
+
+  {% if page > 1 or more %}
+  <div class="au-pager">
+    {% if page > 1 %}<a href="?ukurasa={{ page|add:'-1' }}{% if kind %}&amp;aina={{ kind }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"><i class="fas fa-arrow-left"></i> Mpya zaidi</a>{% else %}<span></span>{% endif %}
+    {% if more %}<a href="?ukurasa={{ page|add:'1' }}{% if kind %}&amp;aina={{ kind }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Za zamani zaidi <i class="fas fa-arrow-right"></i></a>{% endif %}
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

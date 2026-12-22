@@ -63,7 +63,7 @@ def dashboard(request):
     # kazi/ripoti yoyote ikihifadhiwa au ukibonyeza kitufe chochote cha panel.
     from apps.speed import panel_cache
     tasks = panel_cache(f'timu:tasks:{worker}:{view}', build_tasks)
-    office = panel_cache('timu:office', _office_data)
+    office = panel_cache('timu:office', _office_data, warm=True)
     team = office['team']
 
     return render(request, 'wafanyakazi/dashboard.html', dict(
