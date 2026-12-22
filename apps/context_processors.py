@@ -88,3 +88,22 @@ def portal_design(request):
         return {}
     from apps.models import PortalSettings
     return {'portal_design': PortalSettings.current_design()}
+
+
+# ── Muonekano wa panel ya staff (/manage/) ─────────────────────────
+# "asili" ni muundo uliokuwepo (chaguo-msingi); studio/pro/bold ni miundo 3 ya
+# JamiiBot. Chaguo liko kwenye cookie `jt_mg_look` ("pro.ivory"), kwa hiyo
+# ukurasa unachorwa ukiwa tayari na rangi zake bila swali la database.
+MANAGE_DESIGNS = ('asili', 'studio', 'pro', 'bold')
+MANAGE_SKINS = {'royal': '#0A1938', 'ivory': '#FAF8F3', 'onyx': '#09090A', 'cobalt': '#F5F5F3'}
+
+
+def manage_look(request):
+    if not request.path.startswith('/manage/'):
+        return {}
+    raw = (getattr(request, 'COOKIES', {}) or {}).get('jt_mg_look', '')
+    design, _, skin = raw.partition('.')
+    design = design if design in MANAGE_DESIGNS else 'asili'
+    skin = skin if skin in MANAGE_SKINS else 'royal'
+    bar = '#050810' if design == 'asili' else MANAGE_SKINS[skin]
+    return {'mg_look': {'design': design, 'skin': skin, 'bar': bar}}

@@ -5,11 +5,11 @@
 
 {% block extra_css %}
 <style>
-.jt-main{background:#080c18 !important}
+.jt-main{background:var(--bg,#080c18) !important}
 :root{
-  --dk-card:#0f1629;--dk-card2:#141d35;
-  --dk-border:rgba(255,255,255,.07);
-  --dk-text:rgba(255,255,255,.9);--dk-text2:rgba(255,255,255,.5);--dk-text3:rgba(255,255,255,.28);
+  --dk-card:var(--panel,#0f1629);--dk-card2:var(--panel,#141d35);
+  --dk-border:color-mix(in srgb,var(--ink,#fff) 7%,transparent);
+  --dk-text:color-mix(in srgb,var(--ink,#fff) 90%,transparent);--dk-text2:color-mix(in srgb,var(--ink,#fff) 50%,transparent);--dk-text3:color-mix(in srgb,var(--ink,#fff) 28%,transparent);
 }
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -23,7 +23,7 @@
 .bridge-down{background:linear-gradient(135deg,rgba(239,68,68,.12),rgba(239,68,68,.03));border-color:rgba(239,68,68,.3)}
 .bridge-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
 .bridge-txt{flex:1;min-width:220px}
-.bridge-h{font-size:15px;font-weight:700;color:#fff;margin-bottom:3px}
+.bridge-h{font-size:15px;font-weight:700;color:var(--ink,#fff);margin-bottom:3px}
 .bridge-s{font-family:var(--mono);font-size:11px;color:var(--dk-text2);line-height:1.5}
 
 /* ── Kadi za session ── */
@@ -34,7 +34,7 @@
 .sess-row{display:flex;align-items:flex-start;gap:11px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:6px}
 .dot-live{animation:livePulse 2s infinite}
-.sess-biz{font-size:15px;font-weight:700;color:#fff;line-height:1.3}
+.sess-biz{font-size:15px;font-weight:700;color:var(--ink,#fff);line-height:1.3}
 .sess-bot{font-family:var(--mono);font-size:11px;color:var(--dk-text3);margin-top:3px}
 .sess-state{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;
   text-transform:uppercase;padding:4px 9px;border-radius:6px;white-space:nowrap;margin-left:auto}
@@ -46,10 +46,10 @@
 .mv-dim{color:var(--dk-text3)}
 
 .sess-acts{padding:13px 20px;border-top:1px solid var(--dk-border);display:flex;gap:7px;flex-wrap:wrap}
-.sb{border:1px solid var(--dk-border);background:rgba(255,255,255,.04);color:var(--dk-text);
+.sb{border:1px solid var(--dk-border);background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);color:var(--dk-text);
   border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;
   display:inline-flex;align-items:center;gap:6px;font-family:inherit;transition:background .15s}
-.sb:hover{background:rgba(255,255,255,.1)}
+.sb:hover{background:color-mix(in srgb,var(--ink,#fff) 10%,transparent)}
 .sb:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
 .sb-key{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.35);color:#6ee7b7}
 .sb-key:hover{background:rgba(16,185,129,.26)}
@@ -64,9 +64,9 @@
   width:100%;max-width:420px;overflow:hidden}
 .md-h{padding:18px 22px;border-bottom:1px solid var(--dk-border);display:flex;
   align-items:center;justify-content:space-between;gap:12px}
-.md-t{font-size:15px;font-weight:700;color:#fff}
+.md-t{font-size:15px;font-weight:700;color:var(--ink,#fff)}
 .md-x{background:none;border:none;color:var(--dk-text3);font-size:20px;cursor:pointer;line-height:1;padding:4px}
-.md-x:hover{color:#fff}
+.md-x:hover{color:var(--ink,#fff)}
 .md-b{padding:24px 22px;text-align:center}
 
 .qr-frame{background:#fff;border-radius:14px;padding:14px;display:inline-block;min-height:250px;
@@ -84,7 +84,7 @@
   border-radius:12px;padding:16px;text-align:left}
 .danger-box p{font-size:13px;color:var(--dk-text);line-height:1.6;margin:0 0 12px}
 .danger-box input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--dk-border);
-  border-radius:8px;padding:10px 12px;color:#fff;font-size:13px;font-family:inherit}
+  border-radius:8px;padding:10px 12px;color:var(--ink,#fff);font-size:13px;font-family:inherit}
 .danger-box input:focus{outline:2px solid rgba(239,68,68,.5);outline-offset:1px}
 
 .empty{text-align:center;padding:64px 20px;color:var(--dk-text3)}

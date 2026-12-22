@@ -10,7 +10,7 @@
   .stat-card .sl{font-family:var(--mono);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:1px}
   .stat-card.c-cyan .sv{color:var(--cyan)} .stat-card.c-green .sv{color:var(--green)}
   .stat-card.c-yellow .sv{color:var(--yellow)} .stat-card.c-purple .sv{color:var(--purple)}
-  .b-draft{background:rgba(255,255,255,.04);color:var(--text-3);border:1px solid var(--border)}
+  .b-draft{background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);color:var(--text-3);border:1px solid var(--border)}
   .b-draft::before{background:var(--text-3)}
   .b-sent{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(255,184,0,.2)}
   .b-sent::before{background:var(--yellow)}
@@ -20,7 +20,7 @@
   .b-signed::before{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse-dot 2s infinite}
   .b-declined{background:var(--red-d);color:var(--red);border:1px solid rgba(255,59,92,.2)}
   .b-declined::before{background:var(--red)}
-  .b-cancelled{background:rgba(255,255,255,.03);color:var(--text-3);border:1px solid var(--border)}
+  .b-cancelled{background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);color:var(--text-3);border:1px solid var(--border)}
   .b-cancelled::before{background:var(--text-3)}
   .title-cell{font-weight:600;color:var(--text)}
   .title-cell .proj{font-family:var(--mono);font-size:11px;color:var(--text-3);margin-top:2px}

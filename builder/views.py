@@ -1196,18 +1196,10 @@ def superadmin(request):
 
     all_sites = ClientWebsite.objects.select_related('owner')
 
-    stats = {
-        'total_sites': all_sites.count(),
-        'published': all_sites.filter(is_published=True).count(),
-        'premium': all_sites.filter(is_premium=True).count(),
-        'suspended': all_sites.filter(is_suspended=True).count(),
-        'new_week': all_sites.filter(created_at__gte=week_ago).count(),
-        'new_month': all_sites.filter(created_at__gte=month_ago).count(),
-        'total_users': User.objects.count(),
-        'inquiries_total': SiteInquiry.objects.count(),
-        'inquiries_week': SiteInquiry.objects.filter(created_at__gte=week_ago).count(),
-        'ai_calls_week': AiUsageLog.objects.filter(created_at__gte=week_ago).count(),
-    }
+    # Hesabu 10 zilikuwa maswali 10 (~2s). Sasa zinakaa RAM (apps/speed.py
+    # panel_cache) na zinajengwa upya nyuma; orodha ya sites inasomwa kila mara.
+    from apps.speed import panel_cache
+    stats = panel_cache('builder:stats', _superadmin_stats, warm=True)
 
     # Filters + search
     q = (request.GET.get('q') or '').strip()
@@ -1236,6 +1228,30 @@ def superadmin(request):
         'q': q,
         'flt': flt,
     })
+
+
+def _superadmin_stats():
+    from django.db.models import Count, Q
+    from django.utils import timezone
+    from datetime import timedelta
+    now = timezone.now()
+    week_ago = now - timedelta(days=7)
+    month_ago = now - timedelta(days=30)
+    stats = ClientWebsite.objects.aggregate(
+        total_sites=Count('pk'),
+        published=Count('pk', filter=Q(is_published=True)),
+        premium=Count('pk', filter=Q(is_premium=True)),
+        suspended=Count('pk', filter=Q(is_suspended=True)),
+        new_week=Count('pk', filter=Q(created_at__gte=week_ago)),
+        new_month=Count('pk', filter=Q(created_at__gte=month_ago)),
+    )
+    stats.update(
+        total_users=User.objects.count(),
+        inquiries_total=SiteInquiry.objects.count(),
+        inquiries_week=SiteInquiry.objects.filter(created_at__gte=week_ago).count(),
+        ai_calls_week=AiUsageLog.objects.filter(created_at__gte=week_ago).count(),
+    )
+    return stats
 
 
 @login_required

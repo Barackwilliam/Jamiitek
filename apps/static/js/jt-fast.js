@@ -21,6 +21,13 @@
    - Link au fomu yenye data-jt-full au data-jt-skip hupakiwa kawaida.
    - Script za ukurasa zinaendeshwa ndani ya { } ili `const` ile ile
      isilete kosa ukirudi kwenye ukurasa uliotembelea.
+
+   Panel ya staff (/manage/) inatumia faili hili hili: .jt-main yake ina
+   data-jt-scope (njia zinazoshughulikiwa), data-jt-full (njia zinazopakiwa
+   kawaida) na data-jt-instant. Kwa instant, ukurasa uliokwisha kufunguliwa
+   unaonyeshwa PAPO HAPO kutoka kumbukumbu ya browser, kisha nakala mpya
+   inaletwa nyuma na kubadilishwa kimya kimya kama kuna tofauti (na hujaanza
+   kuandika kwenye fomu).
    ============================================================ */
 
 (function () {
@@ -29,9 +36,19 @@
   var main = document.querySelector('.jt-main');
   if (!main || !window.fetch || !window.DOMParser || !history.pushState) return;
 
-  var SCOPE = /^\/chatbot\//;
+  function re(attr, fallback) {
+    var v = main.getAttribute(attr);
+    try { return v ? new RegExp(v, 'i') : fallback; } catch (_) { return fallback; }
+  }
+  var SCOPE = re('data-jt-scope', /^\/chatbot\//);
   // Kurasa zinazopakiwa kawaida (zina kazi zao maalum au zinapakua faili)
-  var FULL = /\/chatbot\/(login|logout|register|setup|connect|webhook|widget|web|simulate|bridge)\b|export|download|\/pdf|\.(pdf|csv|xlsx?|docx?|zip)(\?|$)/i;
+  var FILES = /export|download|\/pdf|\.(pdf|csv|xlsx?|docx?|zip)(\?|$)/i;
+  var FULL = re('data-jt-full', /\/chatbot\/(login|logout|register|setup|connect|webhook|widget|web|simulate|bridge)\b/i);
+  // Ukurasa uliokwisha kuonekana unaonyeshwa papo hapo, mpya inaletwa nyuma
+  var INSTANT = main.hasAttribute('data-jt-instant');
+  var SEEN_TTL = 10 * 60 * 1000, SEEN_MAX = 40;
+  var seen = {};            // url -> {t, html}: kurasa zilizokwisha kuonyeshwa
+  var typed = false;        // umeandika kwenye fomu ya ukurasa huu?
   // GET zenye athari hazipakuliwi mapema (sawa na interaction.js)
   var UNSAFE = /logout|signout|delete|remove|destroy|toggle|suspend|activate|deactivat|disconnect|cancel|reset|approve|reject|verify|resend|restart|clear|purge|pay|checkout|resume|seed|pause|action=/i;
   var TTL = 15000;          // ukurasa uliopakuliwa mapema unatumika ndani ya sekunde 15
@@ -40,7 +57,7 @@
   // Ukurasa uliofunguliwa kawaida ukiwa wa kazi maalum (mf. QR ya
   // WhatsApp inayojiuliza kila sekunde 5), hatuuachi kwa kubadilisha
   // sehemu tu — timer zake zingeendelea. Unaondoka kwa njia ya kawaida.
-  var off = FULL.test(location.pathname);
+  var off = FULL.test(location.pathname) || FILES.test(location.pathname);
 
   var cache = {};           // url -> {t, p}
   var navId = 0;
@@ -97,7 +114,7 @@
 
   function inScope(u) {
     return u.origin === location.origin && SCOPE.test(u.pathname)
-      && !FULL.test(u.pathname + u.search);
+      && !FULL.test(u.pathname + u.search) && !FILES.test(u.pathname + u.search);
   }
 
   function handles(a) {
@@ -145,6 +162,22 @@
         return { kind: 'html', html: html, url: r.url || url, redirected: r.redirected };
       });
     });
+  }
+
+  function remember(url, html) {
+    if (!INSTANT) return;
+    url = url.split('#')[0];
+    seen[url] = { t: Date.now(), html: html };
+    var keys = Object.keys(seen);
+    if (keys.length > SEEN_MAX) {
+      keys.sort(function (a, b) { return seen[a].t - seen[b].t; });
+      delete seen[keys[0]];
+    }
+  }
+
+  function recall(url) {
+    var s = INSTANT && seen[url.split('#')[0]];
+    return s && Date.now() - s.t < SEEN_TTL ? s.html : null;
   }
 
   function take(url) {
@@ -280,6 +313,7 @@
     replaceInner('.jt-topbar', doc);
     replaceInner('#jtSb', doc);
     replaceInner('#jtTabs', doc);   // vichupo vya chini (simu)
+    typed = false;
     var css = swapRange('jtCssA', 'jtCssB', doc);
     main.innerHTML = nm.innerHTML;
     var js = swapRange('jtJsA', 'jtJsB', doc);
@@ -289,10 +323,10 @@
     var anchor = how.hash && document.getElementById(how.hash.slice(1));
     if (anchor && anchor.scrollIntoView) anchor.scrollIntoView();
     else window.scrollTo(0, how.y || 0);
-    try { main.focus({ preventScroll: true }); } catch (_) { /* */ }
+    if (!how.quiet) { try { main.focus({ preventScroll: true }); } catch (_) { /* */ } }
     fadeMessages(main);
     runScripts(scriptsIn(css).concat(scriptsIn([main]), scriptsIn(js))).then(function () {
-      document.dispatchEvent(new CustomEvent('jt:page', { detail: { url: url } }));
+      document.dispatchEvent(new CustomEvent('jt:page', { detail: { url: url, doc: doc } }));
     });
     return true;
   }
@@ -342,10 +376,35 @@
     });
   }
 
+  // Nakala mpya ya ukurasa ulioonyeshwa kutoka kumbukumbu: inabadilishwa
+  // kimya kimya kama ni tofauti, ila kama umeanza kuandika kwenye fomu.
+  function refresh(url, my) {
+    request(url, {}).then(function (res) {
+      if (my !== navId || res.kind !== 'html') return;
+      var old = seen[url.split('#')[0]];
+      remember(res.url, res.html);
+      if (typed || (old && old.html === res.html)) return;
+      var doc = parse(res.html), nm = doc.querySelector('.jt-main');
+      if (!nm || nm.innerHTML === main.innerHTML) return;
+      swap(doc, res.url, { push: false, y: window.scrollY, quiet: true });
+    }).catch(function () { /* nakala iliyopo inabaki */ });
+  }
+
   function go(url, how) {
     var my = ++navId;
     var post = how.method === 'POST';
-    if (post) cache = {};
+    if (post) { cache = {}; seen = {}; }
+    var quick = !post && how.instant !== false && recall(url);
+    if (quick) {
+      var qd = parse(quick);
+      // Taarifa za zamani ("Imehifadhiwa") hazirudishwi
+      Array.prototype.forEach.call(qd.querySelectorAll('.jt-msgs'), function (m) { m.remove(); });
+      if (swap(qd, url, { push: how.push !== false, y: how.y, hash: url.indexOf('#') > -1 ? url.slice(url.indexOf('#')) : '' })) {
+        done(how.el);
+        refresh(url, my);
+        return Promise.resolve();
+      }
+    }
     var p = post ? request(url, how) : (take(url) || request(url, {}));
     return p.then(function (res) {
       if (my !== navId) return;
@@ -356,6 +415,7 @@
       var doc = parse(res.html);
       var hash = url.indexOf('#') > -1 ? url.slice(url.indexOf('#')) : '';
       if (swap(doc, res.url, { push: how.push !== false, y: how.y, hash: hash })) {
+        if (!post || !res.redirected || res.url) remember(res.url, res.html);
         done(how.el);
         return;
       }
@@ -482,6 +542,11 @@
     }
     go(t.url.href, { push: true, method: 'POST', body: fd, form: form, el: s });
   });
+
+  // Ukianza kuandika, nakala mpya haibadilishi ukurasa (usipoteze ulichoandika)
+  document.addEventListener('input', function (e) {
+    if (main.contains(e.target)) typed = true;
+  }, true);
 
   var hoverT = null;
   document.addEventListener('mouseover', function (e) {

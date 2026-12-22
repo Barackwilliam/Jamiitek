@@ -45,7 +45,7 @@
 
 
       {% if websites|length > 1 %}
-      <div style="padding:14px 18px;background:rgba(255,255,255,.02);border-top:1px solid var(--border)">
+      <div style="padding:14px 18px;background:color-mix(in srgb,var(--ink,#fff) 2%,transparent);border-top:1px solid var(--border)">
         <div style="font-family:var(--mono);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--text-3);margin-bottom:10px">
           All {{ websites|length }} websites at once
         </div>
@@ -55,7 +55,7 @@
               style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
           {% csrf_token %}
           <input type="text" name="reason" placeholder="Reason for suspension" required
-                 style="flex:1;min-width:180px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:12.5px">
+                 style="flex:1;min-width:180px;background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:12.5px">
           <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3);white-space:nowrap;cursor:pointer">
             <input type="checkbox" name="notify_client" style="width:15px;height:15px;accent-color:#00d4ff"> Email client
           </label>

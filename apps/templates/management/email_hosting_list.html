@@ -13,7 +13,7 @@
   <div class="col-6 col-md-3"><div class="stat-card" style="--accent:var(--green)"><div class="sc-icon" style="background:var(--green-d);color:var(--green)"><i class="fas fa-circle-check"></i></div><div class="sc-val" style="color:var(--green)">{{ stats.active }}</div><div class="sc-label">Active</div></div></div>
   <div class="col-6 col-md-3"><div class="stat-card" style="--accent:var(--red)"><div class="sc-icon" style="background:var(--red-d);color:var(--red)"><i class="fas fa-ban"></i></div><div class="sc-val" style="color:var(--red)">{{ stats.suspended }}</div><div class="sc-label">Suspended</div></div></div>
   <div class="col-6 col-md-3"><div class="stat-card" style="--accent:var(--yellow)"><div class="sc-icon" style="background:var(--yellow-d);color:var(--yellow)"><i class="fas fa-clock"></i></div><div class="sc-val" style="color:var(--yellow)">{{ expiring|length }}</div><div class="sc-label">Expiring Soon</div></div></div>
-  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:var(--text-3)"><div class="sc-icon" style="background:rgba(255,255,255,0.05);color:var(--text-3)"><i class="fas fa-circle-xmark"></i></div><div class="sc-val" style="color:var(--text-3)">{{ stats.exp_count }}</div><div class="sc-label">Expired</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card" style="--accent:var(--text-3)"><div class="sc-icon" style="background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);color:var(--text-3)"><i class="fas fa-circle-xmark"></i></div><div class="sc-val" style="color:var(--text-3)">{{ stats.exp_count }}</div><div class="sc-label">Expired</div></div></div>
 </div>
 
 {% if expired %}

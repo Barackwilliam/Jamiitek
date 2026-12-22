@@ -9,24 +9,24 @@
 .hwait{background:linear-gradient(140deg,rgba(245,158,11,.12),rgba(245,158,11,.02));
   border:1.5px solid rgba(245,158,11,.3);border-radius:16px;padding:18px 22px;margin-bottom:20px}
 .hwait-h{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:800;
-  color:#fff;margin-bottom:5px;flex-wrap:wrap}
+  color:var(--ink,#fff);margin-bottom:5px;flex-wrap:wrap}
 .hwait-h i{color:#f59e0b}
 .hwait-bad{font-family:var(--mono);font-size:11px;color:#fca5a5;
   background:rgba(239,68,68,.15);border-radius:6px;padding:3px 9px}
-.hwait-sub{font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.6;margin-bottom:13px}
-.hwait-sub code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px}
+.hwait-sub{font-size:12.5px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent);line-height:1.6;margin-bottom:13px}
+.hwait-sub code{background:color-mix(in srgb,var(--ink,#fff) 8%,transparent);padding:2px 6px;border-radius:4px}
 .hwait-row{display:flex;align-items:center;gap:12px;padding:9px 0;
   border-top:1px solid rgba(245,158,11,.14);font-size:13px}
-.hwait-who{color:#fff;font-weight:600;flex:1;min-width:0}
-.hwait-bot{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.35)}
+.hwait-who{color:var(--ink,#fff);font-weight:600;flex:1;min-width:0}
+.hwait-bot{font-family:var(--mono);font-size:11px;color:color-mix(in srgb,var(--ink,#fff) 35%,transparent)}
 .hwait-t{font-family:var(--mono);font-size:11px;color:#fcd34d;white-space:nowrap}
 .hwait-t.late{color:#fca5a5}
 /* ══ DARK THEME OVERRIDE ══════════════════════════════════ */
-.jt-main{background:#080c18 !important}
+.jt-main{background:var(--bg,#080c18) !important}
 :root{
-  --dk-bg:#080c18;--dk-card:#0f1629;--dk-card2:#141d35;
-  --dk-border:rgba(255,255,255,.07);--dk-border2:rgba(255,255,255,.04);
-  --dk-text:rgba(255,255,255,.9);--dk-text2:rgba(255,255,255,.5);--dk-text3:rgba(255,255,255,.28);
+  --dk-bg:var(--bg,#080c18);--dk-card:var(--panel,#0f1629);--dk-card2:var(--panel,#141d35);
+  --dk-border:color-mix(in srgb,var(--ink,#fff) 7%,transparent);--dk-border2:color-mix(in srgb,var(--ink,#fff) 4%,transparent);
+  --dk-text:color-mix(in srgb,var(--ink,#fff) 90%,transparent);--dk-text2:color-mix(in srgb,var(--ink,#fff) 50%,transparent);--dk-text3:color-mix(in srgb,var(--ink,#fff) 28%,transparent);
 }
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
@@ -45,8 +45,8 @@
 .dsc-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px 3px 0 0}
 .dsc-glow{position:absolute;bottom:-18px;right:-18px;width:80px;height:80px;border-radius:50%}
 .dsc-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:12px;position:relative;z-index:1}
-.dsc-val{font-size:34px;font-weight:900;color:#fff;line-height:1;margin-bottom:6px;position:relative;z-index:1}
-.dsc-lbl{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:1.5px;position:relative;z-index:1}
+.dsc-val{font-size:34px;font-weight:900;color:var(--ink,#fff);line-height:1;margin-bottom:6px;position:relative;z-index:1}
+.dsc-lbl{font-family:var(--mono);font-size:9px;color:color-mix(in srgb,var(--ink,#fff) 38%,transparent);text-transform:uppercase;letter-spacing:1.5px;position:relative;z-index:1}
 .dsc-sub{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;margin-top:7px;position:relative;z-index:1}
 
 /* DARK CARD */
@@ -57,13 +57,13 @@
 
 /* FILTER */
 .filter-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:0}
-.f-pill{padding:5px 14px;border-radius:100px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:12px;font-weight:600;color:rgba(255,255,255,.45);cursor:pointer;transition:all .15s;font-family:var(--mono)}
-.f-pill.active{background:rgba(79,70,229,.3);border-color:rgba(79,70,229,.5);color:#fff}
-.f-pill:hover:not(.active){border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.7);background:rgba(255,255,255,.06)}
-.s-box{flex:1;max-width:260px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:9px;padding:7px 13px}
+.f-pill{padding:5px 14px;border-radius:100px;border:1.5px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);background:color-mix(in srgb,var(--ink,#fff) 4%,transparent);font-size:12px;font-weight:600;color:color-mix(in srgb,var(--ink,#fff) 45%,transparent);cursor:pointer;transition:all .15s;font-family:var(--mono)}
+.f-pill.active{background:rgba(79,70,229,.3);border-color:rgba(79,70,229,.5);color:var(--ink,#fff)}
+.f-pill:hover:not(.active){border-color:color-mix(in srgb,var(--ink,#fff) 20%,transparent);color:color-mix(in srgb,var(--ink,#fff) 70%,transparent);background:color-mix(in srgb,var(--ink,#fff) 6%,transparent)}
+.s-box{flex:1;max-width:260px;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);border:1.5px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);border-radius:9px;padding:7px 13px}
 .s-box:focus-within{border-color:rgba(79,70,229,.4);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
-.s-box input{border:none;outline:none;font-size:13px;color:rgba(255,255,255,.85);flex:1;background:transparent}
-.s-box input::placeholder{color:rgba(255,255,255,.25)}
+.s-box input{border:none;outline:none;font-size:13px;color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);flex:1;background:transparent}
+.s-box input::placeholder{color:color-mix(in srgb,var(--ink,#fff) 25%,transparent)}
 
 /* BOT CARD */
 .bot-card{background:var(--dk-card);border:1.5px solid var(--dk-border);border-radius:16px;overflow:hidden;transition:all .2s;position:relative}
@@ -75,17 +75,17 @@
 .bar-draft{background:linear-gradient(90deg,#3b82f6,#06b6d4)}
 .bar-cancelled{background:linear-gradient(90deg,#475569,#64748b)}
 
-.bot-av{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;flex-shrink:0}
+.bot-av{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:var(--ink,#fff);flex-shrink:0}
 .av-active{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
 .av-pending{background:linear-gradient(135deg,#f59e0b,#f97316)}
 .av-suspended{background:linear-gradient(135deg,#ef4444,#f97316)}
 .av-draft{background:linear-gradient(135deg,#3b82f6,#06b6d4)}
 .av-cancelled{background:linear-gradient(135deg,#475569,#94a3b8)}
 
-.bot-name-txt{font-weight:800;font-size:14px;color:rgba(255,255,255,.9);line-height:1.25}
-.bot-meta-txt{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.35);margin-top:3px}
+.bot-name-txt{font-weight:800;font-size:14px;color:color-mix(in srgb,var(--ink,#fff) 90%,transparent);line-height:1.25}
+.bot-meta-txt{font-family:var(--mono);font-size:10px;color:color-mix(in srgb,var(--ink,#fff) 35%,transparent);margin-top:3px}
 
-.ubar{height:5px;background:rgba(255,255,255,.08);border-radius:100px;overflow:hidden;margin:5px 0}
+.ubar{height:5px;background:color-mix(in srgb,var(--ink,#fff) 8%,transparent);border-radius:100px;overflow:hidden;margin:5px 0}
 .ubar-fill{height:100%;border-radius:100px;transition:width 1s ease}
 
 /* ACTION BUTTONS */
@@ -116,25 +116,25 @@
 /* MODAL — explicit light box on dark overlay */
 .modal-ov{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
 .modal-ov.open{display:flex}
-.modal-box{background:#0f1629;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px;max-width:460px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,.6)}
-.modal-box .m-title{font-size:18px;font-weight:800;color:rgba(255,255,255,.9);margin-bottom:6px}
-.modal-box .m-sub{font-size:13px;color:rgba(255,255,255,.45);margin-bottom:18px;line-height:1.5}
-.modal-box .f-label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;color:rgba(255,255,255,.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
-.modal-box .f-input{width:100%;padding:10px 14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:9px;color:rgba(255,255,255,.85);font-family:var(--body);font-size:13.5px;outline:none;transition:all .2s;resize:vertical}
+.modal-box{background:var(--panel,#0f1629);border:1px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);border-radius:18px;padding:28px;max-width:460px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,.6)}
+.modal-box .m-title{font-size:18px;font-weight:800;color:color-mix(in srgb,var(--ink,#fff) 90%,transparent);margin-bottom:6px}
+.modal-box .m-sub{font-size:13px;color:color-mix(in srgb,var(--ink,#fff) 45%,transparent);margin-bottom:18px;line-height:1.5}
+.modal-box .f-label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;color:color-mix(in srgb,var(--ink,#fff) 40%,transparent);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.modal-box .f-input{width:100%;padding:10px 14px;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);border:1.5px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);border-radius:9px;color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--body);font-size:13.5px;outline:none;transition:all .2s;resize:vertical}
 .modal-box .f-input:focus{border-color:rgba(79,70,229,.5);box-shadow:0 0 0 3px rgba(79,70,229,.15)}
-.modal-box .f-input::placeholder{color:rgba(255,255,255,.2)}
-.m-btn-cancel{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);color:rgba(255,255,255,.6);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
-.m-btn-cancel:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85)}
+.modal-box .f-input::placeholder{color:color-mix(in srgb,var(--ink,#fff) 20%,transparent)}
+.m-btn-cancel{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);border:1.5px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);color:color-mix(in srgb,var(--ink,#fff) 60%,transparent);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.m-btn-cancel:hover{background:color-mix(in srgb,var(--ink,#fff) 10%,transparent);color:color-mix(in srgb,var(--ink,#fff) 85%,transparent)}
 .m-btn-danger{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:9px;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;flex:1;justify-content:center}
 .m-btn-danger:hover{opacity:.9;transform:translateY(-1px)}
 
 /* DARK BUTTONS in page */
 .dk-btn-primary{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;border:none;cursor:pointer}
-.dk-btn-primary:hover{opacity:.9;color:#fff;transform:translateY(-1px)}
+.dk-btn-primary:hover{opacity:.9;color:var(--ink,#fff);transform:translateY(-1px)}
 .dk-btn-warning{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;background:linear-gradient(135deg,#d97706,#f59e0b);color:#000;font-size:13px;font-weight:800;text-decoration:none;transition:all .2s;border:none;cursor:pointer;position:relative}
 .dk-btn-warning:hover{opacity:.9;color:#000;transform:translateY(-1px)}
-.dk-btn-ghost{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);color:rgba(255,255,255,.6);font-size:13px;font-weight:600;text-decoration:none;transition:all .2s;cursor:pointer}
-.dk-btn-ghost:hover{background:rgba(255,255,255,.09);color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.18)}
+.dk-btn-ghost{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);border:1.5px solid color-mix(in srgb,var(--ink,#fff) 10%,transparent);color:color-mix(in srgb,var(--ink,#fff) 60%,transparent);font-size:13px;font-weight:600;text-decoration:none;transition:all .2s;cursor:pointer}
+.dk-btn-ghost:hover{background:color-mix(in srgb,var(--ink,#fff) 9%,transparent);color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);border-color:color-mix(in srgb,var(--ink,#fff) 18%,transparent)}
 
 @media(max-width:1200px){.dstats{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:768px){.dstats{grid-template-columns:repeat(2,1fr)}}
@@ -173,16 +173,16 @@
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
       <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#25d366,#00b5d8);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 14px rgba(37,211,102,.3)">🤖</div>
       <div>
-        <div style="font-size:22px;font-weight:800;color:rgba(255,255,255,.92);letter-spacing:-.4px">JamiiBot Manager</div>
-        <div style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:1.5px">AI WhatsApp Bot Platform</div>
+        <div style="font-size:22px;font-weight:800;color:color-mix(in srgb,var(--ink,#fff) 92%,transparent);letter-spacing:-.4px">JamiiBot Manager</div>
+        <div style="font-family:var(--mono);font-size:10px;color:color-mix(in srgb,var(--ink,#fff) 30%,transparent);text-transform:uppercase;letter-spacing:1.5px">AI WhatsApp Bot Platform</div>
       </div>
     </div>
-    <div style="font-size:13px;color:rgba(255,255,255,.45)">Configure, activate, monitor and support all client bots from one place.</div>
+    <div style="font-size:13px;color:color-mix(in srgb,var(--ink,#fff) 45%,transparent)">Configure, activate, monitor and support all client bots from one place.</div>
   </div>
   <div style="display:flex;gap:9px;flex-wrap:wrap">
     <a href="/manage/chatbot/payments/" class="dk-btn-warning" style="position:relative">
       <i class="fas fa-coins"></i> Payments
-      {% if pending_bot_payments > 0 %}<span style="position:absolute;top:-8px;right:-8px;width:19px;height:19px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:900;border:2px solid #080c18">{{ pending_bot_payments }}</span>{% endif %}
+      {% if pending_bot_payments > 0 %}<span style="position:absolute;top:-8px;right:-8px;width:19px;height:19px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:900;border:2px solid var(--bg,#080c18)">{{ pending_bot_payments }}</span>{% endif %}
     </a>
     <a href="/manage/chatbot/clients/" class="dk-btn-ghost"><i class="fas fa-users"></i> Clients</a>
   </div>
@@ -217,7 +217,7 @@
 
 <!-- STAT CARDS -->
 <div class="dstats f1">
-  <div class="dsc" style="background:linear-gradient(135deg,#0d1b12,#0a2010);border:1px solid rgba(16,185,129,.18)">
+  <div class="dsc" style="background:linear-gradient(135deg,var(--panel,#0d1b12),var(--panel,#0a2010));border:1px solid rgba(16,185,129,.18)">
     <div class="dsc-bar" style="background:linear-gradient(90deg,#10b981,#06b6d4)"></div>
     <div class="dsc-glow" style="background:radial-gradient(circle,rgba(16,185,129,.15),transparent 70%)"></div>
     <div class="dsc-ico" style="background:rgba(16,185,129,.12);color:#34d399"><i class="fas fa-robot"></i></div>
@@ -225,7 +225,7 @@
     <div class="dsc-lbl">Active Bots</div>
     <div class="dsc-sub" style="color:#34d399"><span style="width:7px;height:7px;border-radius:50%;background:#10b981;animation:pulse 2s infinite;flex-shrink:0"></span> live now</div>
   </div>
-  <div class="dsc" style="background:linear-gradient(135deg,#12102e,#1a1550);border:1px solid rgba(99,102,241,.2)">
+  <div class="dsc" style="background:linear-gradient(135deg,var(--panel,#12102e),#1a1550);border:1px solid rgba(99,102,241,.2)">
     <div class="dsc-bar" style="background:linear-gradient(90deg,#6366f1,#8b5cf6)"></div>
     <div class="dsc-glow" style="background:radial-gradient(circle,rgba(99,102,241,.15),transparent 70%)"></div>
     <div class="dsc-ico" style="background:rgba(99,102,241,.12);color:#a5b4fc"><i class="fas fa-users"></i></div>
@@ -233,7 +233,7 @@
     <div class="dsc-lbl">Clients</div>
     <div class="dsc-sub" style="color:#a5b4fc"><i class="fas fa-user" style="font-size:9px"></i> registered</div>
   </div>
-  <div class="dsc" style="background:linear-gradient(135deg,#1f1306,#2b1a08);border:1px solid rgba(245,158,11,.2)">
+  <div class="dsc" style="background:linear-gradient(135deg,var(--panel,#1f1306),var(--panel,#2b1a08));border:1px solid rgba(245,158,11,.2)">
     <div class="dsc-bar" style="background:linear-gradient(90deg,#f59e0b,#f97316)"></div>
     <div class="dsc-glow" style="background:radial-gradient(circle,rgba(245,158,11,.15),transparent 70%)"></div>
     <div class="dsc-ico" style="background:rgba(245,158,11,.12);color:#fbbf24"><i class="fas fa-wrench"></i></div>
@@ -241,7 +241,7 @@
     <div class="dsc-lbl">Pending Setup</div>
     <div class="dsc-sub" style="color:#fcd34d"><i class="fas fa-triangle-exclamation" style="font-size:9px"></i> need action</div>
   </div>
-  <div class="dsc" style="background:linear-gradient(135deg,#0b1f14,#0d2b1c);border:1px solid rgba(16,185,129,.18)">
+  <div class="dsc" style="background:linear-gradient(135deg,var(--panel,#0b1f14),var(--panel2,#0d2b1c));border:1px solid rgba(16,185,129,.18)">
     <div class="dsc-bar" style="background:linear-gradient(90deg,#10b981,#059669)"></div>
     <div class="dsc-glow" style="background:radial-gradient(circle,rgba(16,185,129,.15),transparent 70%)"></div>
     <div class="dsc-ico" style="background:rgba(16,185,129,.12);color:#34d399"><i class="fas fa-coins"></i></div>
@@ -249,7 +249,7 @@
     <div class="dsc-lbl">Revenue (TZS)</div>
     <div class="dsc-sub" style="color:#6ee7b7"><i class="fas fa-check" style="font-size:9px"></i> verified</div>
   </div>
-  <div class="dsc" style="background:linear-gradient(135deg,#081428,#0c1d3a);border:1px solid rgba(6,182,212,.18)">
+  <div class="dsc" style="background:linear-gradient(135deg,var(--panel,#081428),var(--panel,#0c1d3a));border:1px solid rgba(6,182,212,.18)">
     <div class="dsc-bar" style="background:linear-gradient(90deg,#06b6d4,#3b82f6)"></div>
     <div class="dsc-glow" style="background:radial-gradient(circle,rgba(6,182,212,.15),transparent 70%)"></div>
     <div class="dsc-ico" style="background:rgba(6,182,212,.12);color:#22d3ee"><i class="fas fa-comments"></i></div>
@@ -278,16 +278,16 @@
         <canvas id="statusChart" style="max-width:100px;max-height:100px;flex-shrink:0"></canvas>
         <div style="flex:1">
           {% for lbl, val, clr in status_rows %}
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)"><span style="width:8px;height:8px;border-radius:50%;background:{{ clr }};display:inline-block;flex-shrink:0"></span>{{ lbl }}</span><strong style="color:rgba(255,255,255,.85);font-family:var(--mono);font-size:13px">{{ val }}</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent)"><span style="width:8px;height:8px;border-radius:50%;background:{{ clr }};display:inline-block;flex-shrink:0"></span>{{ lbl }}</span><strong style="color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--mono);font-size:13px">{{ val }}</strong></div>
           {% empty %}
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)"><span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block"></span>Active</span><strong style="color:rgba(255,255,255,.85);font-family:var(--mono)">{{ active_bots }}</strong></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)"><span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block"></span>Pending</span><strong style="color:rgba(255,255,255,.85);font-family:var(--mono)">{{ pending_bots }}</strong></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block"></span>Suspended</span><strong style="color:rgba(255,255,255,.85);font-family:var(--mono)">{{ suspended_bots }}</strong></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.5)"><span style="width:8px;height:8px;border-radius:50%;background:#3b82f6;display:inline-block"></span>Draft</span><strong style="color:rgba(255,255,255,.85);font-family:var(--mono)">{{ draft_bots }}</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent)"><span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block"></span>Active</span><strong style="color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--mono)">{{ active_bots }}</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent)"><span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block"></span>Pending</span><strong style="color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--mono)">{{ pending_bots }}</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent)"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent)"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block"></span>Suspended</span><strong style="color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--mono)">{{ suspended_bots }}</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--ink,#fff) 50%,transparent)"><span style="width:8px;height:8px;border-radius:50%;background:#3b82f6;display:inline-block"></span>Draft</span><strong style="color:color-mix(in srgb,var(--ink,#fff) 85%,transparent);font-family:var(--mono)">{{ draft_bots }}</strong></div>
           {% endfor %}
-          <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06)">
-            <div style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:1px">Verified Revenue</div>
-            <div style="font-size:20px;font-weight:900;color:rgba(255,255,255,.9);margin-top:4px">TZS {{ total_revenue|floatformat:0 }}</div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink,#fff) 6%,transparent)">
+            <div style="font-family:var(--mono);font-size:9px;color:color-mix(in srgb,var(--ink,#fff) 30%,transparent);text-transform:uppercase;letter-spacing:1px">Verified Revenue</div>
+            <div style="font-size:20px;font-weight:900;color:color-mix(in srgb,var(--ink,#fff) 90%,transparent);margin-top:4px">TZS {{ total_revenue|floatformat:0 }}</div>
           </div>
         </div>
       </div>
@@ -298,14 +298,14 @@
 <!-- BOT LIST -->
 <div id="botList">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px" class="f3">
-    <div style="font-size:16px;font-weight:800;color:rgba(255,255,255,.88)">All Bots <span style="font-weight:400;color:rgba(255,255,255,.3);font-size:13px">({{ all_bots|length }})</span></div>
+    <div style="font-size:16px;font-weight:800;color:color-mix(in srgb,var(--ink,#fff) 88%,transparent)">All Bots <span style="font-weight:400;color:color-mix(in srgb,var(--ink,#fff) 30%,transparent);font-size:13px">({{ all_bots|length }})</span></div>
     <div class="filter-bar">
       <button class="f-pill active" onclick="filterBots('all',this)">All</button>
       <button class="f-pill" onclick="filterBots('active',this)">🟢 Active</button>
       <button class="f-pill" onclick="filterBots('pending',this)">🟡 Pending</button>
       <button class="f-pill" onclick="filterBots('suspended',this)">🔴 Suspended</button>
       <button class="f-pill" onclick="filterBots('draft',this)">⚪ Draft</button>
-      <div class="s-box"><i class="fas fa-search" style="color:rgba(255,255,255,.25);font-size:12px"></i><input type="text" placeholder="Search bots, clients..." oninput="searchBots(this.value)"></div>
+      <div class="s-box"><i class="fas fa-search" style="color:color-mix(in srgb,var(--ink,#fff) 25%,transparent);font-size:12px"></i><input type="text" placeholder="Search bots, clients..." oninput="searchBots(this.value)"></div>
     </div>
   </div>
 
@@ -316,10 +316,10 @@
         <div class="bot-card-bar bar-{{ bot.status }}"></div>
 
         <!-- TOP ROW -->
-        <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:13px">
+        <div style="padding:16px 20px;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent);display:flex;align-items:center;gap:13px">
           <div class="bot-av av-{{ bot.status }}">{{ bot.bot_name|first|upper }}</div>
           <div style="flex:1;min-width:0">
-            <div class="bot-name-txt">{{ bot.bot_name }} <span style="font-weight:400;color:rgba(255,255,255,.35);font-size:12px">— {{ bot.business_name }}</span></div>
+            <div class="bot-name-txt">{{ bot.bot_name }} <span style="font-weight:400;color:color-mix(in srgb,var(--ink,#fff) 35%,transparent);font-size:12px">— {{ bot.business_name }}</span></div>
             <div class="bot-meta-txt">{{ bot.client.full_name }} · {{ bot.client.email }}</div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
               <span class="badge b-{{ bot.status }}">{{ bot.status|capfirst }}</span>
@@ -333,18 +333,18 @@
               {% endif %}
             </div>
           </div>
-          <div style="text-align:center;flex-shrink:0;padding-left:8px;border-left:1px solid rgba(255,255,255,.06)">
+          <div style="text-align:center;flex-shrink:0;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--ink,#fff) 6%,transparent)">
             <div style="font-family:var(--mono);font-size:22px;font-weight:800;color:#a5b4fc">{{ bot.conv_count }}</div>
-            <div style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.5px">convos</div>
+            <div style="font-family:var(--mono);font-size:9px;color:color-mix(in srgb,var(--ink,#fff) 28%,transparent);text-transform:uppercase;letter-spacing:.5px">convos</div>
           </div>
         </div>
 
         <!-- SUBSCRIPTION ROW -->
-        <div style="padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.05)">
+        <div style="padding:12px 20px;border-bottom:1px solid color-mix(in srgb,var(--ink,#fff) 5%,transparent)">
           {% with sub=bot.subscription %}
           {% if sub %}
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-            <span style="font-size:12px;font-weight:700;color:rgba(255,255,255,.7)">{{ sub.plan.name }}</span>
+            <span style="font-size:12px;font-weight:700;color:color-mix(in srgb,var(--ink,#fff) 70%,transparent)">{{ sub.plan.name }}</span>
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-family:var(--mono);font-size:10px;color:{% if sub.days_remaining <= 3 %}#f87171{% elif sub.days_remaining <= 7 %}#fbbf24{% else %}rgba(255,255,255,.35){% endif %}">{% if sub.days_remaining is not None %}{{ sub.days_remaining }}d left{% endif %}</span>
               <span class="badge b-{{ sub.status }}">{{ sub.status|capfirst }}</span>
@@ -352,12 +352,12 @@
           </div>
           {% if not sub.plan.is_unlimited %}
           <div class="ubar"><div class="ubar-fill" style="width:{{ sub.usage_percent }}%;background:{% if sub.usage_percent >= 90 %}#ef4444{% elif sub.usage_percent >= 70 %}#f59e0b{% else %}#10b981{% endif %}"></div></div>
-          <div style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.3);margin-top:3px">{{ sub.messages_used }} / {{ sub.plan.msg_limit }} msgs · {{ sub.usage_percent }}% used</div>
+          <div style="font-family:var(--mono);font-size:9px;color:color-mix(in srgb,var(--ink,#fff) 30%,transparent);margin-top:3px">{{ sub.messages_used }} / {{ sub.plan.msg_limit }} msgs · {{ sub.usage_percent }}% used</div>
           {% else %}
           <div style="font-family:var(--mono);font-size:10px;color:#34d399">∞ Unlimited messages</div>
           {% endif %}
           {% else %}
-          <div style="font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.25)">No subscription found</div>
+          <div style="font-family:var(--mono);font-size:11px;color:color-mix(in srgb,var(--ink,#fff) 25%,transparent)">No subscription found</div>
           {% endif %}
           {% endwith %}
         </div>
@@ -380,10 +380,10 @@
     </div>
     {% empty %}
     <div class="col-12">
-      <div style="text-align:center;padding:56px 20px;background:rgba(255,255,255,.02);border-radius:16px;border:1.5px dashed rgba(255,255,255,.08)">
+      <div style="text-align:center;padding:56px 20px;background:color-mix(in srgb,var(--ink,#fff) 2%,transparent);border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--ink,#fff) 8%,transparent)">
         <div style="font-size:44px;opacity:.15;margin-bottom:14px">🤖</div>
-        <div style="font-size:15px;font-weight:700;color:rgba(255,255,255,.4)">No bots registered yet</div>
-        <div style="font-size:13px;color:rgba(255,255,255,.2);margin-top:6px">Clients register at <code style="background:rgba(255,255,255,.06);padding:2px 8px;border-radius:5px;color:rgba(255,255,255,.4)">jamiitek.com/chatbot/register/</code></div>
+        <div style="font-size:15px;font-weight:700;color:color-mix(in srgb,var(--ink,#fff) 40%,transparent)">No bots registered yet</div>
+        <div style="font-size:13px;color:color-mix(in srgb,var(--ink,#fff) 20%,transparent);margin-top:6px">Clients register at <code style="background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);padding:2px 8px;border-radius:5px;color:color-mix(in srgb,var(--ink,#fff) 40%,transparent)">jamiitek.com/chatbot/register/</code></div>
       </div>
     </div>
     {% endfor %}
@@ -416,7 +416,7 @@ const cd={{ chart_data|safe }};
 new Chart(document.getElementById('msgChart').getContext('2d'),{
   type:'bar',
   data:{labels:cd.map(d=>d.date),datasets:[{data:cd.map(d=>d.count),backgroundColor:cd.map(d=>d.count>5?'rgba(99,102,241,.75)':d.count>2?'rgba(99,102,241,.45)':'rgba(99,102,241,.2)'),borderColor:'#6366f1',borderWidth:1.5,borderRadius:5,borderSkipped:false}]},
-  options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(8,12,24,.97)',borderColor:'rgba(99,102,241,.3)',borderWidth:1,padding:10,callbacks:{label:c=>' '+c.parsed.y+' messages'}}},scales:{x:{grid:{display:false},ticks:{color:'rgba(255,255,255,.3)'}},y:{grid:{color:'rgba(255,255,255,.05)'},min:0,ticks:{stepSize:1,color:'rgba(255,255,255,.3)'}}}}
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(8,12,24,.97)',borderColor:'rgba(99,102,241,.3)',borderWidth:1,padding:10,callbacks:{label:c=>' '+c.parsed.y+' messages'}}},scales:{x:{grid:{display:false},ticks:{color:'color-mix(in srgb,var(--ink,#fff) 30%,transparent)'}},y:{grid:{color:'color-mix(in srgb,var(--ink,#fff) 5%,transparent)'},min:0,ticks:{stepSize:1,color:'color-mix(in srgb,var(--ink,#fff) 30%,transparent)'}}}}
 });
 new Chart(document.getElementById('statusChart').getContext('2d'),{
   type:'doughnut',

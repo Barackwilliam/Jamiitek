@@ -45,7 +45,7 @@
   .ed-s .t i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:11.5px}
   .ed-s .n{font-family:var(--head);font-size:28px;font-weight:800;letter-spacing:-.03em;margin-top:10px;line-height:1}
   .ed-s .n small{font-size:14px;font-weight:600;color:var(--text-3);margin-left:4px}
-  .ed-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.06);margin-top:12px;overflow:hidden}
+  .ed-bar{height:5px;border-radius:5px;background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);margin-top:12px;overflow:hidden}
   .ed-bar i{display:block;height:100%;border-radius:5px}
 
   /* ── Tahadhari ── */
@@ -85,12 +85,12 @@
   .ed-row summary:hover{background:var(--card-s)}
   .ed-row[open] summary{background:var(--card-s)}
   .ed-av{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:13px;
-    background:rgba(255,255,255,.06);color:var(--text-2)}
+    background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);color:var(--text-2)}
   .ed-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ed-who span{display:block;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ed-subj{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ed-cat{display:inline-block;margin-top:4px;font-family:var(--mono);font-size:9.5px;letter-spacing:.8px;
-    text-transform:uppercase;color:var(--text-3);padding:2px 7px;border-radius:5px;background:rgba(255,255,255,.04)}
+    text-transform:uppercase;color:var(--text-3);padding:2px 7px;border-radius:5px;background:color-mix(in srgb,var(--ink,#fff) 4%,transparent)}
   .ed-time{font-size:12.5px;color:var(--text-2);text-align:right}
   .ed-time span{display:block;font-size:11px;color:var(--text-3)}
   .ed-car{color:var(--text-3);font-size:11px;transition:transform .2s}
@@ -98,7 +98,7 @@
 
   .ed-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
   .ed-pill i{font-size:9.5px}
-  .st-sent,.st-deferred{background:rgba(255,255,255,.06);color:var(--text-2)}
+  .st-sent,.st-deferred{background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);color:var(--text-2)}
   .st-deferred{background:var(--warnd);color:var(--warn)}
   .st-delivered{background:var(--okd);color:var(--ok)}
   .st-opened,.st-clicked{background:var(--blued);color:var(--blue)}
@@ -206,7 +206,7 @@
 <!-- TAKWIMU -->
 <div class="ed-stats">
   <div class="ed-s">
-    <div class="t"><i class="fas fa-paper-plane" style="background:rgba(255,255,255,.06);color:var(--text-2)"></i> Zimetumwa</div>
+    <div class="t"><i class="fas fa-paper-plane" style="background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);color:var(--text-2)"></i> Zimetumwa</div>
     <div class="n">{{ stats.total }}<small>{% if f.days != '0' %}siku {{ f.days }}{% else %}jumla{% endif %}</small></div>
   </div>
   <div class="ed-s">
@@ -224,7 +224,7 @@
     <div class="n" style="color:{% if stats.problem %}var(--bad){% else %}var(--text-3){% endif %}">{{ stats.problem }}</div>
   </div>
   <div class="ed-s">
-    <div class="t"><i class="fas fa-hourglass-half" style="background:rgba(255,255,255,.06);color:var(--text-2)"></i> Zinasubiri jibu</div>
+    <div class="t"><i class="fas fa-hourglass-half" style="background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);color:var(--text-2)"></i> Zinasubiri jibu</div>
     <div class="n" style="color:var(--text-2)">{{ stats.pending }}</div>
   </div>
 </div>
