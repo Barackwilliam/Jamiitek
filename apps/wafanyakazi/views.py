@@ -209,7 +209,7 @@ def seo_report(request):
         change.b_ctr = round((change.before or {}).get('ctr', 0) * 100, 1)
         change.a_ctr = round((change.after or {}).get('ctr', 0) * 100, 1)
     return render(request, 'wafanyakazi/seo.html', {
-        'nav': 'seo', 'title': 'SEO — Google Search Console',
+        'nav': 'seo', 'title': 'SEO ya Google',
         'configured': gsc.is_configured(), 'site_url': gsc.site_url(),
         'service_email': (gsc.credentials() or {}).get('client_email', ''),
         'r': latest, 'change': change, 'trend': _trend(history),
