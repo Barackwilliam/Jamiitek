@@ -229,51 +229,7 @@ button{cursor:pointer;border:0;background:none}
 .k-birds path{fill:none;stroke:#2A2440;stroke-width:1.6;stroke-linecap:round}
 @keyframes fly{from{transform:translateX(-80px)}to{transform:translateX(105vw)}}
 
-/* ═══ FOOTER (navy, si nyeusi) ════════════════════════════════ */
-.ft{position:relative;background:var(--navy-d);padding:64px 0 26px;overflow:hidden;color:#AFBBD1}
-.news{display:grid;gap:16px;align-items:center;padding:clamp(20px,3vw,32px);border-radius:22px;background:linear-gradient(120deg,rgba(245,166,35,.14),rgba(34,184,224,.08));border:1px solid var(--line-l);margin-bottom:56px}
-.news>*{min-width:0}
-@media (min-width:900px){.news{grid-template-columns:1fr 1.1fr}}
-.news h3{color:#fff;font-size:clamp(19px,1vw + 14px,25px);letter-spacing:-.03em}
-.news p{font-size:14.5px;margin-top:4px}
-.news__f{display:flex;flex-direction:column;gap:8px;width:100%}
-.news__in{width:100%;min-width:0;height:50px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.14);outline:0;background:rgba(255,255,255,.06);color:#fff}
-.news__in::placeholder{color:#8392AE}
-.news__in:focus{border-color:var(--amber)}
-.news__f .btn{width:100%;border-radius:14px}
-.news .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.news__msg{min-height:0;margin-top:8px;font-size:14px}
-.news__msg:empty{display:none}
-.news__msg.is-ok{color:#5BE694}
-.news__msg.is-err{color:#FFB08C}
-@media (min-width:560px){
-  .news__f{flex-direction:row;padding:6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
-  .news__in{flex:1;height:46px;border:0;background:none;border-radius:999px}
-  .news__f .btn{width:auto;border-radius:999px;min-height:46px}
-}
-.fgrid{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (min-width:900px){.fgrid{grid-template-columns:1.6fr repeat(4,1fr)}}
-.fab{grid-column:1/-1}
-@media (min-width:900px){.fab{grid-column:auto}}
-.ft .brand{color:#fff}
-.fab p{margin:16px 0;max-width:320px;font-size:14.5px}
-.fst{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(37,211,102,.1);font:600 11.5px var(--mono);color:#5BE694}
-.fst i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:ping 2s infinite}
-.fsoc{display:flex;gap:8px;margin-top:18px}
-.fsoc a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.07);color:#D0D8E6;transition:all .25s}
-.fsoc a:hover{background:var(--gold);color:var(--navy-d)}
-.fsoc svg{width:17px;height:17px}
-.fcol h4{margin-bottom:14px;font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#fff}
-.fcol ul{display:grid;gap:9px;font-size:14.5px}
-.fcol a:hover{color:var(--amber)}
-.fct li{display:flex;gap:9px;align-items:flex-start;overflow-wrap:anywhere}
-.fct svg{width:15px;height:15px;flex:none;margin-top:4px;color:var(--gold)}
-.pay{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.pay span{padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.07);font:600 11.5px 'Inter';color:#D3DAE6}
-.giant{margin:56px 0 8px;font:800 clamp(56px,18vw,280px)/.8 'Sora',sans-serif;letter-spacing:-.07em;text-align:center;white-space:nowrap;user-select:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.fbot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding-top:20px;border-top:1px solid var(--line-l);font-size:13px}
-.fbot a:hover{color:#fff}
+/* ═══ FOOTER: imehamia css/jt-footer.css (inapakiwa pia na company profile) ═══ */
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
