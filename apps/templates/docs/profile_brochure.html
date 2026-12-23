@@ -11,6 +11,8 @@
 <meta property="og:description" content="{{ ui.desc }}">
 <meta property="og:image" content="https://www.jamiitek.com{% static 'profile/jt-d.jpg' %}">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="{% static 'css/jt-nav.css' %}">
+<link rel="stylesheet" href="{% static 'css/jt-footer.css' %}">
 <style>
 @font-face{font-family:'Space Grotesk';font-weight:300 700;font-display:swap;src:url({% static 'fonts/space-grotesk.woff2' %}) format('woff2')}
 @font-face{font-family:'DM Sans';font-weight:100 1000;font-display:swap;src:url({% static 'fonts/dm-sans.woff2' %}) format('woff2')}
@@ -21,7 +23,7 @@ body{background:#cfd3da;font-family:'DM Sans',sans-serif;color:var(--ink);-webki
 img{display:block}
 .pg{position:relative;width:794px;height:1123px;margin:0 auto 24px;overflow:hidden;background:#fff}
 .g{font-family:'Space Grotesk',sans-serif}
-p{font-size:12.5px;line-height:1.65;color:var(--txt)}
+:where(.book) p{font-size:12.5px;line-height:1.65;color:var(--txt)}
 .shot{overflow:hidden}.shot img{width:100%;height:100%;object-fit:cover;object-position:top}
 .fn{position:absolute;left:56px;right:56px;bottom:32px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
 .fn b{font:700 13px 'Space Grotesk';color:var(--b)}
@@ -439,27 +441,27 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
 .cv-dv,.dv2{display:contents}
 /* ═ kitufe cha kupakua kinachoelea ═ */
 @media screen{.book{padding-bottom:120px}}
-.fab{position:fixed;left:50%;bottom:22px;z-index:60;display:flex;align-items:center;gap:12px;padding:9px 22px 9px 9px;border-radius:100px;text-decoration:none;color:#fff;
+.pfab{position:fixed;left:50%;bottom:22px;z-index:60;display:flex;align-items:center;gap:12px;padding:9px 22px 9px 9px;border-radius:100px;text-decoration:none;color:#fff;
  background:linear-gradient(135deg,#FF8A4C,#FF5A1F 55%,#F04A10);box-shadow:0 16px 36px rgba(240,74,16,.42),0 4px 10px rgba(11,21,48,.18),inset 0 1px 0 rgba(255,255,255,.35);
  transform:translateX(-50%);animation:fabIn .7s cubic-bezier(.2,.9,.25,1.2) .4s both;transition:transform .25s cubic-bezier(.2,.9,.3,1.3),box-shadow .25s;-webkit-tap-highlight-color:transparent;overflow:hidden}
-.fab::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid rgba(255,107,44,.65);animation:fabRing 2.6s ease-out 1.4s infinite;pointer-events:none}
-.fab::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:fabShine 4s ease-in-out 1.6s infinite;pointer-events:none}
-.fab:hover{transform:translateX(-50%) translateY(-3px);box-shadow:0 22px 44px rgba(240,74,16,.5),0 6px 14px rgba(11,21,48,.2)}
-.fab:active{transform:translateX(-50%) scale(.96)}
+.pfab::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid rgba(255,107,44,.65);animation:fabRing 2.6s ease-out 1.4s infinite;pointer-events:none}
+.pfab::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:fabShine 4s ease-in-out 1.6s infinite;pointer-events:none}
+.pfab:hover{transform:translateX(-50%) translateY(-3px);box-shadow:0 22px 44px rgba(240,74,16,.5),0 6px 14px rgba(11,21,48,.2)}
+.pfab:active{transform:translateX(-50%) scale(.96)}
 .fab-i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#F04A10;flex:none;box-shadow:0 4px 10px rgba(11,21,48,.15)}
 .fab-i svg{width:22px;height:22px;animation:fabBob 1.8s ease-in-out 1.2s infinite}
 .fab-t b{display:block;font:700 15.5px/1.15 'Space Grotesk';letter-spacing:-.01em;white-space:nowrap}
 .fab-t small{display:block;font:500 11px 'DM Sans';opacity:.88;white-space:nowrap;margin-top:1px}
-.fab.busy .fab-i svg{animation:fabDrop .7s ease-in infinite}
-.fab.done{background:linear-gradient(135deg,#22C55E,#15803D);box-shadow:0 16px 36px rgba(21,128,61,.4)}
-.fab.done::before{border-color:rgba(34,197,94,.6)}.fab.done .fab-i{color:#15803D}
+.pfab.busy .fab-i svg{animation:fabDrop .7s ease-in infinite}
+.pfab.done{background:linear-gradient(135deg,#22C55E,#15803D);box-shadow:0 16px 36px rgba(21,128,61,.4)}
+.pfab.done::before{border-color:rgba(34,197,94,.6)}.pfab.done .fab-i{color:#15803D}
 @keyframes fabIn{from{opacity:0;transform:translateX(-50%) translateY(90px) scale(.8)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 @keyframes fabRing{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18,1.45)}}
 @keyframes fabShine{0%,70%{left:-60%}100%{left:130%}}
 @keyframes fabBob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
 @keyframes fabDrop{0%{transform:translateY(-8px);opacity:0}40%{opacity:1}100%{transform:translateY(8px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.fab,.fab::before,.fab::after,.fab-i svg{animation:none!important}}
-@media print{.fab{display:none}}
+@media (prefers-reduced-motion:reduce){.pfab,.pfab::before,.pfab::after,.fab-i svg{animation:none!important}}
+@media print{.pfab{display:none}}
 
 /* ═ SIMU: kurasa zinapangika upya, maandishi kwa ukubwa wa kusomeka ═ */
 @media screen and (max-width:760px){
@@ -469,12 +471,12 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
  .book{padding:0 0 120px}
  .book .pg{zoom:1;width:auto;height:auto;margin:0 0 8px;padding:34px 20px 66px;border-radius:0;box-shadow:none}
  .book .pg .fn{left:20px;right:20px;bottom:22px;font-size:9.5px}
- p{font-size:14px;line-height:1.65}
+ :where(.book) p{font-size:14px;line-height:1.65}
  .h{font-size:36px}
  .sub{font-size:14px}
  .pt li{font-size:13px}
  .pt li::before{top:9px}
- .fab{bottom:16px;padding:8px 20px 8px 8px}
+ .pfab{bottom:16px;padding:8px 20px 8px 8px}
  .fab-i{width:40px;height:40px}
  .fab-t b{font-size:14.5px}
 
@@ -669,13 +671,21 @@ p{font-size:12.5px;line-height:1.65;color:var(--txt)}
  #d12 .qr span{font-size:13px}
  #d12 .end{position:relative;order:7;height:auto;margin:30px -20px 0;padding:46px 20px 26px;flex-direction:column;align-items:flex-start;gap:6px;clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);font-size:11.5px}
 }
+/* ═ header, sidebar na footer za tovuti (jt-nav.css, jt-footer.css) ═ */
+@media screen{body{padding-top:72px}}
+.tb{position:static!important}
+.tb-t{color:#C9D4FF;font-size:13px;font-weight:600}
+.ft{margin-top:8px}
+@media print{.hdr,.side,.scrim,.ft{display:none!important}}
 </style></head><body>
-<div class="tb"><a class="tb-b" href="/"><img src="{% static 'profile/logo.png' %}" alt="">{{ profile.short_name }}</a>
+{% include 'site/_header.html' %}
+<div class="tb"><span class="tb-t">{{ ui.doc }} · {{ period }}</span>
   <a class="tb-l" href="{{ ui.switch_url }}">{{ ui.switch }}</a></div>
 <main class="book">
 {% include pages_template %}
 </main>
-<a class="fab" id="fab" href="{% url 'company_profile_pdf' %}{% if lang == 'sw' %}?lang=sw{% endif %}" download>
+{% include 'site/_footer.html' %}
+<a class="pfab" id="fab" href="{% url 'company_profile_pdf' %}{% if lang == 'sw' %}?lang=sw{% endif %}" download>
   <span class="fab-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg></span>
   <span class="fab-t"><b>{{ ui.dl }}</b><small>{{ ui.doc }} · {{ ui.pages }}</small></span>
 </a>
@@ -688,4 +698,6 @@ b.addEventListener('click',function(){if(b.classList.contains('busy'))return;b.c
 setTimeout(function(){b.classList.remove('busy');b.classList.add('done');t.textContent=L.done},2200);
 setTimeout(function(){b.classList.remove('done');t.textContent=L.dl},5200)})})();
 </script>
+<script src="{% static 'js/jt-nav.js' %}"></script>
+<script src="{% static 'js/jt-site.js' %}"></script>
 </body></html>
