@@ -156,3 +156,15 @@ class ServicesAdminTest(TestCase):
             self.assertEqual(r.status_code, 200)
             self.assertIn('Inaleta data mpya', r.content.decode())
             gate.set()
+
+
+class PublicSidebarLinksTest(TestCase):
+    """William (Des 24 2026): "Kwenye sidebar ya jamiitek ongeza kitufe cha scan website na studio"."""
+
+    def test_sidebar_links_to_scan_and_studio(self):
+        for path in ('/', '/blog/'):
+            html = self.client.get(path).content.decode()
+            self.assertIn('href="https://scan.jamiitek.co.tz/"', html, path)
+            self.assertIn('href="https://studio.jamiitek.co.tz/"', html, path)
+            self.assertIn('Scan Website', html)
+            self.assertIn('AI Studio', html)
