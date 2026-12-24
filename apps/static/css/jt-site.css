@@ -65,7 +65,7 @@ button{cursor:pointer;border:0;background:none}
   --half:radial-gradient(420px 300px at 85% 10%,rgba(255,255,255,.18),transparent 60%),radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.2px) 0 0/18px 18px,linear-gradient(150deg,#2E5BFF,#1B3FD1 50%,#14214A);
   color:var(--ink);background:#fff;box-shadow:0 0 0 1px #CCD8EB,0 30px 60px -34px rgba(15,42,158,.55)}
 .wrap .bleed h2,.wrap .bleed h3{color:var(--ink)}
-.wrap .bleed .eyebrow,.wrap .bleed .jl__tag{color:#1B3FD1}
+.wrap .bleed .eyebrow{color:#1B3FD1}
 .wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 24px -10px rgba(27,63,209,.7)}
 /* AI core: picha kushoto kwenye bluu, kadi ya maelezo kulia kwenye nyeupe */
 .wrap .bleed.eco{column-gap:72px}
@@ -127,7 +127,6 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed .tld.on{border-color:#1B3FD1;background:#E8EEFF}.wrap .bleed .tld.on b{color:#1B3FD1}
 /* JamiiLite */
 .wrap .bleed .jl__more{color:#1B3FD1}
-.wrap .bleed .jl__st span{background:rgba(255,255,255,.6)}
 /* AI core */
 .wrap .bleed.eco::before{opacity:0}
 .wrap .bleed .eco__orb--1{border:2px solid rgba(27,63,209,.5);box-shadow:none}
