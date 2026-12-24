@@ -381,3 +381,71 @@ class HealthCheckSkipTest(TestCase):
         conn._jt_finished_at = _time.monotonic() - speed.HEALTH_SKIP_SECONDS - 1
         speed._skip_recent_health_check()
         self.assertFalse(conn.health_check_done)
+
+
+# ══════════════════════════════════════════════════════════════
+#  Miunganisho ya database (Des 22-23 2026: Supabase ilifika 15)
+# ══════════════════════════════════════════════════════════════
+@override_settings(**PAGE_ON)
+class RefreshLimitTest(TestCase):
+    """Crawler ikipita kurasa nyingi za zamani, ni chache tu zinajengwa nyuma kwa pamoja."""
+
+    def setUp(self):
+        _ping_off(self)
+        caches['pages'].clear()
+        caches['local'].clear()
+        from apps import page_cache
+        page_cache._refreshing.clear()
+        self.addCleanup(page_cache._refreshing.clear)
+
+    def test_many_stale_pages_start_at_most_two_background_rebuilds(self):
+        pages = ['/About/', '/contact/', '/service/', '/get-started/', '/bot/']
+        for p in pages:
+            self.client.get(p)                                 # zote ziko cache
+        with override_settings(PAGE_CACHE_FRESH_SECONDS=0), \
+                mock.patch('apps.page_cache.threading.Thread') as thread:
+            for p in pages:
+                resp = _Client().get(p)
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp['X-Page-Cache'], 'HIT')  # mgeni anapewa wa zamani
+        self.assertEqual(thread.call_count, 2)
+
+    def test_slot_frees_after_rebuild_finishes(self):
+        from apps import page_cache
+        self.client.get('/About/')
+        with override_settings(PAGE_CACHE_FRESH_SECONDS=0), \
+                mock.patch('apps.page_cache.threading.Thread') as thread:
+            page_cache._refreshing.update({'a', 'b'})          # mbili zinajengwa
+            _Client().get('/About/')
+            self.assertEqual(thread.call_count, 0)
+            page_cache._refreshing.clear()                     # zimemaliza
+            _Client().get('/About/')
+            self.assertEqual(thread.call_count, 1)
+
+
+class PoolModeTest(TestCase):
+    PG = 'django.db.backends.postgresql'
+
+    def test_port_6543_turns_off_server_side_cursors(self):
+        from jamiitek.db_pool import apply_pool_mode
+        db = apply_pool_mode({'ENGINE': self.PG, 'PORT': '6543'}, {})
+        self.assertTrue(db['DISABLE_SERVER_SIDE_CURSORS'])
+        db = apply_pool_mode({'ENGINE': self.PG, 'PORT': 6543}, {})     # dj_database_url: int
+        self.assertTrue(db['DISABLE_SERVER_SIDE_CURSORS'])
+
+    def test_session_mode_unchanged(self):
+        from jamiitek.db_pool import apply_pool_mode
+        db = apply_pool_mode({'ENGINE': self.PG, 'PORT': '5432'}, {})
+        self.assertNotIn('DISABLE_SERVER_SIDE_CURSORS', db)
+
+    def test_env_overrides_port(self):
+        from jamiitek.db_pool import apply_pool_mode
+        db = apply_pool_mode({'ENGINE': self.PG, 'PORT': '5432'}, {'DB_POOL_MODE': 'transaction'})
+        self.assertTrue(db['DISABLE_SERVER_SIDE_CURSORS'])
+        db = apply_pool_mode({'ENGINE': self.PG, 'PORT': '6543'}, {'DB_POOL_MODE': 'session'})
+        self.assertNotIn('DISABLE_SERVER_SIDE_CURSORS', db)
+
+    def test_sqlite_untouched(self):
+        from jamiitek.db_pool import apply_pool_mode
+        db = apply_pool_mode({'ENGINE': 'django.db.backends.sqlite3', 'PORT': '6543'}, {})
+        self.assertNotIn('DISABLE_SERVER_SIDE_CURSORS', db)

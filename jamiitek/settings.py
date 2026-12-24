@@ -220,6 +220,10 @@ else:
         }
     }
 
+# Port 6543 (transaction pooler ya Supabase): jamiitek/db_pool.py
+from jamiitek.db_pool import apply_pool_mode  # noqa: E402
+apply_pool_mode(DATABASES['default'], os.environ)
+
 # Nenosiri: Argon2id kwanza (apps/hashers.py, ~10x haraka kwenye CPU ndogo ya Render).
 # PBKDF2 inabaki ili nenosiri za zamani ziendelee kufanya kazi; Django inazibadilisha
 # kuwa Argon2 mtu akiingia. USIONDOE PBKDF2 hadi kila akaunti iwe imeingia upya.
