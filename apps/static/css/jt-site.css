@@ -56,6 +56,59 @@ button{cursor:pointer;border:0;background:none}
 @media (min-width:1000px){.wrap .bleed{--gap:16px;border-radius:36px}}
 .wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 26px -10px rgba(255,107,44,.75)}
 .wrap .bleed.dom__card::before,.wrap .bleed.jl__card::before{opacity:.6;background-image:radial-gradient(rgba(255,255,255,.12) 1.2px,transparent 1.2px);background-size:18px 18px}
+/* Kompyuta (1000px+): "Pande mbili" (A, chaguo la William Dec 24 2026).
+   Card nyeupe: nusu moja maandishi ya navy, nusu nyingine bluu nzito yenye picha. Pande zinapishana:
+   AI core (bluu kushoto), Domains (kulia), JamiiLite (kushoto), Website Development (kulia).
+   Bluu ni pseudo-element nyuma ya maudhui; mpaka wake unahesabiwa kutoka safu za grid. */
+@media (min-width:1000px){
+.wrap .bleed{--grad:linear-gradient(100deg,#2E5BFF,#1B3FD1);--m-l:#2A3756;--t-l:#14203A;--line-l:rgba(27,63,209,.3);
+  --half:radial-gradient(420px 300px at 85% 10%,rgba(255,255,255,.18),transparent 60%),radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.2px) 0 0/18px 18px,linear-gradient(150deg,#2E5BFF,#1B3FD1 50%,#14214A);
+  color:var(--ink);background:#fff;box-shadow:0 0 0 1px #CCD8EB,0 30px 60px -34px rgba(15,42,158,.55)}
+.wrap .bleed h2,.wrap .bleed h3{color:var(--ink)}
+.wrap .bleed .eyebrow,.wrap .bleed .jl__tag{color:#1B3FD1}
+.wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 24px -10px rgba(27,63,209,.7)}
+/* AI core: picha kushoto kwenye bluu, kadi ya maelezo kulia kwenye nyeupe */
+.wrap .bleed.eco{column-gap:72px}
+.wrap .bleed.eco::before{inset:0 auto 0 0;width:calc(var(--bx) + (100% - 2 * var(--bx) - 72px) * .55 + 36px);opacity:1;background:var(--half)}
+.wrap .bleed .eco__card{background:#F3F6FF;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px #D6E0F5}
+.wrap .bleed .eco__tabs{background:#E3EAFB}
+.wrap .bleed .eco__tabs button{color:#2A3756}
+.wrap .bleed .eco__tabs button[aria-selected=true]{background:#1B3FD1;color:#fff;box-shadow:none}
+.wrap .bleed .eco__tabs button[aria-selected=true] i{box-shadow:0 0 0 2px #fff}
+.wrap .bleed .eco__pane h2{color:var(--ink)}
+.wrap .bleed .eco__pane>p{color:#2A3756}
+.wrap .bleed .eco__demo{background:#0B1730;box-shadow:none}
+.wrap .bleed .eco__go{color:color-mix(in srgb,var(--c) 72%,#0B1730)}
+.wrap .bleed .eco__stats{color:#43506A}.wrap .bleed .eco__stats b{color:var(--ink)}
+.wrap .bleed .tpv__pick button{background:#fff;color:#2A3756;box-shadow:inset 0 0 0 1px rgba(27,63,209,.18)}
+.wrap .bleed .tpv__pick button.on{background:#E8EEFF;color:var(--ink);box-shadow:inset 0 0 0 1.5px #1B3FD1}
+/* Domains: maandishi na fomu kushoto kwenye nyeupe, bei za domain kulia kwenye bluu */
+.wrap .bleed.dom__card{display:grid;grid-template-columns:1.05fr .95fr;column-gap:96px;align-items:center}
+.wrap .bleed.dom__card::before{inset:0 0 0 auto;width:auto;left:calc(var(--bx) + (100% - 2 * var(--bx) - 96px) * .525 + 48px);opacity:1;background:var(--half)}
+.wrap .bleed .dom__hd{grid-column:1;grid-template-columns:1fr;margin-bottom:22px}
+.wrap .bleed .dom__hd p{color:#2A3756}
+.wrap .bleed .dom__form{grid-column:1;box-shadow:0 0 0 1px #C9D8F5,0 10px 26px -16px rgba(15,42,158,.5)}
+.wrap .bleed .dres{grid-column:1;box-shadow:0 0 0 1px #C9D8F5}
+.wrap .bleed .tlds{grid-column:2;grid-row:1/span 3;align-self:center;flex-direction:column;gap:10px;margin:0;overflow:visible}
+.wrap .bleed .tld{justify-content:space-between;padding:15px 18px;border:0;border-radius:16px;background:#fff;box-shadow:0 12px 26px -14px rgba(0,0,0,.45)}
+.wrap .bleed .tld b{color:var(--ink);font-size:17px}.wrap .bleed .tld small{color:#5A667E;font-size:14px}
+.wrap .bleed .tld:hover{box-shadow:0 0 0 2px rgba(255,255,255,.7),0 12px 26px -14px rgba(0,0,0,.45)}
+.wrap .bleed .tld.on{background:#fff;box-shadow:0 0 0 2.5px #FF6B2C,0 12px 26px -14px rgba(0,0,0,.45)}
+.wrap .bleed .tld.on b{color:var(--ink)}.wrap .bleed .tld.on small{color:#FF6B2C;font-weight:600}
+/* JamiiLite: ramani kushoto kwenye bluu, maandishi kulia kwenye nyeupe */
+.wrap .bleed.jl__card{grid-template-columns:1.05fr 1fr;column-gap:72px}
+.wrap .bleed.jl__card .jl__viz{order:-1}
+.wrap .bleed.jl__card::before{inset:0 auto 0 0;width:calc(var(--bx) + (100% - 2 * var(--bx) - 72px) * .5122 + 36px);opacity:1;background:var(--half)}
+.wrap .bleed .jl__more{color:#1B3FD1}
+/* Website Development: maandishi kushoto kwenye nyeupe, mchoro kulia kwenye bluu */
+.wrap .bleed.svc--hero::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;right:0;width:50%;background:var(--half)}
+.wrap .bleed.svc--hero h3{max-width:min(460px,40%)}
+.wrap .bleed.svc--hero p{color:#2A3756;max-width:min(430px,40%)}
+.wrap .bleed.svc--hero .svc__n{color:#DCE4FF}
+.wrap .bleed.svc--hero .svc__go{color:#1B3FD1}
+.wrap .bleed.svc--hero .svc__ic{background:#EEF3FF;color:#1B3FD1;box-shadow:0 0 0 1px rgba(27,63,209,.2)}
+.wrap .bleed .wb{width:min(40%,520px)}
+}
 /* Simu na tablet (chini ya 1000px): "Bluu laini ya anga" (2A, chaguo la William Dec 24 2026).
    Bluu nyepesi, maandishi ya navy, vitufe vya bluu, visanduku vya ndani vyeupe vigumu ili kila kitu kisomeke.
    Kompyuta (1000px+) inabaki "Bluu ya chapa" hadi achague design yake. */
