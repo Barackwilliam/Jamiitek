@@ -43,11 +43,18 @@ button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
 ::selection{background:var(--amber);color:var(--ink)}
 .wrap{width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:var(--pad)}
-/* Kadi za bluu (navy) zinajaa upana wote wa skrini, simu na kompyuta (mmiliki, Des 24 2026: "ondoa hizo nafasi za pembeni").
-   Kadi inakaa ndani ya .wrap; margin hasi inaifikisha ukingoni, na --bx inarudisha maandishi kwenye upana wa .wrap.
-   Weka class .bleed kwenye kadi iliyo ndani ya .wrap; maandishi yanalingana na ukurasa (--pad), --bleed-in ikitaka zaidi. */
-.wrap .bleed{--bx:max(var(--bleed-in,0px),var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)));width:auto;max-width:none;
-  margin-inline:calc(50% - 50vw);padding-inline:var(--bx);border-radius:0}
+/* Kadi za bluu za homepage: "Bluu ya chapa" (mmiliki, Des 24 2026: "ondoa hizo nafasi za pembeni", kisha alichagua style 2 ya hakikisho).
+   Kadi iko ndani ya .wrap; margin hasi inaifikisha karibu na ukingo wa skrini (--gap 10px simu, 16px kompyuta), pembe za mviringo,
+   bluu ya company profile (#2E5BFF) na vitufe/maneno ya machungwa (#FF6B2C). --bx inarudisha maandishi kwenye upana wa .wrap.
+   Weka class .bleed kwenye kadi iliyo ndani ya .wrap; --bleed-in = nafasi ya chini ya ndani. */
+.wrap .bleed{--gap:10px;--bx:max(var(--bleed-in,20px),calc((100vw - var(--wrap))/2 + var(--pad) - var(--gap)));
+  --grad:linear-gradient(100deg,#FFB088 0%,#FF8A4C 45%,#FF6B2C 100%);--amber:#FFD0B5;--gold:#FF8A4C;--m-l:#DCE4FF;
+  width:auto;max-width:none;margin-inline:calc(50% - 50vw + var(--gap));padding-inline:var(--bx);border-radius:28px;
+  background:radial-gradient(380px 240px at 90% 10%,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#2E5BFF,#1B3FD1 55%,#14214A);
+  box-shadow:0 26px 50px -26px rgba(27,63,209,.7)}
+@media (min-width:1000px){.wrap .bleed{--gap:16px;border-radius:36px}}
+.wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 26px -10px rgba(255,107,44,.75)}
+.wrap .bleed.dom__card::before,.wrap .bleed.jl__card::before{opacity:.6;background-image:radial-gradient(rgba(255,255,255,.12) 1.2px,transparent 1.2px);background-size:18px 18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mono{font-family:var(--mono)}
