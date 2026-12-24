@@ -46,10 +46,11 @@ button{cursor:pointer;border:0;background:none}
 /* Kadi za bluu za homepage: "Bluu ya chapa" (mmiliki, Des 24 2026: "ondoa hizo nafasi za pembeni", kisha alichagua style 2 ya hakikisho).
    Kadi iko ndani ya .wrap; margin hasi inaifikisha karibu na ukingo wa skrini (--gap 10px simu, 16px kompyuta), pembe za mviringo,
    bluu ya company profile (#2E5BFF) na vitufe/maneno ya machungwa (#FF6B2C). --bx inarudisha maandishi kwenye upana wa .wrap.
+   --vw = upana wa skrini bila scrollbar (script ndogo ya site/base.html), ili nafasi za pembeni ziwe sawa kushoto na kulia.
    Weka class .bleed kwenye kadi iliyo ndani ya .wrap; --bleed-in = nafasi ya chini ya ndani. */
-.wrap .bleed{--gap:10px;--bx:max(var(--bleed-in,20px),calc((100vw - var(--wrap))/2 + var(--pad) - var(--gap)));
+.wrap .bleed{--gap:10px;--bx:max(var(--bleed-in,20px),calc((var(--vw,100vw) - var(--wrap))/2 + var(--pad) - var(--gap)));
   --grad:linear-gradient(100deg,#FFB088 0%,#FF8A4C 45%,#FF6B2C 100%);--amber:#FFD0B5;--gold:#FF8A4C;--m-l:#DCE4FF;
-  width:auto;max-width:none;margin-inline:calc(50% - 50vw + var(--gap));padding-inline:var(--bx);border-radius:28px;
+  width:auto;max-width:none;margin-inline:calc(50% - var(--vw,100vw)/2 + var(--gap));padding-inline:var(--bx);border-radius:28px;
   background:radial-gradient(380px 240px at 90% 10%,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#2E5BFF,#1B3FD1 55%,#14214A);
   box-shadow:0 26px 50px -26px rgba(27,63,209,.7)}
 @media (min-width:1000px){.wrap .bleed{--gap:16px;border-radius:36px}}
