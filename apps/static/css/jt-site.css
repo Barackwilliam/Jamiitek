@@ -80,6 +80,41 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed .eco__demo{background:#0B1730;box-shadow:none}
 .wrap .bleed .eco__go{color:color-mix(in srgb,var(--c) 72%,#0B1730)}
 .wrap .bleed .eco__stats{color:#43506A}.wrap .bleed .eco__stats b{color:var(--ink)}
+/* AI core kompyuta "B · Bidhaa tatu wazi" + "B1 · Ukanda mweupe" (chaguo la William Dec 24 2026): kiini juu, bidhaa tatu kwa mstari,
+   faida tatu kwenye ukanda mweupe badala ya majina ya teknolojia; kulia maandishi wazi kwenye nyeupe. JS inaweka transform/opacity inline, hivyo !important. */
+.wrap .bleed.eco .eco__card{max-width:520px;padding:0;border-radius:0;background:none;box-shadow:none}
+.wrap .bleed.eco .eco__tabs{padding:5px;border-radius:999px;background:#EEF2FF;box-shadow:inset 0 0 0 1px #DCE4FA}
+.wrap .bleed.eco .eco__tabs button{padding:11px 10px;border-radius:999px;font-size:13.5px;color:#2A3756;cursor:pointer}
+.wrap .bleed.eco .eco__tabs button[aria-selected=true]{background:#1B3FD1;color:#fff;box-shadow:0 8px 18px -10px rgba(27,63,209,.8)}
+.wrap .bleed.eco .eco__pane{padding:22px 0 0}
+.wrap .bleed.eco .eco__pane h2{font-size:28px}
+.wrap .bleed.eco .eco__pane h2 em{padding:4px 8px;font-size:10.5px;color:color-mix(in srgb,var(--c) 70%,#0B1730)}
+.wrap .bleed.eco .eco__pane>p{margin:10px 0 18px;font-size:16px}
+.wrap .bleed.eco .eco__demo{padding:14px;border-radius:18px}
+.wrap .bleed.eco .eco__stats{gap:8px;margin:16px 0 20px}
+.wrap .bleed.eco .eco__stats span{padding:6px 11px;border-radius:999px;background:#F1F4FB;box-shadow:inset 0 0 0 1px #DFE6F3}
+.wrap .bleed.eco .eco__go{padding:13px 22px;border-radius:999px;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);color:#fff;font-size:15px;box-shadow:0 12px 26px -12px rgba(27,63,209,.8)}
+.wrap .bleed.eco .eco__stage{aspect-ratio:1}
+.wrap .bleed.eco .eco__orb--2,.wrap .bleed.eco .eco__beams{display:none}
+.wrap .bleed.eco .eco__core,.wrap .bleed.eco .eco__orb{top:34%}
+.wrap .bleed.eco .eco__orb--1{width:46%;height:46%}
+.wrap .bleed.eco .eco__orb--3{width:58%;height:58%}
+.wrap .bleed.eco .eco__links{display:block;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.wrap .bleed.eco .eco__links path{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.6;stroke-dasharray:3 7;stroke-linecap:round;vector-effect:non-scaling-stroke;animation:ecoFlow 1s linear infinite}
+.wrap .bleed.eco .eco__node{top:70%;transform:none!important;opacity:1!important;z-index:60!important}
+.wrap .bleed.eco .eco__node[data-k="0"]{left:18%}
+.wrap .bleed.eco .eco__node[data-k="2"]{left:82%}
+.wrap .bleed.eco .eco__node button{flex-direction:column;gap:8px;width:138px;padding:14px 10px 12px;border-radius:18px;background:#fff;color:#0B1730;box-shadow:0 0 0 1px rgba(255,255,255,.7),0 16px 32px -14px rgba(5,15,60,.7);transition:box-shadow .4s,transform .4s}
+.wrap .bleed.eco .eco__node button span{width:42px;height:42px;border-radius:13px}
+.wrap .bleed.eco .eco__node button em{text-align:center}
+.wrap .bleed.eco .eco__node button small{color:#4A5878}
+.wrap .bleed.eco .eco__node.is-on button{transform:translate(-50%,calc(-50% - 6px));box-shadow:0 0 0 3px var(--c),0 0 40px -4px var(--c),0 16px 32px -14px rgba(5,15,60,.7)}
+.wrap .bleed.eco .eco__tech{display:none}
+.wrap .bleed.eco .eco__perks{display:flex;align-items:center;justify-content:center;left:0;right:0;bottom:2.5%;z-index:40}
+.wrap .bleed.eco .eco__perks{left:4%;right:4%;padding:9px 6px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.7),0 16px 32px -16px rgba(5,15,60,.7)}
+.wrap .bleed.eco .eco__perks span{flex:1;justify-content:center;color:#0B1730;font:600 12.5px/1.2 'Inter',sans-serif}
+.wrap .bleed.eco .eco__perks span+span{border-left:1px solid #E1E7F3}
+.wrap .bleed.eco .eco__perks i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#EAF0FF;color:#1B3FD1}
 .wrap .bleed .tpv__pick button{background:#fff;color:#2A3756;box-shadow:inset 0 0 0 1px rgba(27,63,209,.18)}
 .wrap .bleed .tpv__pick button.on{background:#E8EEFF;color:var(--ink);box-shadow:inset 0 0 0 1.5px #1B3FD1}
 /* Domains: maandishi na fomu kushoto kwenye nyeupe, bei za domain kulia kwenye bluu */

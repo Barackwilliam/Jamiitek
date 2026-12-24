@@ -59,6 +59,10 @@
 .eco__tech span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(8,20,45,.6);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font:500 9.5px var(--mono);letter-spacing:.05em;color:#AFC4E8}
 .eco__tech span::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;border-radius:50%;background:var(--c);vertical-align:1px}
+/* Faida tatu na mistari ya kiini (kompyuta tu; jt-site.css inaziwasha) */
+.eco__links,.eco__perks{display:none}
+.eco__perks span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.eco__perks svg{flex:none;width:14px;height:14px}
 /* Kadi ya maelezo */
 .eco__card{position:relative;width:100%;max-width:460px;padding:18px;border-radius:24px;text-align:left;
   background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
@@ -193,11 +197,13 @@
     <i class="eco__orb eco__orb--2"></i>
     <i class="eco__orb eco__orb--1"></i>
     <i class="eco__orb eco__orb--3"></i>
+    <svg class="eco__links" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 49C50 56 18 54 18 61.5"/><path d="M50 49V61.5"/><path d="M50 49C50 56 82 54 82 61.5"/></svg>
     <svg class="eco__beams"><line/><line/><line/><circle r="3"/><circle r="3"/><circle r="3"/></svg>
     <div class="eco__tech">
       <span style="--c:#F55036">Groq · Llama AI</span><span style="--c:#25D366">WhatsApp Cloud API</span><span style="--c:#7CC4FF">Swahili NLP</span>
       <span style="--c:#F38020">Cloudflare CDN</span><span style="--c:#3ECF8E">Supabase</span><span style="--c:#46E3B7">Render Cloud</span>
     </div>
+    <div class="eco__perks"><span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11v8H9l-4 3v-3H4zM15 9h5v8h-1v3l-4-3h-4v-2"/></svg></i>Swahili &amp; English</span><span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></i>Free to start</span><span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></i>Built in Tanzania</span></div>
     <div class="eco__core"><i></i><i></i><img src="{% static 'images/logo-96.png' %}" alt="" width="40" height="35" loading="lazy" decoding="async"><b>AI CORE · ONLINE</b></div>
     <div class="eco__node" data-k="0" style="--c:#25D366"><button type="button" tabindex="-1"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg></span><em>AI Chatbot<small>JamiiBot</small></em></button></div>
     <div class="eco__node" data-k="1" style="--c:#3B82F6"><button type="button" tabindex="-1"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 9h16M9 9v10"/></svg></span><em>Web Builder<small>AI · 10 min</small></em></button></div>
