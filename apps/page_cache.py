@@ -61,6 +61,17 @@ KEPT_HEADERS = ('Content-Type', 'Content-Language', 'Cache-Control', 'Vary', 'X-
 _refreshing = set()
 _refresh_lock = threading.Lock()
 
+# Kila ujenzi wa nyuma ni thread yenye muunganisho wake wa database. Crawler
+# ilipopita kurasa nyingi za zamani kwa sekunde chache (Des 22 na 23 2026),
+# kila moja ilianzisha thread yake, Supabase ikafika kikomo cha miunganisho 15
+# na wageni wakaona 500. Sasa zinajengwa chache tu kwa wakati mmoja; nyingine
+# zinaendelea kutolewa za zamani hadi mgeni anayefuata.
+MAX_REFRESHES = 2
+
+
+def _max_refreshes():
+    return getattr(settings, 'PAGE_CACHE_MAX_REFRESHES', MAX_REFRESHES)
+
 
 def _cache():
     return caches['pages']
@@ -263,7 +274,7 @@ class AnonPageCacheMiddleware:
 
     def _refresh_later(self, request, key):
         with _refresh_lock:
-            if key in _refreshing:
+            if key in _refreshing or len(_refreshing) >= _max_refreshes():
                 return
             _refreshing.add(key)
         environ = _refresh_environ(request)
