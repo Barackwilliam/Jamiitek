@@ -43,6 +43,11 @@ button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
 ::selection{background:var(--amber);color:var(--ink)}
 .wrap{width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:var(--pad)}
+/* Kadi za bluu (navy) zinajaa upana wote wa skrini, simu na kompyuta (mmiliki, Des 24 2026: "ondoa hizo nafasi za pembeni").
+   Kadi inakaa ndani ya .wrap; margin hasi inaifikisha ukingoni, na --bx inarudisha maandishi kwenye upana wa .wrap.
+   Weka class .bleed kwenye kadi iliyo ndani ya .wrap; maandishi yanalingana na ukurasa (--pad), --bleed-in ikitaka zaidi. */
+.wrap .bleed{--bx:max(var(--bleed-in,0px),var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)));width:auto;max-width:none;
+  margin-inline:calc(50% - 50vw);padding-inline:var(--bx);border-radius:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mono{font-family:var(--mono)}
