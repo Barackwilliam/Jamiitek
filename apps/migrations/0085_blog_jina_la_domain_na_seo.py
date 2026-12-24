@@ -34,7 +34,7 @@ BODY = f'''<blockquote><strong>Kwa ufupi:</strong> Jina la domain halikupandishi
 <p>Ndiyo, lakini si kwa namna watu wengi wanavyodhani. Google haiipi tovuti alama za ziada kwa sababu jina lake lina neno fulani. Inaangalia zaidi mambo haya matatu yanayohusiana na domain:</p>
 <ul>
 <li><strong>Nchi ambayo tovuti inailenga</strong>, ambayo kiendelezi (extension) kama .co.tz kinaieleza wazi.</li>
-<li><strong>Usalama wa tovuti</strong>, yaani kama inafunguka kwa HTTPS (kufuli ya kijani au kijivu kwenye browser).</li>
+<li><strong>Usalama wa tovuti</strong>, yaani kama inafunguka kwa HTTPS (anwani inayoanza na https://).</li>
 <li><strong>Historia na uthabiti wa domain</strong>: kama ilitumika vibaya zamani, au kama umehamisha tovuti bila kuelekeza (redirect) kurasa za zamani.</li>
 </ul>
 <p>Juu ya hayo, kuna mambo yasiyo ya moja kwa moja. Jina fupi, la kuaminika na rahisi kukumbuka linawafanya watu wabonyeze tovuti yako, waikumbuke na waitafute kwa jina lako. Hilo linaisaidia biashara yako kwenye Google kwa muda mrefu.</p>
