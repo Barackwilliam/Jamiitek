@@ -106,6 +106,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed.svc--hero{justify-content:center;min-height:540px;padding-block:56px}
 .wrap .bleed.svc--hero>:not(.wb){max-width:calc(50% - 56px)}
 .wrap .bleed.svc--hero .svc__n{display:none}
+.wrap .bleed.svc--hero .svc__vis{display:contents}
 .wrap .bleed.svc--hero .svc__top{display:flex;align-items:center;gap:12px}
 .wrap .bleed.svc--hero .svc__ic{width:48px;height:48px;border-radius:15px;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);color:#fff;box-shadow:0 10px 20px -10px rgba(27,63,209,.8)}
 .wrap .bleed.svc--hero .svc__ic svg{width:24px;height:24px}
@@ -167,9 +168,22 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed.svc--hero .svc__n{color:#1B3FD1}
 .wrap .bleed.svc--hero .svc__go{color:#1B3FD1}
 .wrap .bleed.svc--hero .svc__ic{background:#fff;color:#1B3FD1;box-shadow:0 0 0 1px rgba(27,63,209,.2)}
-.wrap .bleed .wb__brief{background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(27,63,209,.25),0 2cqw 5cqw -2cqw rgba(15,42,158,.5)}
-.wrap .bleed .wb__scores{background:#fff;box-shadow:0 0 0 1px rgba(27,63,209,.2)}
-.wrap .bleed .wb__sc{color:#43506A}.wrap .bleed .wb__sc b{color:var(--ink)}.wrap .bleed .wb__sc .bg{stroke:rgba(27,63,209,.15)}
+/* Website Development kwenye simu: B · Hatua 4 (William, Dec 24 2026): icon na lebo, kichwa, aya, mchoro ndani ya kisanduku cha bluu nzito, hatua 4, kitufe kipana */
+.wrap .bleed.svc--hero:has(.svc__vis) .svc__n{display:none}
+.wrap .bleed.svc--hero .svc__top{display:flex;align-items:center;gap:12px;order:0}
+.wrap .bleed.svc--hero .svc__top .svc__ic{width:48px;height:48px;border-radius:15px;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);color:#fff;box-shadow:0 10px 20px -10px rgba(27,63,209,.8)}
+.wrap .bleed.svc--hero .svc__top .svc__ic svg{width:24px;height:24px}
+.wrap .bleed.svc--hero .svc__eb{display:block;font:600 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#1B3FD1}
+.wrap .bleed.svc--hero:has(.svc__vis) h3{order:1;margin:14px 0 10px;padding-top:0}
+.wrap .bleed.svc--hero:has(.svc__vis) p{order:2;margin:0}
+.wrap .bleed.svc--hero .svc__vis{order:3;margin:18px -6px;padding:16px 12px 12px;border-radius:22px;
+  background:radial-gradient(260px 200px at 90% 0%,rgba(255,255,255,.18),transparent 60%),radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.2px) 0 0/16px 16px,linear-gradient(150deg,#2E5BFF,#1B3FD1 50%,#14214A);box-shadow:0 16px 30px -18px rgba(15,42,158,.8)}
+.wrap .bleed.svc--hero .svc__vis .wb{margin:0}
+.wrap .bleed.svc--hero .svc__tl{order:4;display:grid;gap:4px;margin:0 0 20px}
+.wrap .bleed.svc--hero .svc__tl small{display:none}
+.wrap .bleed.svc--hero .svc__tl b{font-size:13px}
+.wrap .bleed.svc--hero .svc__tl::before{background:rgba(27,63,209,.25)}
+.wrap .bleed.svc--hero:has(.svc__vis) .svc__go{order:5;justify-content:center;margin-top:0;min-height:50px;padding:0 22px;border-radius:999px;font-size:15px;color:#fff;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);box-shadow:0 10px 24px -10px rgba(27,63,209,.7)}
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}

@@ -365,7 +365,7 @@
       <article class="svc rv{% if forloop.first %} svc--hero bleed{% endif %}" data-glow{% if forloop.first %} data-live{% endif %} style="--a:{{ sv.accent|default:'#2E7BF6' }};--rd:{% cycle '0s' '.08s' '.16s' %}">
         <span class="svc__n">{{ forloop.counter|stringformat:"02d" }}</span>
         {% if forloop.first and sv.art == 'code' %}<div class="svc__top">{% endif %}<span class="svc__ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="{{ sv.icon_path }}"/></svg></span>{% if forloop.first and sv.art == 'code' %}<span class="svc__eb">01 · Web development</span></div>{% endif %}
-        {% if forloop.first %}{% if sv.art == 'code' %}{% include 'site/_web_build.html' %}{% else %}<div class="svc__art" aria-hidden="true">{% include 'site/_svc_art.html' with svc=sv %}</div>{% endif %}{% endif %}
+        {% if forloop.first %}{% if sv.art == 'code' %}<div class="svc__vis">{% include 'site/_web_build.html' %}</div>{% else %}<div class="svc__art" aria-hidden="true">{% include 'site/_svc_art.html' with svc=sv %}</div>{% endif %}{% endif %}
         <h3>{{ sv.service_type }}</h3>
         <p>{% if sv.summary %}{{ sv.summary }}{% else %}{{ sv.description|striptags|truncatewords:28 }}{% endif %}</p>
         {% if forloop.first and sv.art == 'code' %}<ol class="svc__tl" aria-label="How we build your website"><li><i>1</i><b>Design</b><small>Your brand, your pages</small></li><li><i>2</i><b>Code</b><small>Fast, secure, mobile-first</small></li><li><i>3</i><b>Test</b><small>Speed and SEO checked</small></li><li><i>4</i><b>Live</b><small>On your own domain</small></li></ol>{% endif %}
