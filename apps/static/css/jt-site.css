@@ -190,6 +190,29 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed .eco__demo{background:#0B1730;box-shadow:none}
 .wrap .bleed .eco__go{color:color-mix(in srgb,var(--c) 72%,#0B1730)}
 .wrap .bleed .eco__stats{color:#43506A}.wrap .bleed .eco__stats b{color:var(--ink)}
+/* AI core simu (chaguo la William Dec 24 2026, "Weka simu"): kama kompyuta B + B1, kiini kimeunganishwa na bidhaa tatu
+   kwa mistari (svg .eco__mlinks), faida tatu kwenye ukanda mweupe, rangi ya bluu ya anga ya simu inabaki. */
+.wrap .bleed.eco .eco__stage{aspect-ratio:100/118}
+.wrap .bleed.eco .eco__orb--2,.wrap .bleed.eco .eco__beams,.wrap .bleed.eco .eco__tech,.wrap .bleed.eco .eco__links{display:none}
+.wrap .bleed.eco .eco__core,.wrap .bleed.eco .eco__orb{top:27%}
+.wrap .bleed.eco .eco__core{width:32%}
+.wrap .bleed.eco .eco__orb--1{width:50%;height:42.4%}
+.wrap .bleed.eco .eco__orb--3{width:62%;height:52.6%}
+.wrap .bleed.eco .eco__mlinks{display:block;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.wrap .bleed.eco .eco__mlinks path{fill:none;stroke:rgba(27,63,209,.7);stroke-width:2;stroke-dasharray:3 7;stroke-linecap:round;vector-effect:non-scaling-stroke;animation:ecoFlow 1s linear infinite}
+.wrap .bleed.eco .eco__node{top:63%;transform:none!important;opacity:1!important;z-index:60!important}
+.wrap .bleed.eco .eco__node[data-k="0"]{left:17%}
+.wrap .bleed.eco .eco__node[data-k="2"]{left:83%}
+.wrap .bleed.eco .eco__node button{flex-direction:column;gap:6px;width:100px;padding:11px 6px 10px;border-radius:16px;font-size:12px;transition:box-shadow .4s,transform .4s}
+.wrap .bleed.eco .eco__node button span{width:36px;height:36px;border-radius:11px}
+.wrap .bleed.eco .eco__node button em{text-align:center}
+.wrap .bleed.eco .eco__node button small{font-size:9px}
+.wrap .bleed.eco .eco__node.is-on button{transform:translate(-50%,calc(-50% - 5px));box-shadow:0 0 0 2.5px var(--c),0 0 26px -6px var(--c),0 12px 28px -12px rgba(15,42,158,.6)}
+.wrap .bleed.eco .eco__perks{display:flex;left:4%;right:4%;bottom:3%;z-index:40;padding:9px 4px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(27,63,209,.18),0 14px 28px -16px rgba(15,42,158,.55)}
+.wrap .bleed.eco .eco__perks span{flex:1;flex-direction:column;justify-content:center;gap:5px;white-space:normal;text-align:center;color:#0B1730;font:600 11px/1.25 'Inter',sans-serif}
+.wrap .bleed.eco .eco__perks span+span{border-left:1px solid #E1E7F3}
+.wrap .bleed.eco .eco__perks i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#EAF0FF;color:#1B3FD1}
+.wrap .bleed.eco .eco__perks svg{width:13px;height:13px}
 .wrap .bleed .tpv__pick button{background:#F1F5FF;color:#2A3756;box-shadow:inset 0 0 0 1px rgba(27,63,209,.18)}
 .wrap .bleed .tpv__pick button.on{background:#E8EEFF;color:var(--ink);box-shadow:inset 0 0 0 1.5px #1B3FD1}
 /* Website Development */
