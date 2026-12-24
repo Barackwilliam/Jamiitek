@@ -18,6 +18,7 @@ from .views import select_website_type, dynamic_form, proposal_preview, generate
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
 from . import management_views
 from . import infra_views
+from . import services_admin_views
 from . import client_portal_views as portal
 from . import static_files_views
 from builder import views as builder_views
@@ -280,6 +281,8 @@ urlpatterns = [
     path('api/site-guard/<str:api_key>/', management_views.site_guard_api, name='site_guard_api'),
 
     # ── INFRASTRUCTURE (staff-only) ──
+    path('manage/huduma/<str:svc>/', services_admin_views.services_page, name='services_admin'),
+    path('manage/huduma/<str:svc>/hali/', services_admin_views.services_state, name='services_admin_state'),
     path('manage/infra/', infra_views.infra_overview, name='infra_overview'),
     path('manage/infra/audit/', infra_views.infra_audit, name='infra_audit'),
     path('manage/infra/fields/', infra_views.infra_credential_fields, name='infra_credential_fields'),

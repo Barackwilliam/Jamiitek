@@ -494,6 +494,13 @@ CACHES['pages'] = {           # HTML kamili za kurasa za umma
     'TIMEOUT': 24 * 3600,
     'OPTIONS': {'MAX_ENTRIES': 250},  # ~100KB kila moja → ~25MB (RAM ya Render ~250 kati ya 512MB)
 }
+# Manage → Huduma (apps/services_admin.py): API ya admin (read-only) ya huduma zetu
+# zinazojitegemea. Key ni siri ya Render tu; thamani ile ile iwe JAMIITEK_ADMIN_KEY huko.
+LEADSCOUT_ADMIN_URL = os.getenv('LEADSCOUT_ADMIN_URL', 'https://scan.jamiitek.co.tz')
+LEADSCOUT_ADMIN_KEY = os.getenv('LEADSCOUT_ADMIN_KEY', '')
+STUDIO_ADMIN_URL = os.getenv('STUDIO_ADMIN_URL', 'https://studio.jamiitek.co.tz')
+STUDIO_ADMIN_KEY = os.getenv('STUDIO_ADMIN_KEY', '')
+
 CACHES['fast'] = {            # session, mtumiaji wa login, data ya panel
     'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
     'LOCATION': 'jamiitek-fast',
