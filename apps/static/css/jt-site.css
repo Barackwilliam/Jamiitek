@@ -128,11 +128,6 @@ button{cursor:pointer;border:0;background:none}
 /* JamiiLite */
 .wrap .bleed .jl__more{color:#1B3FD1}
 .wrap .bleed .jl__st span{background:rgba(255,255,255,.6)}
-.wrap .bleed #jlDots circle{fill:#1B3FD1;fill-opacity:.28}
-.wrap .bleed .jl-edge{stroke-width:2.6;opacity:1}
-.wrap .bleed .jl-lbl{fill:#14203A}.wrap .bleed .jl-lbl--hq{fill:#0B1730}
-.wrap .bleed .jl-link,.wrap .bleed .jl-mesh{stroke:rgba(27,63,209,.6)}
-.wrap .bleed .jl-pkt--n{fill:#1B3FD1}
 /* AI core */
 .wrap .bleed.eco::before{opacity:0}
 .wrap .bleed .eco__orb--1{border:2px solid rgba(27,63,209,.5);box-shadow:none}
