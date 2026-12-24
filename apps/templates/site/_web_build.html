@@ -8,15 +8,15 @@
 {% endcomment %}
 <style>
 .wb{--T:14s;--ink:#0B1730;--hi:#7DE2FF;position:relative;container-type:inline-size;width:100%;aspect-ratio:16/11.5;margin:18px 0 4px;pointer-events:none;font-family:Inter,system-ui,sans-serif}
-@media (min-width:1000px){.wb{position:absolute;z-index:0;top:64px;right:var(--bx,30px);width:min(62%,540px);margin:0}}
+@media (min-width:1000px){.wb{--wbw:min(calc(50% - 88px),560px);position:absolute;z-index:0;top:50%;right:calc((50% - var(--wbw))/2);width:var(--wbw);margin:0;translate:0 -50%}}
 .wb *{box-sizing:border-box}
 .wb__brief,.wb__win,.wb__code,.wb__phone,.wb__scores,.wb__ship,.wb__status,.wb__pay,.wb__cursor{position:absolute;animation:var(--T) infinite both}
 
 /* 1 · brief ya AI */
-.wb__brief{left:0;top:0;width:78%;display:flex;align-items:center;gap:1.6cqw;padding:1.6cqw 2.2cqw;border-radius:99px;font-size:2.35cqw;color:#E9F3FF;
+.wb__brief{left:4%;top:0;width:auto;max-width:92%;display:flex;align-items:center;gap:1.6cqw;padding:1.6cqw 2.2cqw;border-radius:99px;font-size:2.35cqw;color:#E9F3FF;
   background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(125,226,255,.28),0 2cqw 5cqw -2cqw rgba(0,0,0,.5);backdrop-filter:blur(6px);animation-name:wbIn0}
 .wb__spark{flex:none;display:grid;place-items:center;width:4.2cqw;height:4.2cqw;border-radius:50%;color:#2A1702;font-weight:800;background:linear-gradient(135deg,#FFC456,#FF7A3D);animation:wbSpin 3s linear infinite}
-.wb__type{overflow:hidden;white-space:nowrap;clip-path:inset(0 100% 0 0);animation:wbType var(--T) steps(46) infinite both}
+.wb__type{overflow:hidden;white-space:nowrap;clip-path:inset(0 100% 0 0);animation:wbType var(--T) steps(42) infinite both}
 .wb__type::after{content:"";display:inline-block;width:.15em;height:1em;margin-left:.15em;vertical-align:-.12em;background:var(--hi);animation:wbBlink .8s steps(1) infinite}
 
 /* 2 · dirisha la browser */
@@ -90,10 +90,9 @@
 
 /* 7 · hatua */
 .wb__status{left:4%;top:80%;display:none}
-@media (min-width:1000px){.wb__status{display:flex;gap:1cqw}}
 .wb__status span{font:600 1.4cqw var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;padding:.7cqw 1.3cqw;border-radius:99px;color:#8FA0C0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);animation:var(--T) infinite both}
 .wb__status span:nth-child(1){animation-name:wbS1}.wb__status span:nth-child(2){animation-name:wbS2}.wb__status span:nth-child(3){animation-name:wbS3}.wb__status span:nth-child(4){animation-name:wbS4}
-@media (min-width:1000px){.wb__code{bottom:21%}}
+@media (min-width:1000px){.wb__code{bottom:14%}}
 
 /* ── ratiba (14s) ── */
 @keyframes wbIn0{0%{opacity:0;transform:translateY(-1cqw)}3%,76%{opacity:1;transform:none}80%,100%{opacity:0;transform:translateY(-1cqw)}}
@@ -102,8 +101,8 @@
 @keyframes wbWire{0%,12%{opacity:0}15%,30%{opacity:1}36%,100%{opacity:0}}
 @keyframes wbUi{0%,30%{opacity:0}36%,92%{opacity:1}97%,100%{opacity:0}}
 @keyframes wbPop{0%,31%{opacity:0;transform:translateY(1.5cqw) scale(.97)}38%,92%{opacity:1;transform:none}97%,100%{opacity:0}}
-@keyframes wbCode{0%,9%{opacity:0;transform:translateX(-3cqw)}13%,40%{opacity:1;transform:none}48%,100%{opacity:0;transform:translateX(-2cqw)}}
-@keyframes wbLine{0%,13%{clip-path:inset(0 100% 0 0)}24%,100%{clip-path:inset(0 0 0 0)}}
+@keyframes wbCode{0%,9%{opacity:0;transform:translateX(-3cqw)}13%,27%{opacity:1;transform:none}32%,100%{opacity:0;transform:translateX(-2cqw)}}
+@keyframes wbLine{0%,12%{clip-path:inset(0 100% 0 0)}20%,100%{clip-path:inset(0 0 0 0)}}
 @keyframes wbCur{0%,42%{opacity:0;left:62%;top:20%}45%{opacity:1;left:62%;top:20%}51%{left:9%;top:76%}53%{left:9.4%;top:76.6%}56%{left:9%;top:76%;opacity:1}60%,100%{opacity:0;left:9%;top:76%}}
 @keyframes wbClick{0%,51.5%{opacity:0;transform:scale(.3)}53%{opacity:1;transform:scale(1)}56%,100%{opacity:0;transform:scale(1.8)}}
 @keyframes wbAdd{0%,52%{box-shadow:none}53%,57%{box-shadow:0 0 0 .5cqw #FF7A3D}60%,100%{box-shadow:none}}
@@ -133,7 +132,7 @@
 }
 </style>
 <div class="wb" aria-hidden="true">
-  <div class="wb__brief"><span class="wb__spark">✦</span><span class="wb__type">Build an online shop for Duka la Juma — M-Pesa checkout, mobile-first</span></div>
+  <div class="wb__brief"><span class="wb__spark">✦</span><span class="wb__type">Build an online shop for Duka la Juma, with M-Pesa</span></div>
 
   <div class="wb__win">
     <div class="wb__bar"><i></i><i></i><i></i><span class="wb__url"><b class="u1">localhost:3000</b><b class="u2">🔒 dukalajuma.co.tz</b></span></div>
