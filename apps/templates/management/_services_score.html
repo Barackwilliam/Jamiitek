@@ -1,0 +1,1 @@
+{% if v is None %}<span class="sv-sc">—</span>{% else %}<span class="sv-sc {% if v < 50 %}lo{% elif v < 75 %}mid{% else %}hi{% endif %}">{{ v }}</span>{% endif %}
