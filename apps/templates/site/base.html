@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="{% static 'css/jt-site.css' %}">
 <link rel="stylesheet" href="{% static 'css/jt-footer.css' %}">
 <link rel="stylesheet" href="{% static 'css/interaction.css' %}" media="print" onload="this.media='all'">
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(d){d.classList.add('js');function w(){d.style.setProperty('--vw',d.clientWidth+'px')}w();addEventListener('DOMContentLoaded',w);addEventListener('resize',w)})(document.documentElement)</script>
 {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
