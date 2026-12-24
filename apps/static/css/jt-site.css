@@ -116,7 +116,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap .bleed.svc--hero .svc__go{align-self:flex-start;margin-top:0;min-height:50px;padding:0 22px;border-radius:999px;font-size:15px;color:#fff;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);box-shadow:0 10px 24px -10px rgba(27,63,209,.7)}
 .svc__tl{position:relative;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:520px;margin:0 0 28px;padding:0;list-style:none}
 .svc__tl::before{content:"";position:absolute;left:12.5%;right:12.5%;top:17px;height:2px;background:#D6E0F5}
-.svc__tl li{position:relative;display:grid;justify-items:center;text-align:center;gap:4px}
+.svc__tl li{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;gap:4px}
 .svc__tl i{display:grid;place-items:center;width:36px;height:36px;margin-bottom:6px;border-radius:50%;font:700 14px Sora,sans-serif;font-style:normal;color:#5A667E;background:#fff;box-shadow:inset 0 0 0 2px #C9D8F5;animation:14s infinite both}
 .svc__tl b{font:700 14px Sora,sans-serif;color:var(--ink)}.svc__tl small{font-size:12.5px;line-height:1.35;color:#5A667E}
 .svc__tl li:nth-child(1) i{animation-name:tl1}.svc__tl li:nth-child(2) i{animation-name:tl2}.svc__tl li:nth-child(3) i{animation-name:tl3}.svc__tl li:nth-child(4) i{animation-name:tl4}
