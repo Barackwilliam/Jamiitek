@@ -7,20 +7,42 @@
 .jl__card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.45;
   background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px}
 @media (min-width:900px){.jl__card{grid-template-columns:1fr 1.05fr}}
-.jl__tag{display:inline-flex;align-items:center;gap:8px;font:600 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-.jl__tag i{width:8px;height:8px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 0 rgba(255,122,61,.6);animation:jlBeat 1.8s infinite}
+.jl__tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 10px;border-radius:999px;background:#EAF7EF;color:#15803D;font:600 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.jl__tag i{width:8px;height:8px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:jlBeat 1.8s infinite}
 .jl__card h3{color:#fff;font-size:clamp(1.55rem,1rem + 2vw,2.45rem);font-weight:800;letter-spacing:-.045em;line-height:1.08;margin:12px 0 12px}
 .jl__card h3 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .jl__card p{color:var(--m-l);max-width:520px;margin:0 0 16px}
-.jl__ul{display:grid;gap:8px;margin:0 0 22px;padding:0;list-style:none;color:var(--t-l);font-size:.95rem}
-.jl__ul li{display:flex;gap:10px;align-items:flex-start}
-.jl__ul li::before{content:"";flex:none;width:7px;height:7px;margin-top:.5em;border-radius:50%;background:var(--gold)}
-.jl__st{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.jl__ul{display:grid;gap:10px;margin:4px 0 24px;padding:0;list-style:none;max-width:560px}
+@media (min-width:600px){.jl__ul{grid-template-columns:1fr 1fr}}
+.jl__ul li{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #DCE5F7,0 10px 22px -18px rgba(15,42,158,.55);font-size:.9rem;line-height:1.45;color:#14203A}
+.jl__ul b{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(100deg,#2E5BFF,#1B3FD1);color:#fff;box-shadow:0 8px 16px -8px rgba(27,63,209,.7)}
+.jl__ul b svg{width:19px;height:19px}
+/* hatua 3 (Street, Region, Nationwide) zinawaka sambamba na ramani */
+.jl__st{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 26px;max-width:520px}
+.jl__st::before{content:"";position:absolute;left:16.67%;right:16.67%;top:7px;height:2px;border-radius:2px;background:#C9D8F5}
+.jl__st span{position:relative;padding-top:24px;text-align:center;font:600 11px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#43506A;animation:12s infinite both}
+.jl__st span::before{content:"";position:absolute;left:50%;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #C9D8F5;animation:12s infinite both}
+.jl__st span:nth-child(1){animation-name:jlS1}.jl__st span:nth-child(2){animation-name:jlS2}.jl__st span:nth-child(3){animation-name:jlS3}
+.jl__st span:nth-child(1)::before{animation-name:jlD1}.jl__st span:nth-child(2)::before{animation-name:jlD2}.jl__st span:nth-child(3)::before{animation-name:jlD3}
+.jl__chips{display:flex;flex-wrap:wrap;gap:6px}
+.jl__chips span{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#EEF2FF;color:#1B3FD1;font:600 12px/1 var(--sans,inherit)}
+.jl__chips svg{width:14px;height:14px}
+/* Simu: kichwa na aya kwenye "kioo cheupe" (chaguo 1 la William, Dec 24 2026) */
+@media (max-width:999.98px){
+.jl__hd{padding:18px 16px 16px;margin-bottom:14px;border-radius:22px;background:rgba(255,255,255,.88);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(27,63,209,.12),0 18px 34px -22px rgba(15,42,158,.55)}
+.jl__card .jl__hd h3{font-size:clamp(1.4rem,1.1rem + 1.4vw,1.75rem);line-height:1.14;margin:12px 0 10px}
+.jl__card .jl__hd p{font-size:.92rem;line-height:1.6;color:#3A4766;margin:0 0 14px}
+}
+/* Kompyuta: B, nafasi sawa kati ya ramani na maandishi */
+@media (min-width:1000px){
+.jl__chips{display:none}
+.jl__tx{padding-left:28px}
+.jl__card .jl__hd h3{font-size:clamp(1.9rem,1rem + 1.3vw,2.25rem);max-width:520px}
+.jl__ul li{background:#F3F6FF}
+}
 .jl__acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 .jl__more{color:var(--t-l);font-weight:600;text-decoration:underline;text-underline-offset:4px}
 .jl__more:hover{color:#fff}
-.jl__st span{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:8px 11px;border-radius:999px;border:1px solid var(--line-l);color:var(--m-l);animation:12s infinite both}
-.jl__st span:nth-child(1){animation-name:jlS1}.jl__st span:nth-child(2){animation-name:jlS2}.jl__st span:nth-child(3){animation-name:jlS3}
 .jl__viz{position:relative;width:100%;max-width:560px;margin-inline:auto;aspect-ratio:530/520;order:-1}
 @media (min-width:900px){.jl__viz{order:0}}
 /* Ramani ya kioo 3D (William, Des 24 2026): Tanzania nyeupe iliyoinuka, vialama vya machungwa vinashuka mji kwa mji,
@@ -49,28 +71,34 @@
 @keyframes jlP3{0%,60%{opacity:0}66%,90%{opacity:1}96%,100%{opacity:0}}
 @keyframes jlA2{0%,30%{stroke-dashoffset:1;opacity:1}40%,90%{stroke-dashoffset:0;opacity:1}96%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes jlA3{0%,60%{stroke-dashoffset:1;opacity:1}70%,90%{stroke-dashoffset:0;opacity:1}96%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes jlS1{0%,2%,32%,100%{color:var(--m-l);border-color:var(--line-l);background:transparent}6%,28%{color:#2A1702;border-color:transparent;background:var(--gold)}}
-@keyframes jlS2{0%,32%,62%,100%{color:var(--m-l);border-color:var(--line-l);background:transparent}36%,58%{color:#2A1702;border-color:transparent;background:var(--gold)}}
-@keyframes jlS3{0%,62%,96%,100%{color:var(--m-l);border-color:var(--line-l);background:transparent}66%,92%{color:#2A1702;border-color:transparent;background:var(--gold)}}
+@keyframes jlS1{0%,2%,32%,100%{color:#43506A}6%,28%{color:#FF6B2C}}
+@keyframes jlS2{0%,32%,62%,100%{color:#43506A}36%,58%{color:#FF6B2C}}
+@keyframes jlS3{0%,62%,96%,100%{color:#43506A}66%,92%{color:#FF6B2C}}
+@keyframes jlD1{0%,2%,32%,100%{background:#fff;box-shadow:inset 0 0 0 2px #C9D8F5}6%,28%{background:#FF6B2C;box-shadow:0 0 0 5px rgba(255,107,44,.2)}}
+@keyframes jlD2{0%,32%,62%,100%{background:#fff;box-shadow:inset 0 0 0 2px #C9D8F5}36%,58%{background:#FF6B2C;box-shadow:0 0 0 5px rgba(255,107,44,.2)}}
+@keyframes jlD3{0%,62%,96%,100%{background:#fff;box-shadow:inset 0 0 0 2px #C9D8F5}66%,92%{background:#FF6B2C;box-shadow:0 0 0 5px rgba(255,107,44,.2)}}
 @keyframes jlRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
 @keyframes jlWave{0%{transform:scale(.5);opacity:.9}100%{transform:scale(4.6);opacity:0}}
 @keyframes jlFlow{to{stroke-dashoffset:-10}}
-@keyframes jlBeat{70%{box-shadow:0 0 0 8px rgba(255,122,61,0)}100%{box-shadow:0 0 0 0 rgba(255,122,61,0)}}
+@keyframes jlBeat{70%{box-shadow:0 0 0 7px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
 @media (prefers-reduced-motion:reduce){
-  .jl-p,.jlm-a,.jlm-pin,.jl__st span,.jl-wave,.jl__tag i{animation:none!important;opacity:1;stroke-dashoffset:0;translate:none}
+  .jl-p,.jlm-a,.jlm-pin,.jl__st span,.jl__st span::before,.jl-wave,.jl__tag i{animation:none!important;opacity:1;stroke-dashoffset:0;translate:none}
 }
 </style>
 <div class="jl" id="jamiilite">
     <div class="jl__card bleed rv">
-      <div>
+      <div class="jl__tx">
+        <div class="jl__hd">
         <span class="jl__tag"><i></i>Now live · JamiiLite 5G</span>
         <h3>Your WiFi, <em>selling itself</em> — street by street, region by region.</h3>
         <p>JamiiLite 5G is a WiFi hotspot billing system for MikroTik router owners. Customers choose a package, pay by mobile money and get online instantly — and are disconnected automatically when their time runs out.</p>
+        <div class="jl__chips" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9a6 6 0 0 1 8 0M5.5 6.5a9.5 9.5 0 0 1 13 0"/></svg>MikroTik</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2M9.5 9.5h5M12 7v5"/></svg>Mobile money</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Auto cut-off</span></div>
+        </div>
         <ul class="jl__ul">
-          <li>Automatic vouchers the moment a customer pays</li>
-          <li>Time and speed limits for every package</li>
-          <li>One voucher works only on the devices you allow — no password sharing</li>
-          <li>See your routers online and restart them remotely</li>
+          <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></b><span>Automatic vouchers the moment a customer pays</span></li>
+          <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></b><span>Time and speed limits for every package</span></li>
+          <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><rect x="9" y="8" width="6" height="5" rx="1"/><path d="M10.5 8V6.8a1.5 1.5 0 0 1 3 0V8"/></svg></b><span>One voucher works only on the devices you allow — no password sharing</span></li>
+          <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9a6 6 0 0 1 8 0M5.5 6.5a9.5 9.5 0 0 1 13 0"/></svg></b><span>See your routers online and restart them remotely</span></li>
         </ul>
         <div class="jl__st" aria-hidden="true"><span>Street by street</span><span>Region by region</span><span>Nationwide</span></div>
         <div class="jl__acts">
