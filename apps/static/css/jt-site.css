@@ -56,6 +56,62 @@ button{cursor:pointer;border:0;background:none}
 @media (min-width:1000px){.wrap .bleed{--gap:16px;border-radius:36px}}
 .wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 26px -10px rgba(255,107,44,.75)}
 .wrap .bleed.dom__card::before,.wrap .bleed.jl__card::before{opacity:.6;background-image:radial-gradient(rgba(255,255,255,.12) 1.2px,transparent 1.2px);background-size:18px 18px}
+/* Simu na tablet (chini ya 1000px): "Bluu laini ya anga" (2A, chaguo la William Dec 24 2026).
+   Bluu nyepesi, maandishi ya navy, vitufe vya bluu, visanduku vya ndani vyeupe vigumu ili kila kitu kisomeke.
+   Kompyuta (1000px+) inabaki "Bluu ya chapa" hadi achague design yake. */
+@media (max-width:999.98px){
+.wrap .bleed{--grad:linear-gradient(100deg,#2E5BFF,#1B3FD1);--amber:#1B3FD1;--gold:#FF6B2C;--m-l:#2A3756;--t-l:#14203A;--line-l:rgba(27,63,209,.3);
+  color:var(--ink);background:radial-gradient(420px 260px at 100% 0%,rgba(255,255,255,.35),transparent 62%),linear-gradient(160deg,#C9DAFF,#9DB8FF);
+  box-shadow:0 0 0 1px #8FAEF7,0 24px 48px -28px rgba(27,63,209,.55)}
+.wrap .bleed.dom__card::before,.wrap .bleed.jl__card::before{opacity:1;background-image:radial-gradient(rgba(27,63,209,.24) 1.4px,transparent 1.4px);background-size:18px 18px}
+.wrap .bleed h2,.wrap .bleed h3{color:var(--ink)}
+.wrap .bleed .btn--gold{color:#fff;box-shadow:0 10px 24px -10px rgba(27,63,209,.7)}
+/* Domain */
+.wrap .bleed .dom__hd p{color:#2A3756}
+.wrap .bleed .dom__form{box-shadow:0 0 0 1px rgba(27,63,209,.25),0 10px 26px -14px rgba(15,42,158,.5)}
+.wrap .bleed .tld{background:#fff;border-color:rgba(27,63,209,.22)}
+.wrap .bleed .tld b{color:var(--ink)}.wrap .bleed .tld small{color:#43506A}
+.wrap .bleed .tld.on{border-color:#1B3FD1;background:#E8EEFF}.wrap .bleed .tld.on b{color:#1B3FD1}
+/* JamiiLite */
+.wrap .bleed .jl__more{color:#1B3FD1}
+.wrap .bleed .jl__st span{background:rgba(255,255,255,.6)}
+.wrap .bleed #jlDots circle{fill:#1B3FD1;fill-opacity:.28}
+.wrap .bleed .jl-edge{stroke-width:2.6;opacity:1}
+.wrap .bleed .jl-lbl{fill:#14203A}.wrap .bleed .jl-lbl--hq{fill:#0B1730}
+.wrap .bleed .jl-link,.wrap .bleed .jl-mesh{stroke:rgba(27,63,209,.6)}
+.wrap .bleed .jl-pkt--n{fill:#1B3FD1}
+/* AI core */
+.wrap .bleed.eco::before{opacity:0}
+.wrap .bleed .eco__orb--1{border:2px solid rgba(27,63,209,.5);box-shadow:none}
+.wrap .bleed .eco__orb--2{border:1.5px dashed rgba(27,63,209,.35)}
+.wrap .bleed .eco__orb--3{border:2px solid rgba(255,107,44,.75)}
+.wrap .bleed .eco__orb--3::after{background:#FF6B2C;box-shadow:0 0 12px #FF6B2C}
+.wrap .bleed .eco__core{box-shadow:0 0 0 4px rgba(27,63,209,.35),0 14px 40px -6px rgba(15,42,158,.55)}
+.wrap .bleed .eco__node button{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--ink);box-shadow:0 0 0 1px rgba(27,63,209,.2),0 12px 28px -14px rgba(15,42,158,.55)}
+.wrap .bleed .eco__node button small{color:#43506A}
+.wrap .bleed .eco__node.is-on button{box-shadow:0 0 0 2px var(--c),0 12px 28px -12px rgba(15,42,158,.6)}
+.wrap .bleed .eco__tech span{background:#fff;color:#2A3756;box-shadow:0 0 0 1px rgba(27,63,209,.18)}
+.wrap .bleed .eco__card{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(27,63,209,.18),0 18px 36px -22px rgba(15,42,158,.5)}
+.wrap .bleed .eco__tabs{background:#E8EEFF}
+.wrap .bleed .eco__tabs button{color:#2A3756}
+.wrap .bleed .eco__tabs button[aria-selected=true]{background:#1B3FD1;color:#fff;box-shadow:none}
+.wrap .bleed .eco__tabs button[aria-selected=true] i{box-shadow:0 0 0 2px #fff}
+.wrap .bleed .eco__pane h2{color:var(--ink)}
+.wrap .bleed .eco__pane>p{color:#2A3756}
+.wrap .bleed .eco__demo{background:#0B1730;box-shadow:none}
+.wrap .bleed .eco__go{color:color-mix(in srgb,var(--c) 72%,#0B1730)}
+.wrap .bleed .eco__stats{color:#43506A}.wrap .bleed .eco__stats b{color:var(--ink)}
+.wrap .bleed .tpv__pick button{background:#F1F5FF;color:#2A3756;box-shadow:inset 0 0 0 1px rgba(27,63,209,.18)}
+.wrap .bleed .tpv__pick button.on{background:#E8EEFF;color:var(--ink);box-shadow:inset 0 0 0 1.5px #1B3FD1}
+/* Website Development */
+.wrap .bleed.svc--hero p{color:#2A3756}
+.wrap .bleed.svc--hero .svc__n{color:#1B3FD1}
+.wrap .bleed.svc--hero .svc__go{color:#1B3FD1}
+.wrap .bleed.svc--hero .svc__ic{background:#fff;color:#1B3FD1;box-shadow:0 0 0 1px rgba(27,63,209,.2)}
+.wrap .bleed .wb__brief{background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(27,63,209,.25),0 2cqw 5cqw -2cqw rgba(15,42,158,.5)}
+.wrap .bleed .wb__scores{background:#fff;box-shadow:0 0 0 1px rgba(27,63,209,.2)}
+.wrap .bleed .wb__sc{color:#43506A}.wrap .bleed .wb__sc b{color:var(--ink)}.wrap .bleed .wb__sc .bg{stroke:rgba(27,63,209,.15)}
+}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mono{font-family:var(--mono)}
