@@ -250,17 +250,19 @@ class ContactsAndPromoTest(TestCase):
         self.assertFalse(GreetingContact.objects.filter(pk=c.pk).exists())
         self.assertContains(self.client.get(reverse('greetings_home')), 'Wateja walioongezwa kwa mkono')
 
-    def test_promo_small_and_switchable(self):
+    def test_promo_both_jamiibot_first_and_switchable(self):
         g = _greeting()
         _, text, html = greetings.render(g, 'Asha')
-        self.assertTrue('JamiiBot' in html or 'JamiiLite' in html)
         self.assertIn('From the JamiiTek family', html)
+        self.assertLess(html.index('JamiiBot</p>'), html.index('JamiiLite</p>'))
+        self.assertIn('30 days free', html)
+        self.assertIn('utm_campaign=christmas-2026', text)
+        self.assertIn('images/greetings/christmas', html)
         cfg = GreetingSettings.load()
         cfg.promo = 'jamiilite'
         cfg.save()
-        _, text, html = greetings.render(g, 'Asha')
-        self.assertIn('30 days free', html)
-        self.assertIn('utm_campaign=christmas-2026', text)
+        _, _, html = greetings.render(g, 'Asha')
+        self.assertNotIn('JamiiBot</p>', html)
         cfg.promo = 'off'
         cfg.save()
         _, _, html = greetings.render(g, 'Asha')
@@ -271,4 +273,4 @@ class ContactsAndPromoTest(TestCase):
         occ = holidays.find('nyerere-day-2027')
         g = HolidayGreeting(code=occ.code, occasion_key=occ.key, name=occ.name, kind=occ.kind, date=occ.when,
                             **greetings.written_copy(occ))
-        self.assertIsNone(greetings.promo_for(g, 'jamiibot'))
+        self.assertEqual(greetings.promos_for(g, 'both'), [])

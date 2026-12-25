@@ -50,24 +50,25 @@ _lock = threading.Lock()
 # ── Muonekano wa kila sikukuu ─────────────────────────────────────────
 
 THEMES = {
-    'christmas':   {'emoji': '🎄', 'top': '#0B1530', 'mid': '#1B3FD1', 'end': '#2E5BFF', 'accent': '#FF6B2C',
-                    'soft': '#FFF4EC', 'stars': '❄ ✦ ❄ ✧ ❄ ✦ ❄', 'label': "Season's Greetings"},
-    'boxing-day':  {'emoji': '🎁', 'top': '#0B1530', 'mid': '#1B3FD1', 'end': '#2E5BFF', 'accent': '#FF6B2C',
-                    'soft': '#FFF4EC', 'stars': '✦ ✧ ✦ ✧ ✦', 'label': "Season's Greetings"},
-    'new-year':    {'emoji': '🎆', 'top': '#14082E', 'mid': '#3B1E8A', 'end': '#2E5BFF', 'accent': '#FFB020',
-                    'soft': '#FFF8E6', 'stars': '✦ ✧ ✨ ✧ ✦ ✧ ✨', 'label': 'Happy New Year'},
-    'easter':      {'emoji': '🌅', 'top': '#2A1240', 'mid': '#7A3FB8', 'end': '#F28C38', 'accent': '#F28C38',
-                    'soft': '#FFF3E8', 'stars': '✧ ✦ ✧ ✦ ✧', 'label': 'Easter Greetings'},
-    'muslim':      {'emoji': '🌙', 'top': '#062A26', 'mid': '#0B5D4F', 'end': '#14897A', 'accent': '#E9B949',
-                    'soft': '#FBF6E6', 'stars': '✦ ☆ ✧ ☆ ✦ ☆ ✧', 'label': 'Eid Mubarak'},
-    'maulid':      {'emoji': '🕌', 'top': '#062A26', 'mid': '#0B5D4F', 'end': '#14897A', 'accent': '#E9B949',
-                    'soft': '#FBF6E6', 'stars': '✦ ☆ ✧ ☆ ✦', 'label': 'Maulid Greetings'},
-    'national':    {'emoji': '🇹🇿', 'top': '#0B1530', 'mid': '#1B3FD1', 'end': '#1EB53A', 'accent': '#FCD116',
-                    'soft': '#F1FAF0', 'stars': '★ ✦ ★ ✦ ★', 'label': 'Celebrating Tanzania'},
-    'nane-nane':   {'emoji': '🌾', 'top': '#10301A', 'mid': '#1E7A3C', 'end': '#5BAF3E', 'accent': '#F2B233',
-                    'soft': '#F6FBEF', 'stars': '✦ ✧ ✦ ✧ ✦', 'label': "Farmers' Day"},
-    'workers-day': {'emoji': '🛠️', 'top': '#0B1530', 'mid': '#1B3FD1', 'end': '#2E5BFF', 'accent': '#FF6B2C',
-                    'soft': '#FFF4EC', 'stars': '✦ ✧ ✦ ✧ ✦', 'label': "Workers' Day"},
+    # img = apps/static/images/greetings/<img>.jpg (scripts/greeting_art.py); base = rangi ya chini ya picha
+    'christmas':   {'img': 'christmas', 'base': '#0B1530', 'accent': '#FFB547', 'soft': '#FFF6EA',
+                    'label': "Season's Greetings"},
+    'boxing-day':  {'img': 'christmas', 'base': '#0B1530', 'accent': '#FFB547', 'soft': '#FFF6EA',
+                    'label': "Season's Greetings"},
+    'new-year':    {'img': 'new-year', 'base': '#14082E', 'accent': '#FFC94D', 'soft': '#FFF8E6',
+                    'label': 'Happy New Year'},
+    'easter':      {'img': 'easter', 'base': '#2A1240', 'accent': '#FFB061', 'soft': '#FFF3E8',
+                    'label': 'Easter Greetings'},
+    'muslim':      {'img': 'muslim', 'base': '#062A26', 'accent': '#F0C75E', 'soft': '#FBF6E6',
+                    'label': 'Eid Mubarak'},
+    'maulid':      {'img': 'muslim', 'base': '#062A26', 'accent': '#F0C75E', 'soft': '#FBF6E6',
+                    'label': 'Maulid Greetings'},
+    'national':    {'img': 'national', 'base': '#0B1530', 'accent': '#FCD116', 'soft': '#F1FAF0',
+                    'label': 'Celebrating Tanzania'},
+    'nane-nane':   {'img': 'nane-nane', 'base': '#10301A', 'accent': '#F2C94C', 'soft': '#F6FBEF',
+                    'label': "Farmers' Day"},
+    'workers-day': {'img': 'national', 'base': '#0B1530', 'accent': '#FF8A4C', 'soft': '#FFF4EC',
+                    'label': "Workers' Day"},
 }
 
 
@@ -447,39 +448,30 @@ def unsubscribe_url(email):
 
 PROMOS = {
     'jamiibot': {
-        'name': 'JamiiBot', 'emoji': '💬',
-        'text': 'answers your customers on WhatsApp and your website, day and night, in English and Swahili. '
-                'Start free and upgrade only when you need more.',
-        'button': 'Try JamiiBot', 'path': '/services/whatsapp-chatbot-tanzania/',
+        'name': 'JamiiBot', 'button': 'Try JamiiBot', 'path': '/services/whatsapp-chatbot-tanzania/',
+        'short': 'An AI assistant that answers your customers on WhatsApp and your website, day and night. Start free.',
     },
     'jamiilite': {
-        'name': 'JamiiLite', 'emoji': '📶',
-        'text': 'turns your WiFi into a hotspot business with mobile money payments and automatic cut-off. '
-                'First 30 days free, then TZS 10,000 a month.',
-        'button': 'Explore JamiiLite', 'path': '/services/wifi-hotspot-billing-system-tanzania/',
+        'name': 'JamiiLite', 'button': 'Explore JamiiLite', 'path': '/services/wifi-hotspot-billing-system-tanzania/',
+        'short': 'Turn your WiFi into a hotspot business with mobile money. First 30 days free, then TZS 10,000 a month.',
     },
 }
+PROMO_ORDER = ('jamiibot', 'jamiilite')     # mmiliki: "JamiiBot iwe ya kwanza then JamiiLite ifuate"
 # Siku za kumbukumbu/ibada: hakuna tangazo hata kidogo
 NO_PROMO = ('good-friday', 'karume-day', 'nyerere-day')
 
 
-def promo_for(greeting, choice=None):
-    """Tangazo la salamu hii (dict) au None."""
+def promos_for(greeting, choice=None):
+    """Matangazo ya salamu hii (orodha, JamiiBot kwanza), au []."""
     if choice is None:
         from .models import GreetingSettings
         choice = GreetingSettings.load().promo
     if choice == 'off' or greeting.occasion_key in NO_PROMO:
-        return None
-    if choice == 'rotate':
-        # zamu kwa sikukuu: kila salamu mpya inapata bidhaa tofauti na iliyotangulia kwenye kalenda
-        occs = [o.code for o in holidays.occasions_for_year(greeting.date.year) if o.send]
-        idx = occs.index(greeting.code) if greeting.code in occs else greeting.date.toordinal()
-        choice = 'jamiibot' if idx % 2 == 0 else 'jamiilite'
-    item = PROMOS.get(choice)
-    if not item:
-        return None
+        return []
+    keys = PROMO_ORDER if choice in ('both', 'rotate') else (choice,)
     site = getattr(settings, 'SITE_URL', 'https://www.jamiitek.com').rstrip('/')
-    return dict(item, url=f"{site}{item['path']}?utm_source=email&utm_medium=greeting&utm_campaign={greeting.code}")
+    return [dict(PROMOS[k], url=f"{site}{PROMOS[k]['path']}?utm_source=email&utm_medium=greeting"
+                                f"&utm_campaign={greeting.code}") for k in keys if k in PROMOS]
 
 
 def _static(path):
@@ -500,14 +492,14 @@ def render(greeting, name='', email='preview@jamiitek.com'):
     ctx = {
         'g': greeting, 'th': th, 'hello': hello, 'paragraphs': greeting.paragraphs, 'site': site,
         'logo': site + _static('images/logo.png'), 'unsubscribe': unsub, 'c': contact(),
+        'hero': site + _static(f"images/greetings/{th['img']}.jpg"),
         'date_label': greeting.date.strftime('%-d %B %Y').upper(), 'year': greeting.date.year,
-        'promo': promo_for(greeting),
+        'promos': promos_for(greeting),
     }
     html = render_to_string('emails/holiday_greeting.html', ctx)
-    promo = ctx['promo']
     text = '\n\n'.join([hello] + greeting.paragraphs + ([greeting.wish] if greeting.wish else []) + [
-        'With gratitude,\nWilliam Chipindi\nFounder, JamiiTek'] + (
-        [f"P.S. {promo['name']} {promo['text']} {promo['url']}"] if promo else []) + [
+        'With gratitude,\nWilliam Chipindi\nFounder, JamiiTek'] + [
+        f"{p['name']}: {p['short']} {p['url']}" for p in ctx['promos']] + [
         f'{site}\n\nTo stop receiving holiday greetings: {unsub}'])
     return greeting.subject, text, html
 
