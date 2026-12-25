@@ -201,7 +201,7 @@ WRITTEN = {
                  "We are proud to be part of a nation built on peace, unity and hope.\n\n"
                  "Thank you for being part of the JamiiTek family. Happy Independence Day to you and your loved "
                  "ones."),
-        'wish': 'Mungu ibariki Tanzania. God bless Tanzania.',
+        'wish': 'God bless Tanzania, and God bless you and your family.',
     },
     'good-friday': {
         'subject': 'Wishing you a peaceful Easter weekend',
