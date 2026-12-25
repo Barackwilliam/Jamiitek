@@ -2245,3 +2245,118 @@ from .company_docs_models import CompanyDocument  # noqa: E402,F401
 # ── Credentials vault (apps/vault_views.py) ──
 from .vault_models import VaultEntry, VaultLog, VaultProject  # noqa: E402,F401
 from .client_files_models import ClientAlbum, ClientFile  # noqa: E402,F401
+
+
+# ============================================================
+# SALAMU ZA SIKUKUU (apps/greetings.py, apps/holidays.py)
+# ============================================================
+
+class GreetingSettings(models.Model):
+    """Mpangilio wa salamu za sikukuu — mmoja tu, unabadilishwa Manage -> Salamu za sikukuu."""
+    MODES = [
+        ('review', 'Nionyeshe kwanza (natuma nikikubali)'),
+        ('auto', 'Tuma zenyewe siku ikifika'),
+    ]
+    mode = models.CharField(max_length=10, choices=MODES, default='review')
+    paused = models.BooleanField(default=False, help_text='Simamisha utumaji wote wa salamu')
+    daily_cap = models.PositiveIntegerField(default=200, help_text='Salamu za juu kwa siku (Brevo ya bure: 300 jumla)')
+    batch_size = models.PositiveIntegerField(default=30, help_text='Salamu kwa kila mzunguko wa dakika 15')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Greeting settings'
+        verbose_name_plural = 'Greeting settings'
+
+    def __str__(self):
+        return self.get_mode_display()
+
+    @classmethod
+    def load(cls):
+        return cls.objects.order_by('pk').first() or cls.objects.create()
+
+
+class HolidayGreeting(models.Model):
+    """Salamu ya sikukuu moja ya mwaka mmoja ('christmas-2026'): maandishi, hali na hesabu."""
+    STATUS = [
+        ('draft', 'Inasubiri ukaguzi'),
+        ('approved', 'Imekubaliwa'),
+        ('sending', 'Inatumwa'),
+        ('done', 'Imekamilika'),
+        ('skipped', 'Imerukwa'),
+    ]
+    SOURCES = [('ai', 'AI'), ('written', 'Imeandikwa'), ('edited', 'Imehaririwa')]
+
+    code = models.CharField(max_length=60, unique=True)
+    occasion_key = models.CharField(max_length=40)
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=12, default='national')
+    date = models.DateField(db_index=True)
+    subject = models.CharField(max_length=160)
+    preheader = models.CharField(max_length=200, blank=True)
+    headline = models.CharField(max_length=80)
+    subline = models.CharField(max_length=120, blank=True)
+    body = models.TextField(help_text='Aya zinatenganishwa na mstari mtupu')
+    wish = models.CharField(max_length=240, blank=True)
+    copy_source = models.CharField(max_length=10, choices=SOURCES, default='written')
+    status = models.CharField(max_length=10, choices=STATUS, default='draft', db_index=True)
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    note = models.CharField(max_length=300, blank=True)
+    owner_told = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['date']
+        verbose_name = 'Holiday greeting'
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def paragraphs(self):
+        return [p.strip() for p in re.split(r'\n\s*\n', self.body or '') if p.strip()]
+
+
+class GreetingDelivery(models.Model):
+    """Barua moja ya salamu kwa mtu mmoja — inazuia mtu kupata salamu ile ile mara mbili."""
+    greeting = models.ForeignKey(HolidayGreeting, on_delete=models.CASCADE, related_name='deliveries')
+    email = models.EmailField()
+    name = models.CharField(max_length=60, blank=True, help_text='Jina lililotumika kwenye "Dear ..."')
+    source = models.CharField(max_length=40, blank=True)
+    status = models.CharField(max_length=8, default='sent', db_index=True)   # sent | failed
+    # Hatima ya barua kutoka Brevo (imefika, imefunguliwa, amebonyeza, imerudi) iko kwenye EmailLog
+    email_log = models.ForeignKey('EmailLog', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    error = models.CharField(max_length=500, blank=True)
+    sent_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-sent_at']
+        constraints = [models.UniqueConstraint(fields=['greeting', 'email'], name='uniq_greeting_email')]
+
+    def __str__(self):
+        return f'{self.greeting_id} -> {self.email}'
+
+    @property
+    def outcome(self):
+        """Hali ya mwisho: failed | sent | delivered | opened | clicked | deferred | bounced | spam | blocked."""
+        if self.status == 'failed':
+            return 'failed'
+        return self.email_log.status if self.email_log_id and self.email_log else 'sent'
+
+
+class GreetingOptOut(models.Model):
+    """Aliyejiondoa kwenye salamu za sikukuu (link ya unsubscribe chini ya kila salamu)."""
+    email = models.EmailField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Greeting opt-out'
+
+    def __str__(self):
+        return self.email

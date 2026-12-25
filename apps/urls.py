@@ -7,6 +7,7 @@ from . import portfolio_views
 from . import feedback_views
 from . import email_webhook
 from . import email_log_views
+from . import greetings_views
 from builder import domain_views as site_domain_views
 from . import contract_views
 from . import proposal_views
@@ -194,6 +195,12 @@ urlpatterns = [
     path('manage/logout/', management_views.management_logout, name='management_logout'),
     path('manage/', management_views.management_dashboard, name='management_dashboard'),
     path('manage/ai/', management_views.manage_ai, name='manage_ai'),
+    # Salamu za sikukuu (apps/greetings.py)
+    path('manage/greetings/', greetings_views.greetings_home, name='greetings_home'),
+    path('manage/greetings/<str:code>/', greetings_views.greeting_detail, name='greeting_detail'),
+    path('manage/greetings/<str:code>/preview/', greetings_views.greeting_preview, name='greeting_preview'),
+    path('tasks/greetings/', greetings_views.greetings_task_endpoint, name='greetings_task_endpoint'),
+    path('greetings/unsubscribe/<str:token>/', greetings_views.greeting_unsubscribe, name='greeting_unsubscribe'),
     path('manage/portal-design/', management_views.manage_portal_design, name='manage_portal_design'),
     path('manage/optimize-images/', management_views.manage_optimize_images, name='manage_optimize_images'),
     path('manage/builder/', builder_views.superadmin, name='manage_builder'),

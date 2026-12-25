@@ -1,0 +1,88 @@
+{% extends 'management/base.html' %}
+{% block title %}Salamu za sikukuu{% endblock %}
+{% block content %}
+<style>
+  .gr-top h1{font-family:var(--head);font-size:22px;font-weight:800;margin:0}
+  .gr-top p{color:var(--text-2);font-size:13px;margin:6px 0 18px;max-width:760px;line-height:1.6}
+  .gr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .gr-stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+  .gr-stat b{display:block;font-size:22px;font-family:var(--head)}
+  .gr-stat span{font-size:12px;color:var(--text-2)}
+  .gr-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+  .gr-box h2{font-size:15px;margin:0 0 10px}
+  .gr-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .gr-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-2)}
+  .gr-form select,.gr-form input[type=number]{height:36px;border-radius:10px;border:1px solid var(--border);background:var(--card-s);color:var(--text);padding:0 10px;font:inherit;font-size:13px}
+  .gr-b{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card-s);color:var(--text);text-decoration:none}
+  .gr-b.pri{background:#3b82f6;border-color:#3b82f6;color:#fff}
+  .gr-table{width:100%;border-collapse:collapse;font-size:13px}
+  .gr-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-2);padding:8px 6px;border-bottom:1px solid var(--border)}
+  .gr-table td{padding:10px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .gr-pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text-2)}
+  .gr-pill.draft{color:#fbbf24;border-color:rgba(251,191,36,.4)}
+  .gr-pill.approved,.gr-pill.sending{color:#60a5fa;border-color:rgba(96,165,250,.4)}
+  .gr-pill.done{color:#10d98a;border-color:rgba(16,217,138,.4)}
+  .gr-muted{color:var(--text-2);font-size:12px}
+  .gr-wrap{overflow-x:auto}
+</style>
+
+<div class="gr-top">
+  <h1>🎁 Salamu za sikukuu</h1>
+  <p>Email za heri (Kiingereza) kwa kila aliyejisajili JamiiTek kwenye sikukuu zote za Tanzania, za serikali na za dini.
+    Salamu inaandaliwa siku 3 kabla, kisha {% if cfg.mode == 'auto' %}<b>inatumwa yenyewe</b> siku ikifika{% else %}<b>inasubiri ubonyeze "Kubali"</b>{% endif %}.
+    Inatumwa kwa makundi kila dakika 15 ndani ya kikomo cha siku, kila mtu mara moja, na kila barua ina link ya kujiondoa.</p>
+</div>
+
+<div class="gr-stats">
+  <div class="gr-stat"><b>{{ total }}</b><span>Wapokeaji sasa</span></div>
+  {% for src, n in by_source %}<div class="gr-stat"><b>{{ n }}</b><span>{{ src }}</span></div>{% endfor %}
+  <div class="gr-stat"><b>{{ optouts }}</b><span>Waliojiondoa</span></div>
+  <div class="gr-stat"><b>{{ sent_today }}</b><span>Salamu za leo (nafasi ya kundi: {{ room }})</span></div>
+</div>
+
+<div class="gr-box">
+  <h2>Mpangilio</h2>
+  <form method="post" class="gr-form">{% csrf_token %}<input type="hidden" name="action" value="settings">
+    <label>Jinsi ya kutuma
+      <select name="mode">{% for v, n in cfg.MODES %}<option value="{{ v }}"{% if cfg.mode == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    <label>Kikomo kwa siku<input type="number" name="daily_cap" min="0" max="280" value="{{ cfg.daily_cap }}"></label>
+    <label>Kwa kila dakika 15<input type="number" name="batch_size" min="1" max="100" value="{{ cfg.batch_size }}"></label>
+    <label>Hali
+      <select name="paused"><option value="0"{% if not cfg.paused %} selected{% endif %}>Inafanya kazi</option>
+        <option value="1"{% if cfg.paused %} selected{% endif %}>Imesimamishwa</option></select></label>
+    <button class="gr-b pri">Hifadhi</button>
+  </form>
+  <p class="gr-muted" style="margin:10px 0 0">Brevo ya bure inaruhusu barua 300 kwa siku kwa mfumo mzima; salamu zinaacha nafasi ya barua 60 za kazi (ankara, risiti, password).</p>
+</div>
+
+<div class="gr-box">
+  <h2>Sikukuu zijazo (mwaka mmoja)</h2>
+  <div class="gr-wrap"><table class="gr-table">
+    <thead><tr><th>Tarehe</th><th>Sikukuu</th><th>Hali</th><th>Zimetumwa</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{% if r.g %}{{ r.g.date|date:"D d M Y" }}{% else %}{{ r.occ.when|date:"D d M Y" }}{% endif %}
+          <div class="gr-muted">{% if r.days == 0 %}Leo{% elif r.days > 0 %}baada ya siku {{ r.days }}{% else %}siku {{ r.days|stringformat:"d"|slice:"1:" }} zilizopita{% endif %}</div></td>
+        <td>{% if r.g %}{{ r.g.name }}{% else %}{{ r.occ.name }}{% endif %}
+          {% if r.occ.moves %}<div class="gr-muted">🌙 Inategemea mwezi: hakikisha tarehe</div>{% endif %}</td>
+        <td>{% if r.g %}<span class="gr-pill {{ r.g.status }}">{{ r.g.get_status_display }}</span>
+          {% elif r.occ.send %}<span class="gr-pill">Bado kuandaliwa</span>{% else %}<span class="gr-pill">Haitumwi (default)</span>{% endif %}</td>
+        <td>{% if r.g %}{{ r.g.sent_count }}{% if r.g.failed_count %} <span class="gr-muted">({{ r.g.failed_count }} zimeshindwa)</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{% if r.g %}<a class="gr-b" href="{% url 'greeting_detail' r.g.code %}" data-jt-full>Fungua</a>{% else %}<a class="gr-b" href="{% url 'greeting_detail' r.occ.code %}" data-jt-full>Fungua</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% if failures %}
+<div class="gr-box">
+  <h2>Zilizoshindwa karibuni</h2>
+  <div class="gr-wrap"><table class="gr-table">
+    <thead><tr><th>Email</th><th>Salamu</th><th>Kosa</th></tr></thead>
+    <tbody>{% for d in failures %}<tr><td>{{ d.email }}</td><td>{{ d.greeting.name }}</td><td class="gr-muted">{{ d.error|truncatechars:120 }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

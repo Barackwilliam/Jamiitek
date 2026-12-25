@@ -18,6 +18,7 @@ RATIBA (kila kazi ina alama yake ya cache, hazitegemeani):
   | check_handoffs             | dakika 10   |
   | shop_reminders             | dakika 15   |
   | booking_reminders          | dakika 15   |
+  | holiday_greetings          | dakika 15   |
   | wafanyakazi (timu ya AI)   | dakika 30   |
   | auto_suspend               | siku        |
   | renewal_invoices           | siku        |
@@ -79,6 +80,7 @@ SCHEDULE = {
     'owner_notice_summary':      ('jamiitek:task:owner_notice_summary', 30 * MINUTE),
     'activity_digest':           ('jamiitek:task:activity_digest',     30 * MINUTE),
     'renewal_fix':               ('jamiitek:task:renewal_fix',         30 * MINUTE),
+    'holiday_greetings':         ('jamiitek:task:holiday_greetings',   15 * MINUTE),
     'storage_usage':             ('jamiitek:task:storage_usage',        6 * 60 * MINUTE),
     'send_digest':               ('jamiitek:task:send_digest',         24 * 60 * MINUTE),
     'prune_site_imports':        ('jamiitek:task:prune_site_imports',  24 * 60 * MINUTE),
@@ -94,7 +96,8 @@ SCHEDULE = {
 
 PERIODIC = ('sync_integrations', 'process_scheduled_actions', 'check_alerts',
             'check_bot_sessions', 'check_handoffs', 'shop_reminders', 'booking_reminders', 'check_custom_domains',
-            'wafanyakazi', 'owner_notice_summary', 'activity_digest', 'renewal_fix', 'storage_usage')
+            'wafanyakazi', 'owner_notice_summary', 'activity_digest', 'renewal_fix', 'storage_usage',
+            'holiday_greetings')
 
 _thread_lock = threading.Lock()
 _running = False           # kazi za kila siku
@@ -188,6 +191,9 @@ def _run_periodic_in_background():
 
         # Miadi ya JamiiBot (saluni/kliniki): kumbusho kwa mteja kabla ya muda
         _run_command('booking_reminders', quiet=True)
+
+        # Salamu za sikukuu (apps/greetings.py): kuandaa + kutuma kundi moja ndani ya kikomo cha Brevo
+        _run_command('holiday_greetings', quiet=True)
 
         # Domain za wateja zinazosubiri DNS/SSL. Mteja anapoweka DNS
         # usiku, website inakuwa Live bila mtu kubonyeza "Kagua".

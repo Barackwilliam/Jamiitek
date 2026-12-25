@@ -167,6 +167,12 @@ class BrevoEmailBackend(BaseEmailBackend):
             payload['bcc'] = [{'email': a} for a in message.bcc]
         if message.reply_to:
             payload['replyTo'] = self._split(message.reply_to[0])
+        # Barua za watu wengi (salamu za sikukuu) zina List-Unsubscribe: Gmail/Outlook zinaonyesha
+        # kitufe cha "Unsubscribe" na zinaziamini zaidi. Header nyingine za ndani (X-JT-*) hazitumwi.
+        extra = getattr(message, 'extra_headers', {}) or {}
+        passed = {k: v for k, v in extra.items() if k in ('List-Unsubscribe', 'List-Unsubscribe-Post')}
+        if passed:
+            payload['headers'] = passed
 
         try:
             resp = requests.post(

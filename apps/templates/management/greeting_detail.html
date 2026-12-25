@@ -1,0 +1,150 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ g.name }} · Salamu
+<div class="gd-box">
+  <h2>Ripoti: nani ametumiwa, imefika, amesoma</h2>
+  <div class="gd-stats">
+    <a href="?" class="gd-stat{% if not show %} on{% endif %}"><b>{{ stats.sent }}</b><span>Zimetumwa</span></a>
+    <a href="?ona=delivered" class="gd-stat{% if show == 'delivered' %} on{% endif %}"><b>{{ stats.delivered }}</b><span>Zimefika inbox</span></a>
+    <a href="?ona=opened" class="gd-stat{% if show == 'opened' %} on{% endif %}"><b>{{ stats.opened }}</b><span>Zimefunguliwa*</span></a>
+    <a href="?ona=clicked" class="gd-stat{% if show == 'clicked' %} on{% endif %}"><b>{{ stats.clicked }}</b><span>Wamebonyeza link</span></a>
+    <a href="?ona=problem" class="gd-stat{% if show == 'problem' %} on{% endif %}"><b>{{ stats.problem|add:stats.failed }}</b><span>Zimerudi / zimeshindwa</span></a>
+  </div>
+  <p class="gd-muted">Hali zinatoka Brevo (webhook) dakika chache baada ya kutuma. *"Zimefunguliwa" ni makadirio:
+    baadhi ya programu (Apple Mail, Outlook) huzuia au hufungua picha ya ufuatiliaji zenyewe, kwa hiyo mtu anaweza kusoma bila kuonekana, au kuonekana bila kusoma.</p>
+  {% if rows %}
+  <div style="overflow-x:auto"><table class="gd-table">
+    <thead><tr><th>Mpokeaji</th><th>Chanzo</th><th>Imetumwa</th><th>Hali</th><th>Imefika</th><th>Imefunguliwa</th><th></th></tr></thead>
+    <tbody>{% for d in rows %}{% with o=d.outcome %}
+      <tr>
+        <td><b>{{ d.email }}</b>{% if d.name %}<div class="gd-muted">Dear {{ d.name }}</div>{% endif %}</td>
+        <td class="gd-muted">{{ d.source }}</td>
+        <td class="gd-muted">{{ d.sent_at|date:"d M H:i" }}</td>
+        <td><span class="gd-st {{ o }}">{% if o == 'failed' %}Imeshindwa{% elif d.email_log %}{{ d.email_log.get_status_display }}{% else %}Imetumwa{% endif %}</span>
+          {% if d.error %}<div class="gd-muted">{{ d.error|truncatechars:90 }}</div>{% elif d.email_log.error %}<div class="gd-muted">{{ d.email_log.error|truncatechars:90 }}</div>{% endif %}</td>
+        <td class="gd-muted">{{ d.email_log.delivered_at|date:"d M H:i"|default:"—" }}</td>
+        <td class="gd-muted">{{ d.email_log.opened_at|date:"d M H:i"|default:"—" }}</td>
+        <td><a class="gd-b" style="height:30px;font-size:12px" href="{% url 'greeting_preview' g.code %}?d={{ d.pk }}" target="_blank" rel="noopener" data-jt-full>Ona email</a></td>
+      </tr>{% endwith %}{% endfor %}</tbody>
+  </table></div>
+  {% if more %}<p class="gd-muted">Na wengine {{ more }}.</p>{% endif %}
+  {% else %}<p class="gd-muted">Bado hakuna aliyetumiwa salamu hii.</p>{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+<style>
+  .gd-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .gd-top h1{font-family:var(--head);font-size:21px;font-weight:800;margin:0}
+  .gd-muted{color:var(--text-2);font-size:12.5px;line-height:1.6}
+  .gd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+  @media (max-width:1000px){.gd-grid{grid-template-columns:1fr}}
+  .gd-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:16px;min-width:0}
+  .gd-box h2{font-size:15px;margin:0 0 10px}
+  .gd-f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-2);margin-bottom:10px}
+  .gd-f input,.gd-f textarea{border-radius:10px;border:1px solid var(--border);background:var(--card-s);color:var(--text);padding:9px 10px;font:inherit;font-size:13px}
+  .gd-f textarea{min-height:170px;line-height:1.55}
+  .gd-acts{display:flex;flex-wrap:wrap;gap:8px}
+  .gd-acts form{margin:0}
+  .gd-b{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--card-s);color:var(--text);text-decoration:none}
+  .gd-b.pri{background:#16a34a;border-color:#16a34a;color:#fff}
+  .gd-b.blue{background:#3b82f6;border-color:#3b82f6;color:#fff}
+  .gd-b.red{color:#f87171;border-color:rgba(248,113,113,.45)}
+  .gd-frame{width:100%;height:1180px;border:0;border-radius:14px;background:#EEF2FA}
+  .gd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+  .gd-stat{display:block;background:var(--card-s);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);text-decoration:none}
+  .gd-stat.on{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6 inset}
+  .gd-stat b{display:block;font-size:20px;font-family:var(--head)}
+  .gd-stat span{font-size:12px;color:var(--text-2)}
+  .gd-table{width:100%;border-collapse:collapse;font-size:13px}
+  .gd-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-2);padding:8px 6px;border-bottom:1px solid var(--border)}
+  .gd-table td{padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+  .gd-st{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text-2)}
+  .gd-st.delivered{color:#60a5fa;border-color:rgba(96,165,250,.4)}
+  .gd-st.opened,.gd-st.clicked{color:#10d98a;border-color:rgba(16,217,138,.4)}
+  .gd-st.failed,.gd-st.bounced,.gd-st.spam,.gd-st.blocked{color:#f87171;border-color:rgba(248,113,113,.45)}
+  .gd-pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid var(--border)}
+</style>
+
+<div class="gd-top">
+  <div>
+    <a href="{% url 'greetings_home' %}" class="gd-muted">← Salamu za sikukuu</a>
+    <h1>{{ g.name }} · {{ g.date|date:"D d M Y" }}</h1>
+    <div class="gd-muted"><span class="gd-pill">{{ g.get_status_display }}</span> · Maandishi: {{ g.get_copy_source_display }}
+      · Zimetumwa {{ sent }} kati ya wapokeaji {{ total }}{% if g.note %} · {{ g.note }}{% endif %}</div>
+    {% if occ.moves %}<div class="gd-muted">🌙 Tarehe hii ni ya hesabu ya kalenda ya Hijri; ibadilishe hapa chini ikitangazwa tofauti.</div>{% endif %}
+  </div>
+  <div class="gd-acts">
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="test"><button class="gd-b">✉️ Nitumie mimi kwanza</button></form>
+    {% if g.status == 'draft' %}
+      <form method="post" onsubmit="return confirm('Tuma salamu hii kwa watu {{ total }}? Haiwezi kurudishwa.')">{% csrf_token %}
+        <input type="hidden" name="action" value="approve_now"><button class="gd-b pri">✅ Kubali na tuma{% if g.date > today %} siku ikifika{% endif %}</button></form>
+    {% elif g.status == 'approved' or g.status == 'sending' %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send_more"><button class="gd-b blue">▶ Tuma kundi jingine sasa</button></form>
+      {% if g.status == 'approved' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="unapprove"><button class="gd-b">Rudisha rasimu</button></form>{% endif %}
+    {% endif %}
+    {% if g.status != 'done' and g.status != 'skipped' %}
+      <form method="post" onsubmit="return confirm('Simamisha salamu hii?')">{% csrf_token %}<input type="hidden" name="action" value="stop"><button class="gd-b red">Simamisha</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="gd-grid">
+  <div>
+    <div class="gd-box">
+      <h2>Maandishi</h2>
+      {% if editable %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">
+        <label class="gd-f">Tarehe ya kutuma<input type="date" name="date" value="{{ g.date|date:'Y-m-d' }}"></label>
+        <label class="gd-f">Subject<input name="subject" value="{{ g.subject }}" maxlength="160"></label>
+        <label class="gd-f">Preheader (mstari unaoonekana kwenye inbox)<input name="preheader" value="{{ g.preheader }}" maxlength="200"></label>
+        <label class="gd-f">Kichwa kikubwa<input name="headline" value="{{ g.headline }}" maxlength="80"></label>
+        <label class="gd-f">Mstari chini ya kichwa<input name="subline" value="{{ g.subline }}" maxlength="120"></label>
+        <label class="gd-f">Ujumbe (aya zinatenganishwa na mstari mtupu)<textarea name="body">{{ g.body }}</textarea></label>
+        <label class="gd-f">Heri fupi (kwenye kisanduku)<input name="wish" value="{{ g.wish }}" maxlength="240"></label>
+        <div class="gd-acts"><button class="gd-b blue">Hifadhi</button></div>
+      </form>
+      {% if g.status == 'draft' %}
+      <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="rewrite">
+        <button class="gd-b">✨ AI iandike upya</button></form>
+      {% endif %}
+      {% else %}
+      <p class="gd-muted">Salamu hii {{ g.get_status_display|lower }}; maandishi hayabadilishwi tena.</p>
+      {% endif %}
+    </div>
+
+  </div>
+  <div class="gd-box">
+    <h2>Hivi ndivyo itakavyoonekana</h2>
+    <iframe class="gd-frame" src="{% url 'greeting_preview' g.code %}" title="Preview"></iframe>
+  </div>
+</div>
+
+<div class="gd-box">
+  <h2>Ripoti: nani ametumiwa, imefika, amesoma</h2>
+  <div class="gd-stats">
+    <a href="?" class="gd-stat{% if not show %} on{% endif %}"><b>{{ stats.sent }}</b><span>Zimetumwa</span></a>
+    <a href="?ona=delivered" class="gd-stat{% if show == 'delivered' %} on{% endif %}"><b>{{ stats.delivered }}</b><span>Zimefika inbox</span></a>
+    <a href="?ona=opened" class="gd-stat{% if show == 'opened' %} on{% endif %}"><b>{{ stats.opened }}</b><span>Zimefunguliwa*</span></a>
+    <a href="?ona=clicked" class="gd-stat{% if show == 'clicked' %} on{% endif %}"><b>{{ stats.clicked }}</b><span>Wamebonyeza link</span></a>
+    <a href="?ona=problem" class="gd-stat{% if show == 'problem' %} on{% endif %}"><b>{{ stats.problem|add:stats.failed }}</b><span>Zimerudi / zimeshindwa</span></a>
+  </div>
+  <p class="gd-muted">Hali zinatoka Brevo (webhook) dakika chache baada ya kutuma. *"Zimefunguliwa" ni makadirio:
+    baadhi ya programu (Apple Mail, Outlook) huzuia au hufungua picha ya ufuatiliaji zenyewe, kwa hiyo mtu anaweza kusoma bila kuonekana, au kuonekana bila kusoma.</p>
+  {% if rows %}
+  <div style="overflow-x:auto"><table class="gd-table">
+    <thead><tr><th>Mpokeaji</th><th>Chanzo</th><th>Imetumwa</th><th>Hali</th><th>Imefika</th><th>Imefunguliwa</th><th></th></tr></thead>
+    <tbody>{% for d in rows %}{% with o=d.outcome %}
+      <tr>
+        <td><b>{{ d.email }}</b>{% if d.name %}<div class="gd-muted">Dear {{ d.name }}</div>{% endif %}</td>
+        <td class="gd-muted">{{ d.source }}</td>
+        <td class="gd-muted">{{ d.sent_at|date:"d M H:i" }}</td>
+        <td><span class="gd-st {{ o }}">{% if o == 'failed' %}Imeshindwa{% elif d.email_log %}{{ d.email_log.get_status_display }}{% else %}Imetumwa{% endif %}</span>
+          {% if d.error %}<div class="gd-muted">{{ d.error|truncatechars:90 }}</div>{% elif d.email_log.error %}<div class="gd-muted">{{ d.email_log.error|truncatechars:90 }}</div>{% endif %}</td>
+        <td class="gd-muted">{{ d.email_log.delivered_at|date:"d M H:i"|default:"—" }}</td>
+        <td class="gd-muted">{{ d.email_log.opened_at|date:"d M H:i"|default:"—" }}</td>
+        <td><a class="gd-b" style="height:30px;font-size:12px" href="{% url 'greeting_preview' g.code %}?d={{ d.pk }}" target="_blank" rel="noopener" data-jt-full>Ona email</a></td>
+      </tr>{% endwith %}{% endfor %}</tbody>
+  </table></div>
+  {% if more %}<p class="gd-muted">Na wengine {{ more }}.</p>{% endif %}
+  {% else %}<p class="gd-muted">Bado hakuna aliyetumiwa salamu hii.</p>{% endif %}
+</div>
+{% endblock %}
