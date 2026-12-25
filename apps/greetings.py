@@ -51,23 +51,23 @@ _lock = threading.Lock()
 
 THEMES = {
     # img = apps/static/images/greetings/<img>.jpg (scripts/greeting_art.py); base = rangi ya chini ya picha
-    'christmas':   {'img': 'christmas', 'base': '#0B1530', 'accent': '#FFB547', 'soft': '#FFF6EA',
+    'christmas':   {'img': 'christmas', 'base': '#0B1530', 'tone': '#C2410C', 'accent': '#FFB547', 'soft': '#FFF6EA',
                     'label': "Season's Greetings"},
-    'boxing-day':  {'img': 'christmas', 'base': '#0B1530', 'accent': '#FFB547', 'soft': '#FFF6EA',
+    'boxing-day':  {'img': 'christmas', 'base': '#0B1530', 'tone': '#C2410C', 'accent': '#FFB547', 'soft': '#FFF6EA',
                     'label': "Season's Greetings"},
-    'new-year':    {'img': 'new-year', 'base': '#14082E', 'accent': '#FFC94D', 'soft': '#FFF8E6',
+    'new-year':    {'img': 'new-year', 'base': '#14082E', 'tone': '#6D28D9', 'accent': '#FFC94D', 'soft': '#FFF8E6',
                     'label': 'Happy New Year'},
-    'easter':      {'img': 'easter', 'base': '#2A1240', 'accent': '#FFB061', 'soft': '#FFF3E8',
+    'easter':      {'img': 'easter', 'base': '#2A1240', 'tone': '#C2410C', 'accent': '#FFB061', 'soft': '#FFF3E8',
                     'label': 'Easter Greetings'},
-    'muslim':      {'img': 'muslim', 'base': '#062A26', 'accent': '#F0C75E', 'soft': '#FBF6E6',
+    'muslim':      {'img': 'muslim', 'base': '#062A26', 'tone': '#0F766E', 'accent': '#F0C75E', 'soft': '#FBF6E6',
                     'label': 'Eid Mubarak'},
-    'maulid':      {'img': 'muslim', 'base': '#062A26', 'accent': '#F0C75E', 'soft': '#FBF6E6',
+    'maulid':      {'img': 'muslim', 'base': '#062A26', 'tone': '#0F766E', 'accent': '#F0C75E', 'soft': '#FBF6E6',
                     'label': 'Maulid Greetings'},
-    'national':    {'img': 'national', 'base': '#0B1530', 'accent': '#FCD116', 'soft': '#F1FAF0',
+    'national':    {'img': 'national', 'base': '#0B1530', 'tone': '#15803D', 'accent': '#FCD116', 'soft': '#F1FAF0',
                     'label': 'Celebrating Tanzania'},
-    'nane-nane':   {'img': 'nane-nane', 'base': '#10301A', 'accent': '#F2C94C', 'soft': '#F6FBEF',
+    'nane-nane':   {'img': 'nane-nane', 'base': '#10301A', 'tone': '#4D7C0F', 'accent': '#F2C94C', 'soft': '#F6FBEF',
                     'label': "Farmers' Day"},
-    'workers-day': {'img': 'national', 'base': '#0B1530', 'accent': '#FF8A4C', 'soft': '#FFF4EC',
+    'workers-day': {'img': 'national', 'base': '#0B1530', 'tone': '#C2410C', 'accent': '#FF8A4C', 'soft': '#FFF4EC',
                     'label': "Workers' Day"},
 }
 
