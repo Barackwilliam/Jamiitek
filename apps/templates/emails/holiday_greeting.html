@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>{{ g.subject }}</title>
+{# Salamu za sikukuu (apps/greetings.py). Table + inline styles ili Gmail, Outlook na Apple Mail zichore sawa. #}
+{# Picha pekee ni logo; kila kitu kingine ni rangi, maandishi na emoji, kwa hiyo inaonekana hata picha zikizuiwa. #}
+<style>
+  body{margin:0;padding:0;background:#EEF2FA;-webkit-text-size-adjust:100%;}
+  table{border-collapse:collapse;}
+  a{text-decoration:none;}
+  @media (max-width:620px){
+    .card{width:100% !important;border-radius:0 !important;}
+    .px{padding-left:24px !important;padding-right:24px !important;}
+    .hl{font-size:38px !important;line-height:44px !important;}
+    .orb{width:84px !important;height:84px !important;line-height:84px !important;font-size:44px !important;}
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#EEF2FA;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">{{ g.preheader }}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF2FA" style="background:#EEF2FA;">
+<tr><td align="center" style="padding:28px 10px 36px;">
+
+  <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(11,21,48,0.16);">
+
+    {# ── HERO ── #}
+    <tr><td bgcolor="{{ th.top }}" align="center" style="background-color:{{ th.top }};background-image:linear-gradient(160deg,{{ th.top }} 0%,{{ th.mid }} 58%,{{ th.end }} 100%);padding:0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="px" align="left" style="padding:24px 34px 0;">
+            <a href="{{ site }}" style="display:inline-block;text-decoration:none;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td align="center" valign="middle" width="64" height="64" bgcolor="#FFFFFF" style="width:64px;height:64px;border-radius:32px;background:#FFFFFF;">
+                  <img src="{{ logo }}" width="50" alt="JamiiTek" style="display:block;margin:0 auto;width:50px;max-width:50px;height:auto;border:0;color:#0B1530;font:800 11px Arial,sans-serif;"></td>
+              </tr></table></a>
+          </td>
+          <td class="px" align="right" style="padding:24px 34px 0;font:700 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.78);">{{ th.label }}</td>
+        </tr>
+        <tr><td colspan="2" align="center" style="padding:30px 20px 0;font:400 18px/1 Arial,sans-serif;letter-spacing:14px;color:rgba(255,255,255,0.45);">{{ th.stars }}</td></tr>
+        <tr><td colspan="2" align="center" style="padding:22px 20px 0;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td class="orb" align="center" width="104" height="104" style="width:104px;height:104px;line-height:104px;border-radius:52px;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.28);font-size:54px;">{{ th.emoji }}</td>
+          </tr></table>
+        </td></tr>
+        <tr><td colspan="2" align="center" style="padding:24px 24px 0;font:700 12px/1.4 Arial,Helvetica,sans-serif;letter-spacing:3px;color:{{ th.accent }};">{{ date_label }}</td></tr>
+        <tr><td colspan="2" class="hl" align="center" style="padding:10px 24px 0;font:700 50px/56px Georgia,'Times New Roman',serif;color:#FFFFFF;letter-spacing:-0.5px;">{{ g.headline }}</td></tr>
+        {% if g.subline %}<tr><td colspan="2" align="center" style="padding:12px 30px 0;font:italic 400 18px/1.5 Georgia,'Times New Roman',serif;color:rgba(255,255,255,0.88);">{{ g.subline }}</td></tr>{% endif %}
+        <tr><td colspan="2" align="center" style="padding:26px 20px 34px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td width="34" height="3" style="height:3px;width:34px;background:rgba(255,255,255,0.35);font-size:0;line-height:0;">&nbsp;</td>
+            <td width="10" style="font-size:0;">&nbsp;</td>
+            <td width="10" height="10" style="width:10px;height:10px;border-radius:5px;background:{{ th.accent }};font-size:0;line-height:0;">&nbsp;</td>
+            <td width="10" style="font-size:0;">&nbsp;</td>
+            <td width="34" height="3" style="height:3px;width:34px;background:rgba(255,255,255,0.35);font-size:0;line-height:0;">&nbsp;</td>
+          </tr></table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    {# ── Ukanda wa rangi za chapa ── #}
+    <tr><td style="padding:0;font-size:0;line-height:0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td height="6" width="50%" style="height:6px;background:{{ th.accent }};font-size:0;">&nbsp;</td>
+        <td height="6" width="30%" style="height:6px;background:#2E5BFF;font-size:0;">&nbsp;</td>
+        <td height="6" width="20%" style="height:6px;background:#0B1530;font-size:0;">&nbsp;</td>
+      </tr></table>
+    </td></tr>
+
+    {# ── UJUMBE ── #}
+    <tr><td class="px" style="padding:38px 44px 8px;">
+      <p style="margin:0 0 18px;font:700 20px/1.4 Arial,Helvetica,sans-serif;color:#0B1530;">{{ hello }}</p>
+      {% for p in paragraphs %}
+      <p style="margin:0 0 16px;font:400 16px/1.75 Arial,Helvetica,sans-serif;color:#3C4A63;">{{ p }}</p>
+      {% endfor %}
+    </td></tr>
+
+    {% if g.wish %}
+    <tr><td class="px" style="padding:6px 44px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{ th.soft }}" style="background:{{ th.soft }};border-radius:18px;">
+        <tr>
+          <td width="6" style="width:6px;background:{{ th.accent }};border-radius:18px 0 0 18px;font-size:0;">&nbsp;</td>
+          <td style="padding:20px 22px;">
+            <div style="font:700 34px/20px Georgia,serif;color:{{ th.accent }};height:18px;">&ldquo;</div>
+            <p style="margin:6px 0 0;font:italic 400 17px/1.6 Georgia,'Times New Roman',serif;color:#1F2A44;">{{ g.wish }}</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    {% endif %}
+
+    {# ── Sahihi ── #}
+    <tr><td class="px" style="padding:26px 44px 6px;">
+      <p style="margin:0 0 4px;font:400 15px/1.6 Arial,Helvetica,sans-serif;color:#64748B;">With gratitude,</p>
+      <p style="margin:0;font:italic 700 22px/1.4 Georgia,'Times New Roman',serif;color:#0B1530;">William Chipindi</p>
+      <p style="margin:2px 0 0;font:400 14px/1.6 Arial,Helvetica,sans-serif;color:#64748B;">Founder &amp; the whole JamiiTek team</p>
+    </td></tr>
+
+    <tr><td class="px" align="center" style="padding:30px 44px 40px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="#0B1530" style="border-radius:14px;background:#0B1530;">
+          <a href="{{ site }}" style="display:inline-block;padding:15px 30px;font:700 15px/1 Arial,Helvetica,sans-serif;color:#FFFFFF;border-radius:14px;">Visit jamiitek.com &rarr;</a>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    {# ── Footer ya ndani ── #}
+    <tr><td bgcolor="#0B1530" class="px" align="center" style="background:#0B1530;padding:26px 34px 28px;">
+      <p style="margin:0 0 6px;font:800 15px/1.4 Arial,Helvetica,sans-serif;color:#FFFFFF;">Jamii<span style="color:#FF6B2C;">Tek</span></p>
+      <p style="margin:0 0 12px;font:400 12.5px/1.7 Arial,Helvetica,sans-serif;color:#A9B4CC;">Websites &middot; Mobile apps &middot; WhatsApp chatbots &middot; WiFi software<br>Dar es Salaam, Tanzania</p>
+      <p style="margin:0;font:400 12.5px/1.8 Arial,Helvetica,sans-serif;">
+        <a href="https://www.facebook.com/jamiitek" style="color:#FFFFFF;">Facebook</a> <span style="color:#45526E;">&nbsp;&middot;&nbsp;</span>
+        <a href="https://www.instagram.com/jamiitek_tz" style="color:#FFFFFF;">Instagram</a> <span style="color:#45526E;">&nbsp;&middot;&nbsp;</span>
+        <a href="https://www.youtube.com/@jamiitek" style="color:#FFFFFF;">YouTube</a> <span style="color:#45526E;">&nbsp;&middot;&nbsp;</span>
+        <a href="https://wa.me/{{ c.wa }}" style="color:#FFFFFF;">WhatsApp</a>
+      </p>
+    </td></tr>
+  </table>
+
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="card" style="width:600px;max-width:600px;">
+    <tr><td align="center" style="padding:20px 24px 0;font:400 12px/1.7 Arial,Helvetica,sans-serif;color:#8A94A8;">
+      You are receiving this because you have an account with JamiiTek or subscribed at jamiitek.com.<br>
+      <a href="{{ unsubscribe }}" style="color:#5B6B88;text-decoration:underline;">Unsubscribe from holiday greetings</a>
+      &nbsp;&middot;&nbsp; {{ c.legal_short }}
+    </td></tr>
+  </table>
+
+</td></tr>
+</table>
+</body>
+</html>
