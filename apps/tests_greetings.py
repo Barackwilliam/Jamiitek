@@ -194,6 +194,9 @@ class ManagePagesTest(TestCase):
         self.client.post(url, {'action': 'test'})
         self.assertEqual(mail.outbox[-1].to, ['boss@jamiitek.com'])
         self.assertTrue(mail.outbox[-1].subject.startswith('[Test]'))
+        test_html = mail.outbox[-1].alternatives[0][0]
+        self.assertIn('utm_medium=greeting_test', test_html)
+        self.assertIn(f'utm_campaign={g.code}', test_html)
         with mock.patch('apps.greetings.send_now_in_background') as bg:
             self.client.post(url, {'action': 'approve_now'})
         g.refresh_from_db()
