@@ -2262,12 +2262,12 @@ class GreetingSettings(models.Model):
     daily_cap = models.PositiveIntegerField(default=200, help_text='Salamu za juu kwa siku (Brevo ya bure: 300 jumla)')
     batch_size = models.PositiveIntegerField(default=30, help_text='Salamu kwa kila mzunguko wa dakika 15')
     PROMOS = [
-        ('rotate', 'JamiiBot na JamiiLite kwa zamu'),
+        ('both', 'JamiiBot kwanza, kisha JamiiLite'),
         ('jamiibot', 'JamiiBot tu'),
         ('jamiilite', 'JamiiLite tu'),
         ('off', 'Bila tangazo'),
     ]
-    promo = models.CharField(max_length=10, choices=PROMOS, default='rotate',
+    promo = models.CharField(max_length=10, choices=PROMOS, default='both',
                              help_text='Tangazo dogo chini ya salamu')
     updated_at = models.DateTimeField(auto_now=True)
 
