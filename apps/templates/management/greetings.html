@@ -24,6 +24,8 @@
   .gr-pill.done{color:#10d98a;border-color:rgba(16,217,138,.4)}
   .gr-muted{color:var(--text-2);font-size:12px}
   .gr-wrap{overflow-x:auto}
+  .gr-add textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);background:var(--card-s);color:var(--text);padding:10px;font:inherit;font-size:13px;line-height:1.5}
+  .gr-in{height:34px;border-radius:10px;border:1px solid var(--border);background:var(--card-s);color:var(--text);padding:0 10px;font:inherit;font-size:13px;min-width:180px}
 </style>
 
 <div class="gr-top">
@@ -47,6 +49,8 @@
       <select name="mode">{% for v, n in cfg.MODES %}<option value="{{ v }}"{% if cfg.mode == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
     <label>Kikomo kwa siku<input type="number" name="daily_cap" min="0" max="280" value="{{ cfg.daily_cap }}"></label>
     <label>Kwa kila dakika 15<input type="number" name="batch_size" min="1" max="100" value="{{ cfg.batch_size }}"></label>
+    <label>Tangazo dogo chini ya salamu
+      <select name="promo">{% for v, n in cfg.PROMOS %}<option value="{{ v }}"{% if cfg.promo == v %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
     <label>Hali
       <select name="paused"><option value="0"{% if not cfg.paused %} selected{% endif %}>Inafanya kazi</option>
         <option value="1"{% if cfg.paused %} selected{% endif %}>Imesimamishwa</option></select></label>
@@ -74,6 +78,31 @@
     {% endfor %}
     </tbody>
   </table></div>
+</div>
+
+<div class="gr-box" id="orodha">
+  <h2>Wateja walioongezwa kwa mkono ({{ contacts_total }})</h2>
+  <p class="gr-muted" style="margin:0 0 10px">Ongeza watu tu ambao JamiiTek imefanya nao kazi au wanaokufahamu. Wanapokea kila salamu pamoja na waliojisajili, kila mtu mara moja, na wanaweza kujiondoa kwa link iliyo chini ya kila email.</p>
+  <form method="post" enctype="multipart/form-data" data-jt-full class="gr-add">{% csrf_token %}<input type="hidden" name="action" value="add_contacts">
+    <textarea name="emails" rows="4" placeholder="Email moja kwa mstari. Mfano:&#10;asha@gmail.com&#10;Juma Ally, juma@biz.co.tz&#10;Neema Mushi <neema@yahoo.com>"></textarea>
+    <div class="gr-form" style="margin-top:8px">
+      <label>Au pakia CSV / TXT (safu ya email, jina si lazima)<input type="file" name="file" accept=".csv,.txt,text/csv,text/plain"></label>
+      <button class="gr-b pri">Ongeza</button>
+    </div>
+  </form>
+  {% if contacts_total %}
+  <form method="get" class="gr-form" style="margin:14px 0 6px"><input type="search" name="q" value="{{ q }}" placeholder="Tafuta email au jina" class="gr-in"><button class="gr-b">Tafuta</button></form>
+  <div class="gr-wrap"><table class="gr-table">
+    <thead><tr><th>Email</th><th>Jina (kwa "Dear ...")</th><th></th></tr></thead>
+    <tbody>{% for c in contacts %}<tr>
+      <td>{{ c.email }}{% if not c.is_active %} <span class="gr-muted">(imezimwa)</span>{% endif %}</td>
+      <td><form method="post" class="gr-form" style="gap:6px">{% csrf_token %}<input type="hidden" name="action" value="save_contact"><input type="hidden" name="id" value="{{ c.pk }}">
+        <input name="name" value="{{ c.name }}" class="gr-in" maxlength="120"><button class="gr-b">Hifadhi</button></form></td>
+      <td><form method="post" onsubmit="return confirm('Ondoa {{ c.email|escapejs }}?')">{% csrf_token %}<input type="hidden" name="action" value="remove_contact"><input type="hidden" name="id" value="{{ c.pk }}"><button class="gr-b">Ondoa</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if contacts_total > 200 and not q %}<p class="gr-muted">Inaonyesha 200 za karibuni; tafuta kuona wengine.</p>{% endif %}
+  {% endif %}
 </div>
 
 {% if failures %}

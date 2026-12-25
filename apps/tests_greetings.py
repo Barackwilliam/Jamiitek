@@ -221,3 +221,54 @@ class TaskEndpointTest(TestCase):
         with mock.patch('apps.greetings.run') as run, mock.patch('threading.Thread.start'):
             r = self.client.get('/tasks/greetings/?token=secret')
         self.assertEqual(r.status_code, 200)
+
+
+class ContactsAndPromoTest(TestCase):
+    def setUp(self):
+        self.boss = User.objects.create_user('boss2', email='boss@jamiitek.com', password='x',
+                                             is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    def test_parse_and_add_contacts(self):
+        from apps.greetings_views import parse_contacts
+        self.assertEqual(parse_contacts('email,name\nJuma Ally, JUMA@biz.co.tz\nNeema <neema@yahoo.com>\njuma@biz.co.tz\nbad'),
+                         [('juma@biz.co.tz', 'Juma Ally'), ('neema@yahoo.com', 'Neema')])
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.post(reverse('greetings_home'), {
+            'action': 'add_contacts', 'emails': 'asha@gmail.com',
+            'file': SimpleUploadedFile('c.csv', b'name,email\nJuma,juma@biz.co.tz\n', content_type='text/csv')})
+        from apps.models import GreetingContact
+        self.assertEqual(set(GreetingContact.objects.values_list('email', flat=True)),
+                         {'asha@gmail.com', 'juma@biz.co.tz'})
+        people = {p['email']: p for p in greetings.recipients()}
+        self.assertEqual(people['juma@biz.co.tz']['source'], 'Manual')
+        self.assertEqual(people['juma@biz.co.tz']['name'], 'Juma')
+        GreetingOptOut.objects.create(email='asha@gmail.com')
+        self.assertNotIn('asha@gmail.com', {p['email'] for p in greetings.recipients()})
+        c = GreetingContact.objects.get(email='juma@biz.co.tz')
+        self.client.post(reverse('greetings_home'), {'action': 'remove_contact', 'id': c.pk})
+        self.assertFalse(GreetingContact.objects.filter(pk=c.pk).exists())
+        self.assertContains(self.client.get(reverse('greetings_home')), 'Wateja walioongezwa kwa mkono')
+
+    def test_promo_small_and_switchable(self):
+        g = _greeting()
+        _, text, html = greetings.render(g, 'Asha')
+        self.assertTrue('JamiiBot' in html or 'JamiiLite' in html)
+        self.assertIn('From the JamiiTek family', html)
+        cfg = GreetingSettings.load()
+        cfg.promo = 'jamiilite'
+        cfg.save()
+        _, text, html = greetings.render(g, 'Asha')
+        self.assertIn('30 days free', html)
+        self.assertIn('utm_campaign=christmas-2026', text)
+        cfg.promo = 'off'
+        cfg.save()
+        _, _, html = greetings.render(g, 'Asha')
+        self.assertNotIn('From the JamiiTek family', html)
+        self.assertIn('Visit jamiitek.com', html)
+
+    def test_no_promo_on_memorial_days(self):
+        occ = holidays.find('nyerere-day-2027')
+        g = HolidayGreeting(code=occ.code, occasion_key=occ.key, name=occ.name, kind=occ.kind, date=occ.when,
+                            **greetings.written_copy(occ))
+        self.assertIsNone(greetings.promo_for(g, 'jamiibot'))
