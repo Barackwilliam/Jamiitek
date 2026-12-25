@@ -406,6 +406,9 @@ def recipients():
         add(email, first, 'Accounts')
     for email in NewsletterSubscriber.objects.filter(is_active=True).values_list('email', flat=True):
         add(email, '', 'Newsletter')
+    from .models import GreetingContact
+    for name, email in GreetingContact.objects.filter(is_active=True).values_list('name', 'email'):
+        add(email, name, 'Manual')
 
     skip = excluded_emails()
     return [r for r in found.values() if r['email'] not in skip]
@@ -440,6 +443,45 @@ def unsubscribe_url(email):
 
 # ── Barua yenyewe ─────────────────────────────────────────────────────
 
+# ── Tangazo dogo chini ya salamu (mmiliki: "tangazo lisiwe kubwa, lengo ni kuwatakia sikukuu njema") ──
+
+PROMOS = {
+    'jamiibot': {
+        'name': 'JamiiBot', 'emoji': '💬',
+        'text': 'answers your customers on WhatsApp and your website, day and night, in English and Swahili. '
+                'Start free and upgrade only when you need more.',
+        'button': 'Try JamiiBot', 'path': '/services/whatsapp-chatbot-tanzania/',
+    },
+    'jamiilite': {
+        'name': 'JamiiLite', 'emoji': '📶',
+        'text': 'turns your WiFi into a hotspot business with mobile money payments and automatic cut-off. '
+                'First 30 days free, then TZS 10,000 a month.',
+        'button': 'Explore JamiiLite', 'path': '/services/wifi-hotspot-billing-system-tanzania/',
+    },
+}
+# Siku za kumbukumbu/ibada: hakuna tangazo hata kidogo
+NO_PROMO = ('good-friday', 'karume-day', 'nyerere-day')
+
+
+def promo_for(greeting, choice=None):
+    """Tangazo la salamu hii (dict) au None."""
+    if choice is None:
+        from .models import GreetingSettings
+        choice = GreetingSettings.load().promo
+    if choice == 'off' or greeting.occasion_key in NO_PROMO:
+        return None
+    if choice == 'rotate':
+        # zamu kwa sikukuu: kila salamu mpya inapata bidhaa tofauti na iliyotangulia kwenye kalenda
+        occs = [o.code for o in holidays.occasions_for_year(greeting.date.year) if o.send]
+        idx = occs.index(greeting.code) if greeting.code in occs else greeting.date.toordinal()
+        choice = 'jamiibot' if idx % 2 == 0 else 'jamiilite'
+    item = PROMOS.get(choice)
+    if not item:
+        return None
+    site = getattr(settings, 'SITE_URL', 'https://www.jamiitek.com').rstrip('/')
+    return dict(item, url=f"{site}{item['path']}?utm_source=email&utm_medium=greeting&utm_campaign={greeting.code}")
+
+
 def _static(path):
     from django.templatetags.static import static
     try:
@@ -459,10 +501,13 @@ def render(greeting, name='', email='preview@jamiitek.com'):
         'g': greeting, 'th': th, 'hello': hello, 'paragraphs': greeting.paragraphs, 'site': site,
         'logo': site + _static('images/logo.png'), 'unsubscribe': unsub, 'c': contact(),
         'date_label': greeting.date.strftime('%-d %B %Y').upper(), 'year': greeting.date.year,
+        'promo': promo_for(greeting),
     }
     html = render_to_string('emails/holiday_greeting.html', ctx)
+    promo = ctx['promo']
     text = '\n\n'.join([hello] + greeting.paragraphs + ([greeting.wish] if greeting.wish else []) + [
-        'With gratitude,\nWilliam Chipindi\nFounder, JamiiTek',
+        'With gratitude,\nWilliam Chipindi\nFounder, JamiiTek'] + (
+        [f"P.S. {promo['name']} {promo['text']} {promo['url']}"] if promo else []) + [
         f'{site}\n\nTo stop receiving holiday greetings: {unsub}'])
     return greeting.subject, text, html
 

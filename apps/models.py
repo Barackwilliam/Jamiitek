@@ -2261,6 +2261,14 @@ class GreetingSettings(models.Model):
     paused = models.BooleanField(default=False, help_text='Simamisha utumaji wote wa salamu')
     daily_cap = models.PositiveIntegerField(default=200, help_text='Salamu za juu kwa siku (Brevo ya bure: 300 jumla)')
     batch_size = models.PositiveIntegerField(default=30, help_text='Salamu kwa kila mzunguko wa dakika 15')
+    PROMOS = [
+        ('rotate', 'JamiiBot na JamiiLite kwa zamu'),
+        ('jamiibot', 'JamiiBot tu'),
+        ('jamiilite', 'JamiiLite tu'),
+        ('off', 'Bila tangazo'),
+    ]
+    promo = models.CharField(max_length=10, choices=PROMOS, default='rotate',
+                             help_text='Tangazo dogo chini ya salamu')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -2357,6 +2365,22 @@ class GreetingOptOut(models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'Greeting opt-out'
+
+    def __str__(self):
+        return self.email
+
+
+class GreetingContact(models.Model):
+    """Mteja aliyeongezwa kwa mkono (hajajisajili JamiiTek) — anapokea salamu za sikukuu pia."""
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=120, blank=True)
+    is_active = models.BooleanField(default=True)
+    added_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Greeting contact'
 
     def __str__(self):
         return self.email

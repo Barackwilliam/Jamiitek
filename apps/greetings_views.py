@@ -11,7 +11,27 @@ from django.views.decorators.csrf import csrf_exempt
 
 from . import greetings, holidays
 from .management_views import staff_required
-from .models import GreetingDelivery, GreetingOptOut, GreetingSettings, HolidayGreeting
+from .models import GreetingContact, GreetingDelivery, GreetingOptOut, GreetingSettings, HolidayGreeting
+
+_EMAIL_RE = __import__('re').compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
+
+
+def parse_contacts(text):
+    """Mistari ya 'email', 'Jina, email', 'Jina <email>' au CSV -> [(email, jina)] bila marudio."""
+    out, seen = [], set()
+    for line in (text or '').splitlines():
+        m = _EMAIL_RE.search(line)
+        if not m:
+            continue                                  # kichwa cha CSV au mstari usio na email
+        email = greetings._usable(m.group(0))
+        if not email or email in seen:
+            continue
+        seen.add(email)
+        rest = (line[:m.start()] + ' ' + line[m.end():])
+        name = __import__('re').sub(r'[<>"\';,\t|]+', ' ', rest)
+        name = ' '.join(name.split())[:120]
+        out.append((email, name))
+    return out
 
 
 def _greeting_for(code):
@@ -30,10 +50,51 @@ def _greeting_for(code):
 @never_cache
 def greetings_home(request):
     cfg = GreetingSettings.load()
-    if request.method == 'POST' and request.POST.get('action') == 'settings':
+    action = request.POST.get('action') if request.method == 'POST' else ''
+    if action == 'add_contacts':
+        text = request.POST.get('emails', '')
+        upload = request.FILES.get('file')
+        if upload:
+            if upload.size > 2 * 1024 * 1024:
+                messages.error(request, 'Faili ni kubwa mno (kikomo 2 MB).')
+                return redirect('greetings_home')
+            text += '\n' + upload.read().decode('utf-8-sig', errors='ignore')
+        items = parse_contacts(text)[:5000]
+        added = updated = 0
+        for email, name in items:
+            obj, created = GreetingContact.objects.get_or_create(
+                email=email, defaults={'name': name, 'added_by': request.user})
+            if created:
+                added += 1
+            elif (name and not obj.name) or not obj.is_active:
+                obj.name = obj.name or name
+                obj.is_active = True
+                obj.save(update_fields=['name', 'is_active'])
+                updated += 1
+        if items:
+            messages.success(request, f'Email {added} mpya zimeongezwa'
+                                      + (f', {updated} zimesasishwa' if updated else '')
+                                      + f' ({len(items) - added - updated} zilikuwepo tayari).')
+        else:
+            messages.error(request, 'Sikupata email yoyote sahihi.')
+        return redirect('greetings_home')
+    if action in ('save_contact', 'remove_contact'):
+        c = GreetingContact.objects.filter(pk=request.POST.get('id') or 0).first()
+        if c and action == 'remove_contact':
+            c.delete()
+            messages.success(request, f'{c.email} ameondolewa kwenye orodha.')
+        elif c:
+            c.name = (request.POST.get('name') or '').strip()[:120]
+            c.save(update_fields=['name'])
+            messages.success(request, 'Jina limehifadhiwa.')
+        return redirect('greetings_home')
+    if action == 'settings':
         mode = request.POST.get('mode')
         if mode in dict(GreetingSettings.MODES):
             cfg.mode = mode
+        promo = request.POST.get('promo')
+        if promo in dict(GreetingSettings.PROMOS):
+            cfg.promo = promo
         cfg.paused = request.POST.get('paused') == '1'
         try:
             cfg.daily_cap = max(0, min(280, int(request.POST.get('daily_cap') or cfg.daily_cap)))
@@ -54,7 +115,12 @@ def greetings_home(request):
     rows.sort(key=lambda r: (r['g'].date if r['g'] else r['occ'].when))
 
     people = greetings.recipients()
+    q = (request.GET.get('q') or '').strip()
+    contacts = GreetingContact.objects.all()
+    if q:
+        contacts = contacts.filter(email__icontains=q) | contacts.filter(name__icontains=q)
     return render(request, 'management/greetings.html', {
+        'contacts': contacts[:200], 'contacts_total': GreetingContact.objects.count(), 'q': q,
         'title': 'Salamu za sikukuu', 'nav': 'greetings', 'cfg': cfg, 'rows': rows,
         'total': len(people), 'by_source': sorted(greetings.counts_by_source(people).items()),
         'optouts': GreetingOptOut.objects.count(), 'room': greetings.room_now(cfg),
