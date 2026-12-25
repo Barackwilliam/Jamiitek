@@ -114,12 +114,10 @@ def christmas():
         d.rectangle([x + w * S / 2 - 6 * S, top, x + w * S / 2 + 6 * S, base_y], fill=hexrgb(rib))
         d.rectangle([x, top + 14 * S, x + w * S, top + 24 * S], fill=hexrgb(rib))
     # kilima cha theluji: ukingo mweupe juu ya ardhi ya bluu nzito (inaungana na rangi ya maandishi chini)
-    d.ellipse([-200 * S, 446 * S, 1400 * S, 640 * S], fill=hexrgb('#DCE6FF'))
-    d.ellipse([-200 * S, 458 * S, 1400 * S, 660 * S], fill=hexrgb('#0B1530'))
+    d.ellipse([-200 * S, 446 * S, 1400 * S, 700 * S], fill=hexrgb('#FFFFFF'))
     for _ in range(120):
         x, y, r = rnd.uniform(0, W * S), rnd.uniform(0, 440 * S), rnd.uniform(1.5, 4) * S
         d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, rnd.randint(120, 230)))
-    fade_bottom(img, '#0B1530', 0.93)
     save(img, 'christmas')
 
 
@@ -152,7 +150,6 @@ def new_year():
                 if rnd3.random() < 0.45:
                     d.rectangle([wx, wy, wx + 7 * S, wy + 10 * S], fill=hexrgb('#FFD166') + (200,))
         x += w + rnd3.randint(4, 16) * S
-    fade_bottom(img, '#14082E', 0.8)
     save(img, 'new-year')
 
 
@@ -192,7 +189,6 @@ def muslim():
     for dx in (430, 770):
         d.ellipse([dx * S - 50 * S, 360 * S, dx * S + 50 * S, 460 * S], fill=sil)
     d.rectangle([0, 470 * S, W * S, H * S], fill=sil)
-    fade_bottom(img, '#062A26', 0.86)
     save(img, 'muslim')
 
 
@@ -218,7 +214,6 @@ def easter():
             px, py = x + 8 * S * math.cos(a), y + 8 * S * math.sin(a)
             d.ellipse([px - 6 * S, py - 6 * S, px + 6 * S, py + 6 * S], fill=hexrgb(rnd.choice(['#FFFFFF', '#FFE08A', '#FFC2D9'])))
         d.ellipse([x - 4 * S, y - 4 * S, x + 4 * S, y + 4 * S], fill=hexrgb('#F28C38'))
-    fade_bottom(img, '#2A1240', 0.9)
     save(img, 'easter')
 
 
@@ -265,7 +260,6 @@ def national():
         x, y = rnd.uniform(0, W * S), rnd.uniform(0, 330 * S)
         c = rnd.choice(['#1EB53A', '#FCD116', '#00A3DD', '#FFFFFF'])
         d.rectangle([x, y, x + 6 * S, y + 3 * S], fill=hexrgb(c) + (200,))
-    fade_bottom(img, '#0B1530', 0.86)
     save(img, 'national')
 
 
@@ -289,7 +283,6 @@ def nane_nane():
             yy = top + j * 16 * S
             d.ellipse([x - 12 * S, yy, x - 1 * S, yy + 14 * S], fill=hexrgb('#F2C94C'))
             d.ellipse([x + 1 * S, yy + 6 * S, x + 12 * S, yy + 20 * S], fill=hexrgb('#F2C94C'))
-    fade_bottom(img, '#10301A', 0.88)
     save(img, 'nane-nane')
 
 
