@@ -461,7 +461,7 @@ PROMO_ORDER = ('jamiibot', 'jamiilite')     # mmiliki: "JamiiBot iwe ya kwanza t
 NO_PROMO = ('good-friday', 'karume-day', 'nyerere-day')
 
 
-def promos_for(greeting, choice=None):
+def promos_for(greeting, choice=None, medium='greeting'):
     """Matangazo ya salamu hii (orodha, JamiiBot kwanza), au []."""
     if choice is None:
         from .models import GreetingSettings
@@ -470,7 +470,7 @@ def promos_for(greeting, choice=None):
         return []
     keys = PROMO_ORDER if choice in ('both', 'rotate') else (choice,)
     site = getattr(settings, 'SITE_URL', 'https://www.jamiitek.com').rstrip('/')
-    return [dict(PROMOS[k], url=f"{site}{PROMOS[k]['path']}?utm_source=email&utm_medium=greeting"
+    return [dict(PROMOS[k], url=f"{site}{PROMOS[k]['path']}?utm_source=email&utm_medium={medium}"
                                 f"&utm_campaign={greeting.code}") for k in keys if k in PROMOS]
 
 
@@ -482,7 +482,7 @@ def _static(path):
         return '/static/' + path
 
 
-def render(greeting, name='', email='preview@jamiitek.com'):
+def render(greeting, name='', email='preview@jamiitek.com', test=False):
     """(subject, maandishi, html) ya salamu moja kwa mtu mmoja."""
     from .contact import contact
     site = getattr(settings, 'SITE_URL', 'https://www.jamiitek.com').rstrip('/')
@@ -494,7 +494,8 @@ def render(greeting, name='', email='preview@jamiitek.com'):
         'logo': site + _static('images/logo.png'), 'unsubscribe': unsub, 'c': contact(),
         'hero': site + _static(f"images/greetings/{th['img']}.jpg"),
         'date_label': greeting.date.strftime('%-d %B %Y').upper(), 'year': greeting.date.year,
-        'promos': promos_for(greeting),
+        # barua za majaribio zina utm_medium tofauti ili mibofyo yake isichanganywe na takwimu za salamu halisi
+        'promos': promos_for(greeting, medium='greeting_test' if test else 'greeting'),
     }
     html = render_to_string('emails/holiday_greeting.html', ctx)
     text = '\n\n'.join([hello] + greeting.paragraphs + ([greeting.wish] if greeting.wish else []) + [
@@ -504,9 +505,9 @@ def render(greeting, name='', email='preview@jamiitek.com'):
     return greeting.subject, text, html
 
 
-def _message(greeting, person):
+def _message(greeting, person, test=False):
     from django.core.mail import EmailMultiAlternatives
-    subject, text, html = render(greeting, person.get('name', ''), person['email'])
+    subject, text, html = render(greeting, person.get('name', ''), person['email'], test=test)
     unsub = unsubscribe_url(person['email'])
     msg = EmailMultiAlternatives(
         subject=subject, body=text, to=[person['email']],
@@ -558,7 +559,7 @@ def report(greeting):
 
 def send_test(greeting, to):
     from django.core.mail import get_connection
-    msg = _message(greeting, {'email': to, 'name': ''})
+    msg = _message(greeting, {'email': to, 'name': ''}, test=True)
     msg.subject = '[Test] ' + msg.subject
     msg.extra_headers['X-JT-Category'] = 'greeting_test'
     return bool(get_connection().send_messages([msg]))
