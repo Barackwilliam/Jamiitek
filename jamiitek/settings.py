@@ -504,6 +504,10 @@ LEADSCOUT_ADMIN_URL = os.getenv('LEADSCOUT_ADMIN_URL', 'https://scan.jamiitek.co
 LEADSCOUT_ADMIN_KEY = os.getenv('LEADSCOUT_ADMIN_KEY', '')
 STUDIO_ADMIN_URL = os.getenv('STUDIO_ADMIN_URL', 'https://studio.jamiitek.co.tz')
 STUDIO_ADMIN_KEY = os.getenv('STUDIO_ADMIN_KEY', '')
+# Kuingia admin ya scan/studio kwa akaunti ya Manage (apps/services_sso.py). Siri
+# tofauti na *_ADMIN_KEY; thamani ile ile iwe MANAGE_SSO_SECRET kwenye huduma husika.
+LEADSCOUT_SSO_SECRET = os.getenv('LEADSCOUT_SSO_SECRET', '')
+STUDIO_SSO_SECRET = os.getenv('STUDIO_SSO_SECRET', '')
 
 CACHES['fast'] = {            # session, mtumiaji wa login, data ya panel
     'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
