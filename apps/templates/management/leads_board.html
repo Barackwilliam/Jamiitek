@@ -1,0 +1,43 @@
+{% extends 'management/base.html' %}
+{% block title %}Wateja (leads){% endblock %}
+{% block content %}
+{% include 'management/_leads_styles.html' %}
+<div class="sv-head">
+  <div>
+    <div class="sv-title">Wateja (leads)</div>
+    <div class="sv-sub">Scan inatafuta biashara kwenye OpenStreetMap, inakagua tovuti zao, na kuandaa rasimu za WhatsApp na email yenyewe. Hakuna ujumbe unaotumwa bila wewe: kitufe kinafungua WhatsApp au email yako, unasoma, unatuma, kisha unabonyeza "Nimetuma".</div>
+  </div>
+  <div class="sv-acts">
+    <form method="post" action="{% url 'leads_board_run' %}">{% csrf_token %}
+      <button class="sv-btn" type="submit"><i class="fas fa-play"></i> Endesha hatua sasa</button></form>
+    <a class="sv-btn" href="?upya=1"><i class="fas fa-rotate"></i> Leta upya</a>
+    <a class="sv-btn" href="{{ site }}/admin/audits/pipelinestate/" target="_blank" rel="noopener"><i class="fas fa-sliders"></i> Mipangilio</a>
+  </div>
+</div>
+<div class="sv-tabs">
+  <a class="sv-tab" href="{% url 'services_admin' 'scan' %}">Scan</a>
+  <a class="sv-tab" href="{% url 'services_admin' 'studio' %}">AI Studio</a>
+  <a class="sv-tab on" href="{% url 'leads_board' %}">Wateja</a>
+</div>
+<div id="svcBody" data-svc-state="{% url 'leads_board_state' %}" data-refreshing="{{ st.refreshing|yesno:'1,0' }}">
+  {% include 'management/_leads_board_body.html' %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{
+  const box = document.getElementById('svcBody');
+  if (box && box.dataset.refreshing === '1') {
+    let tries = 0;
+    const tick = () => {
+      if (!document.body.contains(box) || ++tries > 30) return;
+      fetch(box.dataset.svcState, {cache: 'no-store', credentials: 'same-origin'})
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(j => { box.innerHTML = j.html; if (j.refreshing) setTimeout(tick, 3000); })
+        .catch(() => setTimeout(tick, 5000));
+    };
+    setTimeout(tick, 2500);
+  }
+}
+</script>
+{% endblock %}

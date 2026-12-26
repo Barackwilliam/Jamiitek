@@ -1,0 +1,74 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'management/_leads_styles.html' %}
+<div class="sv-head">
+  <div>
+    <div class="sv-title">{{ title }}</div>
+    {% if lead %}<div class="sv-sub">{{ lead.status_sw }}{% if lead.city %} · {{ lead.city }}{% endif %}{% if lead.category %} · {{ lead.category }}{% endif %}{% if lead.note %} · {{ lead.note }}{% endif %}</div>{% endif %}
+  </div>
+  <div class="sv-acts"><a class="sv-btn" href="{% url 'leads_board' %}"><i class="fas fa-arrow-left"></i> Ubao</a></div>
+</div>
+{% if error %}<span class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ error }}</span>{% endif %}
+{% if lead %}
+<div class="sv-tiles">
+  <div class="sv-tile"><div class="n">{% if lead.score is not None %}{{ lead.score }}{% else %}—{% endif %}</div><div class="l">Alama ya tovuti</div></div>
+  <div class="sv-tile"><div class="n">{% if lead.opportunity is not None %}{{ lead.opportunity }}{% else %}—{% endif %}</div><div class="l">Fursa</div></div>
+  {% for label, v in scores %}<div class="sv-tile"><div class="n">{% if v is not None %}{{ v }}{% else %}—{% endif %}</div><div class="l">{{ label }}</div></div>{% endfor %}
+</div>
+
+<div class="sv-card"><h3><i class="fas fa-store"></i> Biashara</h3>
+  <div class="ld-meta">
+    {% if lead.website %}Tovuti: <a href="{{ lead.website }}" target="_blank" rel="noopener">{{ lead.website }}</a><br>{% else %}Haina tovuti<br>{% endif %}
+    {% if lead.phone %}Simu: {{ lead.phone }}<br>{% endif %}
+    {% if lead.whatsapp %}WhatsApp: {{ lead.whatsapp }}<br>{% endif %}
+    {% if lead.email %}Email: {{ lead.email }}<br>{% endif %}
+    {% if lead.address %}Anwani: {{ lead.address }}<br>{% endif %}
+    {% if lead.map_link %}<a href="{{ lead.map_link }}" target="_blank" rel="noopener">Ona kwenye ramani</a>{% endif %}
+    {% for c in lead.contacts %}<br>Mawasiliano: {{ c.name }} {{ c.email }} {{ c.whatsapp|default:c.phone }} ({{ c.confidence }}){% endfor %}
+  </div>
+</div>
+
+{% if lead.audit %}
+<div class="sv-card"><h3><i class="fas fa-clipboard-check"></i> Ripoti ya ukaguzi</h3>
+  {% if not lead.audit.ok %}<div class="ld-find">Tovuti haikufunguka: {{ lead.audit.error }}</div>
+  {% else %}
+    {% if lead.audit.headline %}<div class="ld-find"><b>Muhtasari</b>{{ lead.audit.headline }}</div>{% endif %}
+    {% if lead.audit.summary %}<div class="ld-find"><b>Kwa mmiliki</b>{{ lead.audit.summary }}</div>{% endif %}
+    {% for f in lead.audit.findings %}
+      <div class="ld-find"><b>{{ f.severity }}</b>{{ f.title }}{% if f.detail %}<div class="ld-meta">{{ f.detail }}</div>{% endif %}{% if f.fix %}<div class="ld-meta">Suluhisho: {{ f.fix }}</div>{% endif %}</div>
+    {% empty %}<div class="ld-meta">Hakuna tatizo lililoonekana.</div>{% endfor %}
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="sv-card"><h3><i class="fas fa-paper-plane"></i> Ujumbe</h3>
+  {% for m in lead.messages %}
+  <div class="ld-msg">
+    <strong>{% if m.channel == 'whatsapp' %}WhatsApp{% else %}Email{% endif %}</strong>
+    <span class="ld-meta">kwenda {{ m.to }} · {% if m.status == 'draft' %}rasimu{% elif m.status == 'sent' %}imetumwa {{ m.sent_at|timesince }} iliyopita{% else %}{{ m.status }}{% endif %}</span>
+    {% if m.subject %}<div class="ld-meta">Kichwa: {{ m.subject }}</div>{% endif %}
+    <pre>{{ m.body }}</pre>
+    {% if m.status == 'draft' %}
+    <div class="ld-row">
+      <a class="ld-go" href="{{ m.send_link }}" target="_blank" rel="noopener">Fungua {% if m.channel == 'whatsapp' %}WhatsApp{% else %}email{% endif %} na utume</a>
+      <form method="post" action="{% url 'lead_action' lead.id %}">{% csrf_token %}<input type="hidden" name="action" value="sent"><input type="hidden" name="outreach_id" value="{{ m.id }}">
+        <button class="ld-sm" type="submit">Nimetuma</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}<div class="ld-meta">Hakuna rasimu bado.{% if lead.opted_out %} Biashara hii imeomba isitumiwe ujumbe.{% endif %}</div>{% endfor %}
+  {% if lead.poster_url %}<div style="margin-top:12px"><div class="ld-meta" style="margin-bottom:6px">Posta ya mfano kutoka Studio (unaweza kuituma pamoja na ujumbe):</div>
+    <a href="{{ lead.poster_url }}" target="_blank" rel="noopener"><img class="ld-poster" src="{{ lead.poster_url }}" alt="Posta ya mfano"></a></div>{% endif %}
+</div>
+
+<div class="sv-card"><h3><i class="fas fa-list-check"></i> Hatua</h3>
+  <div class="ld-row">
+    {% for key, label in lead.actions.items %}{% if key != 'sent' %}
+    <form method="post" action="{% url 'lead_action' lead.id %}">{% csrf_token %}<input type="hidden" name="action" value="{{ key }}">
+      <button class="ld-sm" type="submit">{{ label }}</button></form>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
