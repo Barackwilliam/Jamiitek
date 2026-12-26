@@ -173,3 +173,12 @@ class PublicSidebarLinksTest(TestCase):
             self.assertIn('href="https://studio.jamiitek.co.tz/"', html, path)
             self.assertIn('Scan Website', html)
             self.assertIn('AI Studio', html)
+
+    def test_desktop_header_links_to_scan_and_studio(self):
+        """William (Des 26 2026): header ya kompyuta haikuwa na Scan wala Studio, simu tu."""
+        for path in ('/', '/blog/'):
+            html = self.client.get(path).content.decode()
+            start = html.index('<nav class="nav"')
+            nav = html[start:html.index('</nav>', start)]
+            self.assertIn('href="https://scan.jamiitek.co.tz/"', nav, path)
+            self.assertIn('href="https://studio.jamiitek.co.tz/"', nav, path)
