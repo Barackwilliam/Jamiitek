@@ -84,7 +84,11 @@ def _context(svc, force=False):
 @staff_required
 def services_page(request, svc):
     ctx = _context(svc, force=request.GET.get('upya') == '1')
-    ctx.update(title=ctx['service']['name'], nav=f'svc_{svc}')
+    from django.conf import settings
+    from .services_sso import SERVICES as SSO
+    ctx.update(title=ctx['service']['name'], nav=f'svc_{svc}',
+               # Kitufe kinaanzisha kuingia kwa akaunti ya Manage (apps/services_sso.py)
+               sso_ready=bool(getattr(settings, SSO[svc]['secret_setting'], '')))
     return render(request, 'management/services_admin.html', ctx)
 
 
