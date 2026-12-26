@@ -15,6 +15,8 @@
       <div class="sv-tile"><div class="n">{{ p.discovered_today }}/{{ p.discover_per_day }}</div><div class="l">Zilizopatikana leo</div></div>
       {% if p.search_total %}<div class="sv-tile"><div class="n">{{ p.search_done }}/{{ p.search_total }}</div><div class="l">Maeneo yaliyopitiwa</div>
         <div class="s">{{ p.cities|length }} miji · leads {{ p.osm_leads }} kutoka ramani</div></div>{% endif %}
+      {% if p.overture_release %}<div class="sv-tile"><div class="n">{{ p.overture_leads }}</div><div class="l">Kutoka Overture</div>
+        <div class="s">{{ p.overture_waiting }} zinasubiri kuingia · toleo {{ p.overture_release }}</div></div>{% endif %}
       {% for s in st.data.stages %}{% if s.key != 'closed' %}
       <div class="sv-tile"><div class="n">{{ s.count }}</div><div class="l">{{ s.label }}</div></div>
       {% endif %}{% endfor %}
