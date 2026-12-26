@@ -13,6 +13,8 @@
       <div class="sv-tile"><div class="n">{% if p.enabled %}Inafanya kazi{% else %}Imesimama{% endif %}</div><div class="l">Mfumo</div>
         <div class="s">{% if p.last_step_at %}Hatua ya mwisho {{ p.last_step_at|timesince }} iliyopita{% else %}Bado haijaanza{% endif %}</div></div>
       <div class="sv-tile"><div class="n">{{ p.discovered_today }}/{{ p.discover_per_day }}</div><div class="l">Zilizopatikana leo</div></div>
+      {% if p.search_total %}<div class="sv-tile"><div class="n">{{ p.search_done }}/{{ p.search_total }}</div><div class="l">Maeneo yaliyopitiwa</div>
+        <div class="s">{{ p.cities|length }} miji · leads {{ p.osm_leads }} kutoka ramani</div></div>{% endif %}
       {% for s in st.data.stages %}{% if s.key != 'closed' %}
       <div class="sv-tile"><div class="n">{{ s.count }}</div><div class="l">{{ s.label }}</div></div>
       {% endif %}{% endfor %}
