@@ -58,6 +58,8 @@
     {% endif %}
   </div>
   {% empty %}<div class="ld-meta">Hakuna rasimu bado.{% if lead.opted_out %} Biashara hii imeomba isitumiwe ujumbe.{% endif %}</div>{% endfor %}
+  {% if lead.site_url %}<div style="margin-top:12px"><div class="ld-meta" style="margin-bottom:6px">Tovuti ya mfano ya biashara hii (link yake iko ndani ya ujumbe):</div>
+    <a class="ld-sm" href="{{ lead.site_url }}" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Fungua tovuti ya mfano</a></div>{% endif %}
   {% if lead.poster_url %}<div style="margin-top:12px"><div class="ld-meta" style="margin-bottom:6px">Posta ya mfano kutoka Studio (unaweza kuituma pamoja na ujumbe):</div>
     <a href="{{ lead.poster_url }}" target="_blank" rel="noopener"><img class="ld-poster" src="{{ lead.poster_url }}" alt="Posta ya mfano"></a></div>{% endif %}
 </div>
