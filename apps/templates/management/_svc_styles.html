@@ -1,0 +1,98 @@
+{% comment %}
+  Mitindo ya pamoja ya Manage → Scan, Wateja na AI Studio (Des 26 2026, William: "zote
+  zinaonesha kama mradi mmoja tuboreshe na usijaze maelezo mengi"). Kila familia ina
+  rangi yake: .svx.scan (machungwa, ukaguzi na wateja) na .svx.studio (zambarau, matangazo).
+  Rangi za maandishi/kadi ni vigezo vya Manage tu (--text, --card, --border), kwa hiyo
+  zinafuata miundo yote mitatu na mandhari zake.
+{% endcomment %}
+<style>
+.svx{--sa:#f59e0b;--sb:#f97316}
+.svx.studio{--sa:#a855f7;--sb:#ec4899}
+.svx .sv-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.svx .sv-id{display:flex;align-items:center;gap:12px;min-width:0}
+.svx .sv-ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff;font-size:18px;
+  background:linear-gradient(135deg,var(--sa),var(--sb));box-shadow:0 8px 22px color-mix(in srgb,var(--sa) 30%,transparent)}
+.svx .sv-title{font-family:var(--head);font-size:22px;font-weight:800;color:var(--text);line-height:1.15}
+.svx .sv-sub{font-size:12.5px;color:var(--text-2);margin-top:2px;line-height:1.45}
+.svx .sv-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.svx .sv-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;
+  border:1px solid var(--border);color:var(--text);background:var(--card);text-decoration:none}
+.svx .sv-btn:hover{border-color:var(--sa);color:var(--text)}
+.svx .sv-btn i{color:var(--sa)}
+.svx .sv-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2)}
+.svx .sv-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);flex:none}
+.svx .sv-dot.warn{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.svx .sv-dot.bad{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+.svx .sv-tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);overflow-x:auto}
+.svx .sv-tab{padding:9px 14px;font-size:13px;font-weight:600;color:var(--text-2);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.svx .sv-tab:hover{color:var(--text)}
+.svx .sv-tab.on{color:var(--text);border-bottom-color:var(--sa)}
+.svx .sv-tab b{font-weight:600;color:var(--text-2);margin-left:4px}
+.svx .sv-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12px;
+  border:1px solid var(--border);color:var(--text-2);margin-bottom:14px}
+.svx .sv-pill.ok{background:rgba(34,197,94,.1);color:#16a34a;border-color:rgba(34,197,94,.3)}
+.svx .sv-pill.warn{background:rgba(245,158,11,.1);color:#d97706;border-color:rgba(245,158,11,.3)}
+.svx .sv-pill.bad{background:rgba(239,68,68,.1);color:#ef4444;border-color:rgba(239,68,68,.3)}
+.svx .sv-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.svx .sv-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 15px;min-width:0}
+.svx .sv-tile .n{font-family:var(--head);font-size:26px;font-weight:800;color:var(--text);line-height:1.1}
+.svx .sv-tile .l{font-size:12px;font-weight:600;color:var(--text-2);margin-top:4px}
+.svx .sv-tile .s{font-size:11.5px;color:var(--text-2);margin-top:3px;opacity:.85}
+.svx .sv-tile .s.up{color:#16a34a;opacity:1}
+.svx .sv-tile.big{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--sa) 30%,var(--border));
+  background:linear-gradient(150deg,color-mix(in srgb,var(--sa) 14%,var(--card)),var(--card) 70%)}
+.svx .sv-tile.big i{position:absolute;right:12px;top:12px;font-size:16px;color:var(--sa);opacity:.9}
+.svx .sv-tile.big .n{font-size:32px}
+.svx .sv-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.svx .sv-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:16px;min-width:0}
+.svx .sv-card h3{font-family:var(--head);font-size:14.5px;font-weight:700;color:var(--text);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.svx .sv-card h3 i{color:var(--sa);font-size:13px}
+.svx .sv-card h3 .c{margin-left:auto;font-size:12px;font-weight:600;color:var(--text-2)}
+.svx .sv-rows{display:flex;flex-direction:column}
+.svx .sv-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent);min-width:0}
+.svx .sv-row:first-child{border-top:0}
+.svx .sv-row .m{flex:1;min-width:0}
+.svx .sv-row .t{font-size:13.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svx .sv-row .t a{color:inherit;text-decoration:none}
+.svx .sv-row .t a:hover{color:var(--sa)}
+.svx .sv-row .d{font-size:12px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svx .sv-row .d a{color:var(--text-2);text-decoration:none}
+.svx .sv-row .d a:hover{color:var(--sa)}
+.svx .sv-row .w{font-size:11.5px;color:var(--text-2);white-space:nowrap;flex:none}
+.svx .sv-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;font-size:13px;color:#fff;
+  background:linear-gradient(135deg,var(--sa),var(--sb));text-transform:uppercase}
+.svx .sv-sc{display:inline-grid;place-items:center;min-width:38px;height:26px;padding:0 7px;border-radius:8px;flex:none;
+  font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--text-2);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.svx .sv-sc.lo{color:#ef4444;background:rgba(239,68,68,.12)}
+.svx .sv-sc.mid{color:#d97706;background:rgba(245,158,11,.14)}
+.svx .sv-sc.hi{color:#16a34a;background:rgba(34,197,94,.13)}
+.svx .sv-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--border);color:var(--text-2);white-space:nowrap}
+.svx .sv-chip b{color:var(--text)}
+.svx .sv-chip.acc{border-color:color-mix(in srgb,var(--sa) 40%,transparent);color:var(--sa);background:color-mix(in srgb,var(--sa) 10%,transparent)}
+.svx .sv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.svx .sv-empty{padding:14px 0 6px;color:var(--text-2);font-size:13px}
+.svx .sv-empty.box{border:1px dashed var(--border);border-radius:14px;padding:22px 18px;text-align:center}
+.svx .sv-empty code{font-family:var(--mono);color:var(--sa);font-size:12px}
+/* Njia ya wateja (scan) */
+.svx .sv-flow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px}
+.svx .sv-step{position:relative;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;text-decoration:none;min-width:0}
+.svx .sv-step .n{font-family:var(--head);font-size:22px;font-weight:800;color:var(--text);line-height:1.1}
+.svx .sv-step .l{font-size:11.5px;color:var(--text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svx .sv-step::before{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;border-radius:0 0 3px 3px;
+  background:color-mix(in srgb,var(--sa) calc(var(--i,1) * 14%),transparent)}
+.svx .sv-step.won{border-color:rgba(34,197,94,.35)}
+.svx .sv-step.won::before{background:#22c55e}
+.svx .sv-step.zero .n{color:var(--text-2);opacity:.6}
+.svx a.sv-step:hover{border-color:var(--sa)}
+.svx .sv-spin{display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:svs .8s linear infinite}
+@keyframes svs{to{transform:rotate(360deg)}}
+@media (max-width:1100px){.svx .sv-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .svx .sv-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .svx .sv-tile .n{font-size:22px}.svx .sv-tile.big .n{font-size:26px}
+  .svx .sv-title{font-size:19px}
+  .svx .sv-acts{width:100%}
+  .svx .sv-acts .sv-live{order:-1;width:100%}
+  .svx .sv-row .w{display:none}
+}
+</style>

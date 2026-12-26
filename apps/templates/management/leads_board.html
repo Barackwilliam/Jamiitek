@@ -1,11 +1,15 @@
 {% extends 'management/base.html' %}
-{% block title %}Wateja (leads){% endblock %}
+{% block title %}Wateja · Scan{% endblock %}
 {% block content %}
 {% include 'management/_leads_styles.html' %}
+<div class="svx scan">
 <div class="sv-head">
-  <div>
-    <div class="sv-title">Wateja (leads)</div>
-    <div class="sv-sub">Scan inatafuta biashara kwenye OpenStreetMap, inakagua tovuti zao, na kuandaa rasimu za WhatsApp na email yenyewe. Hakuna ujumbe unaotumwa bila wewe: kitufe kinafungua WhatsApp au email yako, unasoma, unatuma, kisha unabonyeza "Nimetuma".</div>
+  <div class="sv-id">
+    <div class="sv-ico"><i class="fas fa-magnifying-glass-chart"></i></div>
+    <div>
+      <div class="sv-title">Scan</div>
+      <div class="sv-sub">Rasimu zinafunguka kwenye WhatsApp au email yako, wewe ndiye unatuma.</div>
+    </div>
   </div>
   <div class="sv-acts">
     <form method="post" action="{% url 'leads_board_run' %}">{% csrf_token %}
@@ -14,13 +18,10 @@
     <a class="sv-btn" href="{{ site }}/admin/audits/pipelinestate/" target="_blank" rel="noopener"><i class="fas fa-sliders"></i> Mipangilio</a>
   </div>
 </div>
-<div class="sv-tabs">
-  <a class="sv-tab" href="{% url 'services_admin' 'scan' %}">Scan</a>
-  <a class="sv-tab" href="{% url 'services_admin' 'studio' %}">AI Studio</a>
-  <a class="sv-tab on" href="{% url 'leads_board' %}">Wateja</a>
-</div>
+{% include 'management/_scan_tabs.html' with on='leads' %}
 <div id="svcBody" data-svc-state="{% url 'leads_board_state' %}" data-refreshing="{{ st.refreshing|yesno:'1,0' }}">
   {% include 'management/_leads_board_body.html' %}
+</div>
 </div>
 {% endblock %}
 {% block extra_js %}

@@ -1,0 +1,7 @@
+{% if st.refreshing %}
+  <div class="sv-pill warn"><span class="sv-spin"></span> Inaleta data mpya…</div>
+{% elif st.error %}
+  <div class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ st.error }}</div>
+{% elif st.data.generated_at %}
+  <div class="sv-live" style="margin-bottom:12px"><span class="sv-dot"></span> Imesasishwa {{ st.data.generated_at|timesince }} iliyopita</div>
+{% endif %}

@@ -1,109 +1,113 @@
 {% if not st.configured %}
-<div class="sv-empty">
-  <h4>Haijaunganishwa bado</h4>
-  Weka <code>{{ key_setting }}</code> kwenye Render (jamiitek) na <code>JAMIITEK_ADMIN_KEY</code> yenye thamani ile ile kwenye Render ya {{ service.name }}.
-</div>
+<div class="sv-empty box">Haijaunganishwa: weka <code>{{ key_setting }}</code> kwenye Render.</div>
 {% else %}
-  {% if st.refreshing %}
-    <span class="sv-pill warn"><span class="sv-spin"></span> Inaleta data mpya{% if not st.data %} (huduma ikiwa imelala inaamka ndani ya dakika 1){% endif %}…</span>
-  {% elif st.error %}
-    <span class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ st.error }}{% if st.data %} Inaonyesha nakala ya mwisho.{% endif %}</span>
-  {% elif st.data %}
-    <span class="sv-pill ok"><i class="fas fa-circle-check"></i> Imesasishwa {{ st.data.generated_at|timesince }} iliyopita</span>
-  {% endif %}
+{% include 'management/_services_status.html' %}
+{% if not st.data %}
+  {% if not st.refreshing %}<div class="sv-empty box">Hakuna data bado.</div>{% endif %}
+{% elif svc == 'scan' %}
+  {% with s=st.data.stats %}
+  <div class="sv-flow">
+    {% for step in s.flow %}
+    <a class="sv-step{% if step.key == 'won' %} won{% endif %}{% if not step.n %} zero{% endif %}" style="--i:{{ forloop.counter }}" href="{% url 'leads_board' %}">
+      <div class="n">{{ step.n }}</div><div class="l">{{ step.label }}</div></a>
+    {% endfor %}
+  </div>
+  <div class="sv-tiles">
+    <div class="sv-tile"><div class="n">{{ s.leads }}</div><div class="l">Leads</div>{% if s.leads_7d %}<div class="s up">+{{ s.leads_7d }} wiki hii</div>{% endif %}</div>
+    <div class="sv-tile"><div class="n">{{ s.hot_leads }}</div><div class="l">Leads moto</div><div class="s">fursa 75+</div></div>
+    <div class="sv-tile"><div class="n">{{ s.audits_24h }}</div><div class="l">Scan leo</div><div class="s">{{ s.audits_7d }} wiki hii{% if s.audits_failed_7d %} · {{ s.audits_failed_7d }} zimeshindwa{% endif %}</div></div>
+    <div class="sv-tile"><div class="n">{{ s.avg_score|floatformat:0|default:"—" }}</div><div class="l">Wastani wa alama</div><div class="s">kati ya 100</div></div>
+  </div>
+  {% endwith %}
 
-  {% if not st.data %}
-    {% if not st.refreshing %}<div class="sv-empty"><h4>Hakuna data bado</h4>Bonyeza "Leta upya".</div>{% endif %}
-  {% elif svc == 'scan' %}
-    {% with s=st.data.stats %}
-    <div class="sv-tiles">
-      <div class="sv-tile"><div class="n">{{ s.leads }}</div><div class="l">Leads</div><div class="s">+{{ s.leads_7d }} siku 7</div></div>
-      <div class="sv-tile"><div class="n">{{ s.hot_leads }}</div><div class="l">Leads moto (75+)</div></div>
-      <div class="sv-tile"><div class="n">{{ s.contacts }}</div><div class="l">Mawasiliano</div><div class="s">+{{ s.contacts_7d }} siku 7</div></div>
-      <div class="sv-tile"><div class="n">{{ s.audits }}</div><div class="l">Scan zote</div><div class="s">{{ s.audits_24h }} leo · {{ s.audits_7d }} siku 7</div></div>
-      <div class="sv-tile"><div class="n">{{ s.avg_score|floatformat:0|default:"—" }}</div><div class="l">Wastani wa alama</div></div>
-      <div class="sv-tile"><div class="n">{{ s.audits_failed_7d }}</div><div class="l">Scan zilizoshindwa</div><div class="s">siku 7</div></div>
-    </div>
-    {% if s.status_rows %}
-    <div class="sv-card"><h3><i class="fas fa-filter"></i> Leads kwa hatua</h3>
-      <div class="sv-chips">{% for label, n in s.status_rows %}<span class="sv-chip">{{ label }} <b>{{ n }}</b></span>{% endfor %}</div>
-    </div>
-    {% endif %}
-    {% endwith %}
-
-    <div class="sv-card"><h3><i class="fas fa-address-card"></i> Leads walioacha mawasiliano</h3>
-      {% if st.data.leads_with_contact %}
-      <table class="sv-t"><thead><tr><th>Biashara</th><th>Mawasiliano</th><th>Alama</th><th>Fursa</th><th>Hatua</th><th>Lini</th></tr></thead><tbody>
-      {% for l in st.data.leads_with_contact %}
-        <tr><td>{{ l.business_name|default:"—" }}<small><a href="{{ l.website }}" target="_blank" rel="noopener">{{ l.website }}</a></small></td>
-          <td>{% for c in l.contacts %}<div>{{ c.name|default:"" }}{% if c.email %} <a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.whatsapp %} · WA {{ c.whatsapp }}{% elif c.phone %} · {{ c.phone }}{% endif %}</div>{% endfor %}</td>
-          <td>{% include 'management/_services_score.html' with v=l.score %}</td>
-          <td>{% include 'management/_services_score.html' with v=l.opportunity %}</td>
-          <td>{{ l.status_sw }}<small>{{ l.source_sw }}</small></td>
-          <td>{{ l.updated_at|timesince }}</td></tr>
-      {% endfor %}</tbody></table>
-      {% else %}<div class="sv-empty">Hakuna aliyeacha jina, email au WhatsApp bado.</div>{% endif %}
-    </div>
-
-    <div class="sv-card"><h3><i class="fas fa-fire"></i> Leads bora (fursa kubwa)</h3>
+  <div class="sv-grid">
+    <div>
+      <div class="sv-card"><h3><i class="fas fa-address-card"></i> Wameacha mawasiliano <span class="c">{{ st.data.stats.contacts }}</span></h3>
+        <div class="sv-rows">
+        {% for l in st.data.leads_with_contact %}
+          <div class="sv-row">
+            {% include 'management/_services_score.html' with v=l.score %}
+            <div class="m">
+              <div class="t">{{ l.business_name|default:l.host }}</div>
+              <div class="d">{% for c in l.contacts %}{% if c.whatsapp %}WA {{ c.whatsapp }}{% elif c.phone %}{{ c.phone }}{% endif %}{% if c.email %}{% if c.whatsapp or c.phone %} · {% endif %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+              <div class="d"><a href="{{ l.website }}" target="_blank" rel="noopener">{{ l.host }}</a> · {{ l.status_sw }} · {{ l.source_sw }}</div>
+            </div>
+            <div class="w">{{ l.updated_at|timesince }}</div>
+          </div>
+        {% empty %}<div class="sv-empty">Hakuna bado.</div>{% endfor %}
+        </div>
+      </div>
       {% if st.data.top_leads %}
-      <table class="sv-t"><thead><tr><th>Biashara</th><th>Fursa</th><th>Alama</th><th>Hatua</th><th>Mji</th></tr></thead><tbody>
-      {% for l in st.data.top_leads %}
-        <tr><td>{{ l.business_name|default:"—" }}<small><a href="{{ l.website }}" target="_blank" rel="noopener">{{ l.website }}</a></small></td>
-          <td>{% include 'management/_services_score.html' with v=l.opportunity %}</td>
-          <td>{% include 'management/_services_score.html' with v=l.score %}</td>
-          <td>{{ l.status_sw }}</td><td>{{ l.city|default:"—" }}</td></tr>
-      {% endfor %}</tbody></table>
-      {% else %}<div class="sv-empty">Hakuna lead yenye alama ya fursa bado.</div>{% endif %}
+      <div class="sv-card"><h3><i class="fas fa-fire"></i> Fursa kubwa</h3>
+        <div class="sv-rows">
+        {% for l in st.data.top_leads %}
+          <div class="sv-row">
+            {% include 'management/_services_score.html' with v=l.opportunity %}
+            <div class="m"><div class="t">{{ l.business_name|default:l.host }}</div>
+              <div class="d"><a href="{{ l.website }}" target="_blank" rel="noopener">{{ l.host }}</a>{% if l.city %} · {{ l.city }}{% endif %} · {{ l.status_sw }}</div></div>
+            <div class="w">alama {{ l.score|default_if_none:"—" }}</div>
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
-
     <div class="sv-card"><h3><i class="fas fa-magnifying-glass"></i> Scan za karibuni</h3>
-      {% if st.data.recent_audits %}
-      <table class="sv-t"><thead><tr><th>Tovuti</th><th>Alama</th><th>Matatizo makubwa</th><th>Aina</th><th>Lini</th></tr></thead><tbody>
+      <div class="sv-rows">
       {% for a in st.data.recent_audits %}
-        <tr><td><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.url }}</a>{% if not a.ok %}<small>Imeshindwa: {{ a.error|truncatechars:90 }}</small>{% endif %}{% if a.left_contact %}<small>Aliacha mawasiliano</small>{% endif %}</td>
-          <td>{% include 'management/_services_score.html' with v=a.score %}</td>
-          <td>{{ a.critical }}</td><td>{{ a.depth }}</td><td>{{ a.created_at|timesince }}</td></tr>
-      {% endfor %}</tbody></table>
-      {% else %}<div class="sv-empty">Hakuna scan bado.</div>{% endif %}
+        <div class="sv-row">
+          {% include 'management/_services_score.html' with v=a.score %}
+          <div class="m"><div class="t"><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.host }}</a></div>
+            <div class="d">{% if not a.ok %}Imeshindwa{% elif a.critical %}Matatizo makubwa {{ a.critical }}{% else %}Hakuna tatizo kubwa{% endif %}{% if a.left_contact %} · aliacha mawasiliano{% endif %}</div></div>
+          <div class="w">{{ a.created_at|timesince }}</div>
+        </div>
+      {% empty %}<div class="sv-empty">Hakuna scan bado.</div>{% endfor %}
+      </div>
     </div>
+  </div>
 
-  {% else %}
-    {% with s=st.data.stats %}
-    <div class="sv-tiles">
-      <div class="sv-tile"><div class="n">{{ s.users }}</div><div class="l">Watumiaji</div><div class="s">+{{ s.users_7d }} siku 7 · {{ s.active_users_7d }} waliingia</div></div>
-      <div class="sv-tile"><div class="n">{{ s.projects }}</div><div class="l">Projects</div><div class="s">+{{ s.projects_7d }} siku 7</div></div>
-      <div class="sv-tile"><div class="n">{{ s.analyses }}</div><div class="l">Uchambuzi</div><div class="s">+{{ s.analyses_7d }} siku 7{% if s.guest_scans %} · {{ s.guest_scans }} za wageni{% endif %}</div></div>
-      <div class="sv-tile"><div class="n">{{ s.reports }}</div><div class="l">Ripoti za AI</div></div>
-      <div class="sv-tile"><div class="n">{{ s.ai_jobs_7d }}</div><div class="l">Kazi za AI</div><div class="s">siku 7 · {{ s.ai_jobs_failed_7d }} zilishindwa</div></div>
-      <div class="sv-tile"><div class="n">{{ s.drafts }}</div><div class="l">Maandishi</div></div>
-      <div class="sv-tile"><div class="n">{{ s.posters }}</div><div class="l">Posters</div></div>
-      <div class="sv-tile"><div class="n">{{ s.videos }}</div><div class="l">Video</div></div>
-    </div>
-    {% endwith %}
-    <span class="sv-pill {% if st.data.worker == 'ok' %}ok{% else %}warn{% endif %}"><i class="fas fa-gears"></i> {{ st.data.worker_sw }}</span>
+{% else %}
+  {% with s=st.data.stats %}
+  <div class="sv-tiles">
+    <div class="sv-tile big"><i class="fas fa-image"></i><div class="n">{{ s.posters }}</div><div class="l">Posters</div></div>
+    <div class="sv-tile big"><i class="fas fa-film"></i><div class="n">{{ s.videos }}</div><div class="l">Video</div></div>
+    <div class="sv-tile big"><i class="fas fa-pen-nib"></i><div class="n">{{ s.drafts }}</div><div class="l">Maandishi</div></div>
+    <div class="sv-tile big"><i class="fas fa-file-lines"></i><div class="n">{{ s.reports }}</div><div class="l">Ripoti za AI</div></div>
+  </div>
+  <div class="sv-chips" style="margin-bottom:16px">
+    <span class="sv-chip"><b>{{ s.users }}</b> watumiaji{% if s.users_7d %} · +{{ s.users_7d }} wiki hii{% endif %}</span>
+    <span class="sv-chip"><b>{{ s.projects }}</b> projects</span>
+    <span class="sv-chip"><b>{{ s.analyses }}</b> uchambuzi{% if s.guest_scans %} · {{ s.guest_scans }} wageni{% endif %}</span>
+    <span class="sv-chip"><b>{{ s.ai_jobs_7d }}</b> kazi za AI wiki hii{% if s.ai_jobs_failed_7d %} · {{ s.ai_jobs_failed_7d }} zimeshindwa{% endif %}</span>
+    <span class="sv-chip {% if st.data.worker == 'ok' %}acc{% endif %}"><span class="sv-dot {% if st.data.worker != 'ok' %}warn{% endif %}"></span> {{ st.data.worker_sw }}</span>
+  </div>
+  {% endwith %}
 
-    <div class="sv-card"><h3><i class="fas fa-users"></i> Watumiaji wapya</h3>
-      {% if st.data.recent_users %}
-      <table class="sv-t"><thead><tr><th>Mtumiaji</th><th>Projects</th><th>Alijiunga</th><th>Aliingia mara ya mwisho</th></tr></thead><tbody>
-      {% for u in st.data.recent_users %}
-        <tr><td>{{ u.username }}{% if u.is_staff %} <span class="sv-chip">staff</span>{% endif %}<small>{{ u.email|default:"" }}</small></td>
-          <td>{{ u.projects }}</td><td>{{ u.date_joined|date:"d M Y" }}</td>
-          <td>{% if u.last_login %}{{ u.last_login|timesince }} iliyopita{% else %}—{% endif %}</td></tr>
-      {% endfor %}</tbody></table>
-      {% else %}<div class="sv-empty">Hakuna mtumiaji bado.</div>{% endif %}
-    </div>
-
+  <div class="sv-grid">
     <div class="sv-card"><h3><i class="fas fa-chart-line"></i> Uchambuzi wa karibuni</h3>
-      {% if st.data.recent_analyses %}
-      <table class="sv-t"><thead><tr><th>Tovuti</th><th>Mtumiaji</th><th>Hali</th><th>Kurasa</th><th>Alama</th><th>Lini</th></tr></thead><tbody>
+      <div class="sv-rows">
       {% for a in st.data.recent_analyses %}
-        <tr><td><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.url }}</a><small>{{ a.business_name|default:a.project }}</small></td>
-          <td>{% if a.guest %}<span class="sv-chip">Mgeni</span>{% else %}{{ a.owner }}{% endif %}</td><td>{{ a.status_sw }}</td><td>{{ a.pages }}</td>
-          <td>{% include 'management/_services_score.html' with v=a.score %}</td>
-          <td>{{ a.created_at|timesince }}</td></tr>
-      {% endfor %}</tbody></table>
-      {% else %}<div class="sv-empty">Hakuna uchambuzi bado.</div>{% endif %}
+        <div class="sv-row">
+          {% include 'management/_services_score.html' with v=a.score %}
+          <div class="m"><div class="t"><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.business_name|default:a.host }}</a></div>
+            <div class="d">{% if a.guest %}<span class="sv-chip">Mgeni</span>{% else %}{{ a.owner }}{% endif %} · {{ a.status_sw }} · kurasa {{ a.pages }}</div></div>
+          <div class="w">{{ a.created_at|timesince }}</div>
+        </div>
+      {% empty %}<div class="sv-empty">Hakuna uchambuzi bado.</div>{% endfor %}
+      </div>
     </div>
-  {% endif %}
+    <div class="sv-card"><h3><i class="fas fa-users"></i> Watumiaji wapya</h3>
+      <div class="sv-rows">
+      {% for u in st.data.recent_users %}
+        <div class="sv-row">
+          <div class="sv-av">{{ u.username|first }}</div>
+          <div class="m"><div class="t">{{ u.username }}{% if u.is_staff %} <span class="sv-chip">staff</span>{% endif %}</div>
+            <div class="d">{{ u.email|default:"" }}{% if u.email %} · {% endif %}projects {{ u.projects }}</div></div>
+          <div class="w">{% if u.last_login %}{{ u.last_login|timesince }}{% else %}hajaingia{% endif %}</div>
+        </div>
+      {% empty %}<div class="sv-empty">Hakuna mtumiaji bado.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+{% endif %}
 {% endif %}
