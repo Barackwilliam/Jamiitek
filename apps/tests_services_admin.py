@@ -36,7 +36,10 @@ STUDIO = {
                       'date_joined': '2026-12-23T10:00:00+00:00', 'last_login': None}],
     'recent_analyses': [{'project': 'Duka', 'business_name': '', 'owner': 'neema', 'url': 'https://x.example',
                          'status': 'completed', 'pages': 6, 'score': 82,
-                         'created_at': '2026-12-23T11:00:00+00:00'}],
+                         'created_at': '2026-12-23T11:00:00+00:00'},
+                        {'guest': True, 'project': '', 'business_name': '', 'owner': '',
+                         'url': 'https://mgeni.example', 'status': 'completed', 'pages': 3, 'score': None,
+                         'created_at': '2026-12-26T02:00:00+00:00'}],
 }
 
 
@@ -86,6 +89,8 @@ class ServicesAdminTest(TestCase):
         self.assertIn('neema', html)
         self.assertIn('https://x.example', html)
         self.assertIn('Worker anafanya kazi', html)
+        self.assertIn('https://mgeni.example', html)
+        self.assertIn('Mgeni', html)
         self.assertEqual(get.call_args.kwargs['headers']['X-Admin-Key'], 'k-studio')
 
     @mock.patch('apps.services_admin.requests.get')

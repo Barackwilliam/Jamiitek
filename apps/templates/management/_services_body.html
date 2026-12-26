@@ -73,7 +73,7 @@
     <div class="sv-tiles">
       <div class="sv-tile"><div class="n">{{ s.users }}</div><div class="l">Watumiaji</div><div class="s">+{{ s.users_7d }} siku 7 · {{ s.active_users_7d }} waliingia</div></div>
       <div class="sv-tile"><div class="n">{{ s.projects }}</div><div class="l">Projects</div><div class="s">+{{ s.projects_7d }} siku 7</div></div>
-      <div class="sv-tile"><div class="n">{{ s.analyses }}</div><div class="l">Uchambuzi</div><div class="s">+{{ s.analyses_7d }} siku 7</div></div>
+      <div class="sv-tile"><div class="n">{{ s.analyses }}</div><div class="l">Uchambuzi</div><div class="s">+{{ s.analyses_7d }} siku 7{% if s.guest_scans %} · {{ s.guest_scans }} za wageni{% endif %}</div></div>
       <div class="sv-tile"><div class="n">{{ s.reports }}</div><div class="l">Ripoti za AI</div></div>
       <div class="sv-tile"><div class="n">{{ s.ai_jobs_7d }}</div><div class="l">Kazi za AI</div><div class="s">siku 7 · {{ s.ai_jobs_failed_7d }} zilishindwa</div></div>
       <div class="sv-tile"><div class="n">{{ s.drafts }}</div><div class="l">Maandishi</div></div>
@@ -99,7 +99,7 @@
       <table class="sv-t"><thead><tr><th>Tovuti</th><th>Mtumiaji</th><th>Hali</th><th>Kurasa</th><th>Alama</th><th>Lini</th></tr></thead><tbody>
       {% for a in st.data.recent_analyses %}
         <tr><td><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.url }}</a><small>{{ a.business_name|default:a.project }}</small></td>
-          <td>{{ a.owner }}</td><td>{{ a.status_sw }}</td><td>{{ a.pages }}</td>
+          <td>{% if a.guest %}<span class="sv-chip">Mgeni</span>{% else %}{{ a.owner }}{% endif %}</td><td>{{ a.status_sw }}</td><td>{{ a.pages }}</td>
           <td>{% include 'management/_services_score.html' with v=a.score %}</td>
           <td>{{ a.created_at|timesince }}</td></tr>
       {% endfor %}</tbody></table>
