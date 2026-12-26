@@ -13,7 +13,7 @@
     </div>
     <div class="sv-acts">
       <a class="sv-btn" href="?upya=1"><i class="fas fa-rotate"></i> Leta upya</a>
-      <a class="sv-btn" href="{{ site }}/" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Fungua {% if svc == 'scan' %}scan{% else %}studio{% endif %}</a>
+      {% if sso_ready %}<a class="sv-btn" href="{{ site }}/sso/manage/?next=/admin/" target="_blank" rel="noopener"><i class="fas fa-right-to-bracket"></i> Fungua admin</a>{% else %}<a class="sv-btn" href="{{ site }}/admin/" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Admin ya akiba</a>{% endif %}
     </div>
   </div>
 

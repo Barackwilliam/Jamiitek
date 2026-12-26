@@ -18,6 +18,7 @@ from . import vault_views
 from .views import select_website_type, dynamic_form, proposal_preview, generate_pdf
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
 from . import management_views
+from . import services_sso
 from . import infra_views
 from . import services_admin_views
 from . import leads_board_views
@@ -289,6 +290,8 @@ urlpatterns = [
     path('api/site-guard/<str:api_key>/', management_views.site_guard_api, name='site_guard_api'),
 
     # ── INFRASTRUCTURE (staff-only) ──
+    # Kuingia admin ya scan/studio kwa akaunti ya Manage (apps/services_sso.py)
+    path('manage/sso/<str:svc>/', services_sso.services_sso, name='services_sso'),
     path('manage/huduma/<str:svc>/', services_admin_views.services_page, name='services_admin'),
     path('manage/huduma/<str:svc>/hali/', services_admin_views.services_state, name='services_admin_state'),
     # Wateja: ubao wa leads wa LeadScout (apps/leads_board.py)
