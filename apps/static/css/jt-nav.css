@@ -85,7 +85,16 @@
   .hdr .nav{display:flex}
   .hdr .hdr__portal,.hdr .hdr__cta{display:inline-flex}
   .hdr .burger{display:none}
+  .hdr .nav a{white-space:nowrap}
 }
+/* Link 9 (pamoja na Scan na Studio) zinatoshea kompyuta zote:
+   1100–1279px Client Portal inabaki ikoni tu na link zinabana kidogo. */
+@media (min-width:1100px) and (max-width:1279.98px){
+  .hdr .nav a{padding:9px 9px}
+  .hdr .hdr__portal{padding:10px 12px}
+  .hdr .hdr__portal-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+@media (min-width:1280px){.hdr .nav a{padding:9px 12px}}
 
 /* ═══ SIDEBAR YA SIMU — paneli ya navy upande wa kulia ═══════════ */
 .scrim{position:fixed;inset:0;z-index:1059;background:rgba(11,23,48,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}

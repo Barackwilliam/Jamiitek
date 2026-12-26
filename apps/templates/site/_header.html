@@ -13,11 +13,13 @@
       <a href="{% url 'jamiibot_landing' %}"{% if u == 'jamiibot_landing' %} class="is-on" aria-current="page"{% endif %}>JamiiBot</a>
       <a href="{% url 'templates_marketplace' %}"{% if p|slice:':11' == '/templates/' %} class="is-on" aria-current="page"{% endif %}>Templates</a>
       <a href="{% url 'blog_list' %}"{% if p|slice:':6' == '/blog/' %} class="is-on" aria-current="page"{% endif %}>Blog</a>
+      <a href="https://scan.jamiitek.co.tz/" title="Scan Website: free website check">Scan</a>
+      <a href="https://studio.jamiitek.co.tz/" title="AI Studio: marketing content with AI">Studio</a>
       <a href="{% url 'About' %}"{% if u == 'About' %} class="is-on" aria-current="page"{% endif %}>About</a>
       <a href="{% url 'contact' %}"{% if u == 'contact' %} class="is-on" aria-current="page"{% endif %}>Contact</a>
     </nav>
     <div class="hdr__side">
-      <a class="hdr__portal" href="{% url 'portal_login' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Client Portal</a>
+      <a class="hdr__portal" href="{% url 'portal_login' %}" aria-label="Client Portal" title="Client Portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="hdr__portal-t">Client Portal</span></a>
       <a class="btn btn--gold btn--sm hdr__cta" href="{% url 'get_started' %}">Start a project</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="side"><i></i></button>
     </div>
