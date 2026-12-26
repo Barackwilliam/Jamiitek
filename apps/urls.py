@@ -20,6 +20,7 @@ from .views import templates_marketplace, template_preview, template_preview_raw
 from . import management_views
 from . import infra_views
 from . import services_admin_views
+from . import leads_board_views
 from . import client_portal_views as portal
 from . import static_files_views
 from builder import views as builder_views
@@ -290,6 +291,12 @@ urlpatterns = [
     # ── INFRASTRUCTURE (staff-only) ──
     path('manage/huduma/<str:svc>/', services_admin_views.services_page, name='services_admin'),
     path('manage/huduma/<str:svc>/hali/', services_admin_views.services_state, name='services_admin_state'),
+    # Wateja: ubao wa leads wa LeadScout (apps/leads_board.py)
+    path('manage/wateja/', leads_board_views.board, name='leads_board'),
+    path('manage/wateja/hali/', leads_board_views.board_state, name='leads_board_state'),
+    path('manage/wateja/endesha/', leads_board_views.run_now, name='leads_board_run'),
+    path('manage/wateja/<uuid:lead_id>/', leads_board_views.lead_detail, name='lead_detail'),
+    path('manage/wateja/<uuid:lead_id>/hatua/', leads_board_views.lead_action, name='lead_action'),
     path('manage/infra/', infra_views.infra_overview, name='infra_overview'),
     path('manage/infra/audit/', infra_views.infra_audit, name='infra_audit'),
     path('manage/infra/fields/', infra_views.infra_credential_fields, name='infra_credential_fields'),

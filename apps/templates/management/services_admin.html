@@ -57,6 +57,7 @@
 <div class="sv-tabs">
   <a class="sv-tab {% if svc == 'scan' %}on{% endif %}" href="{% url 'services_admin' 'scan' %}">Scan</a>
   <a class="sv-tab {% if svc == 'studio' %}on{% endif %}" href="{% url 'services_admin' 'studio' %}">AI Studio</a>
+  <a class="sv-tab" href="{% url 'leads_board' %}">Wateja</a>
 </div>
 
 <div id="svcBody" data-svc-state="{% url 'services_admin_state' svc %}" data-refreshing="{{ st.refreshing|yesno:'1,0' }}">

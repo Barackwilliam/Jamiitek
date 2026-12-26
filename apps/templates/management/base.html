@@ -187,6 +187,8 @@
           <i class="fas fa-user-group"></i> Bot Clients</a>
         <a href="{% url 'manage_bot_payments' %}" class="sb-link {% if nav == 'bot_payments' %}active{% endif %}">
           <i class="fas fa-credit-card"></i> Bot Payments</a>
+        <a href="{% url 'leads_board' %}" class="sb-link {% if nav == 'svc_leads' %}active{% endif %}">
+          <i class="fas fa-bullseye"></i> Wateja (leads)</a>
         <a href="{% url 'services_admin' 'scan' %}" class="sb-link {% if nav == 'svc_scan' %}active{% endif %}">
           <i class="fas fa-magnifying-glass-chart"></i> Scan (LeadScout)</a>
         <a href="{% url 'services_admin' 'studio' %}" class="sb-link {% if nav == 'svc_studio' %}active{% endif %}">
