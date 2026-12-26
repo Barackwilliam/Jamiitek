@@ -16,7 +16,8 @@ from django.views.decorators.http import require_POST
 from . import leads_board as lb
 from .management_views import staff_required
 
-ACTIONS = ('sent', 'replied', 'negotiating', 'won', 'lost', 'skip', 'opt_out', 'redraft')
+ACTIONS = ('sent', 'replied', 'negotiating', 'won', 'lost', 'skip', 'opt_out', 'redraft',
+           'site_template', 'site_ai')   # tovuti ya mfano (scan PR #9, Des 26 2026)
 DATE_KEYS = ('updated_at', 'created_at', 'sent_at', 'last_step_at')
 SCORE_LABELS = {'design': 'Muonekano', 'mobile': 'Simu', 'speed': 'Kasi',
                 'seo': 'Google (SEO)', 'trust': 'Uaminifu'}
@@ -90,6 +91,9 @@ def lead_action(request, lead_id):
     data, error = lb.lead_action(lead_id, action, outreach_id=outreach_id)
     if data is None:
         messages.error(request, error)
+    elif action == 'site_ai':
+        messages.success(request, f"{data.get('business_name') or 'Lead'}: AI inaandaa tovuti ya mfano. "
+                                  "Fungua ukurasa huu tena baada ya dakika moja.")
     else:
         messages.success(request, f"{data.get('business_name') or 'Lead'}: {data.get('status_sw', 'imesasishwa')}")
     if request.POST.get('next') == 'board':

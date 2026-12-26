@@ -113,6 +113,17 @@ class LeadsBoardTest(TestCase):
         self.assertTrue(args[0].endswith(f'/api/admin/leads/{LEAD_ID}/action/'))
         self.assertEqual(kwargs['json'], {'action': 'sent', 'outreach_id': '7'})
 
+    @mock.patch('apps.leads_board.requests.get')
+    @mock.patch('apps.leads_board.requests.post')
+    def test_sample_site_actions_pass_through(self, post, get):
+        # Des 26 2026: "Tovuti ya mfano: AI" ilileta 404 kwa sababu haikuwa kwenye orodha.
+        post.return_value = _resp(200, REPORT)
+        get.return_value = _resp(200, BOARD)
+        for action in ('site_template', 'site_ai'):
+            r = self.client.post(f'/manage/wateja/{LEAD_ID}/hatua/', {'action': action})
+            self.assertEqual(r.status_code, 302)
+            self.assertEqual(post.call_args[1]['json'], {'action': action, 'outreach_id': None})
+
     def test_unknown_action_refused(self):
         r = self.client.post(f'/manage/wateja/{LEAD_ID}/hatua/', {'action': 'send_everyone'})
         self.assertEqual(r.status_code, 404)
