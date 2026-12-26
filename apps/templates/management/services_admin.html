@@ -1,67 +1,27 @@
 {% extends 'management/base.html' %}
-{% block title %}{{ service.name }}{% endblock %}
+{% block title %}{% if svc == 'scan' %}Scan{% else %}AI Studio{% endif %}{% endblock %}
 {% block content %}
-<style>
-.sv-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
-.sv-title{font-family:var(--head);font-size:24px;font-weight:800;color:var(--text)}
-.sv-sub{font-size:12.5px;color:var(--text-3);margin-top:4px;max-width:620px;line-height:1.5}
-.sv-acts{display:flex;gap:8px;flex-wrap:wrap}
-.sv-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:600;
-  border:1px solid var(--border);color:var(--text);background:color-mix(in srgb,var(--ink,#fff) 3%,transparent);text-decoration:none}
-.sv-btn:hover{border-color:var(--cyan);color:var(--cyan)}
-.sv-tabs{display:flex;gap:6px;margin-bottom:16px}
-.sv-tab{padding:7px 14px;border-radius:99px;font-size:12.5px;border:1px solid var(--border);color:var(--text-3);text-decoration:none}
-.sv-tab.on{border-color:var(--cyan);color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent)}
-.sv-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-family:var(--mono);font-size:10.5px;
-  border:1px solid var(--border);color:var(--text-3);margin-bottom:14px}
-.sv-pill.ok{background:rgba(74,222,128,.1);color:#4ade80;border-color:rgba(74,222,128,.25)}
-.sv-pill.warn{background:rgba(251,191,36,.1);color:#fbbf24;border-color:rgba(251,191,36,.25)}
-.sv-pill.bad{background:rgba(248,113,113,.1);color:#f87171;border-color:rgba(248,113,113,.25)}
-.sv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
-.sv-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
-.sv-tile .n{font-family:var(--head);font-size:24px;font-weight:800;color:var(--text)}
-.sv-tile .l{font-family:var(--mono);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);margin-top:3px}
-.sv-tile .s{font-size:11.5px;color:var(--text-3);margin-top:5px}
-.sv-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;overflow-x:auto}
-.sv-card h3{font-family:var(--head);font-size:15px;color:var(--text);margin-bottom:12px;display:flex;gap:8px;align-items:center}
-.sv-card h3 i{color:var(--cyan);font-size:13px}
-.sv-t{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
-.sv-t th{font-family:var(--mono);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);text-align:left;
-  padding:8px;border-bottom:1px solid var(--border);font-weight:500}
-.sv-t td{padding:9px 8px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);color:var(--text);vertical-align:top}
-.sv-t td small{display:block;color:var(--text-3);font-size:11.5px;margin-top:2px}
-.sv-t a{color:var(--cyan);text-decoration:none}
-.sv-sc{font-family:var(--mono);font-weight:700}
-.sv-sc.lo{color:#f87171}.sv-sc.mid{color:#fbbf24}.sv-sc.hi{color:#4ade80}
-.sv-chips{display:flex;flex-wrap:wrap;gap:6px}
-.sv-chip{font-size:11.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--border);color:var(--text-3)}
-.sv-chip b{color:var(--text)}
-.sv-empty{border:1px dashed var(--border);border-radius:14px;padding:34px 20px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.6}
-.sv-empty h4{font-family:var(--head);color:var(--text);font-size:16px;margin-bottom:6px}
-.sv-empty code{font-family:var(--mono);color:var(--cyan)}
-.sv-spin{display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:svs .8s linear infinite}
-@keyframes svs{to{transform:rotate(360deg)}}
-</style>
-
-<div class="sv-head">
-  <div>
-    <div class="sv-title">{{ service.name }}</div>
-    <div class="sv-sub">{% if svc == 'scan' %}Leads, scan na alama kutoka scan.jamiitek.co.tz.{% else %}Watumiaji, uchambuzi wa tovuti na matumizi kutoka studio.jamiitek.co.tz.{% endif %} Data inasomwa tu (read-only) kupitia API yenye ufunguo wa siri; huduma ina database yake.</div>
+{% include 'management/_svc_styles.html' %}
+<div class="svx {{ svc }}">
+  <div class="sv-head">
+    <div class="sv-id">
+      <div class="sv-ico"><i class="fas {% if svc == 'scan' %}fa-magnifying-glass-chart{% else %}fa-wand-magic-sparkles{% endif %}"></i></div>
+      <div>
+        <div class="sv-title">{% if svc == 'scan' %}Scan{% else %}AI Studio{% endif %}</div>
+        <div class="sv-sub">{% if svc == 'scan' %}Ukaguzi wa tovuti na wateja wapya{% else %}Matangazo yanayotengenezwa kwa AI{% endif %}</div>
+      </div>
+    </div>
+    <div class="sv-acts">
+      <a class="sv-btn" href="?upya=1"><i class="fas fa-rotate"></i> Leta upya</a>
+      <a class="sv-btn" href="{{ site }}/" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Fungua {% if svc == 'scan' %}scan{% else %}studio{% endif %}</a>
+    </div>
   </div>
-  <div class="sv-acts">
-    <a class="sv-btn" href="?upya=1"><i class="fas fa-rotate"></i> Leta upya</a>
-    <a class="sv-btn" href="{{ site }}/admin/" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Admin ya akiba</a>
+
+  {% if svc == 'scan' %}{% include 'management/_scan_tabs.html' with on='scan' %}{% endif %}
+
+  <div id="svcBody" data-svc-state="{% url 'services_admin_state' svc %}" data-refreshing="{{ st.refreshing|yesno:'1,0' }}">
+    {% include 'management/_services_body.html' %}
   </div>
-</div>
-
-<div class="sv-tabs">
-  <a class="sv-tab {% if svc == 'scan' %}on{% endif %}" href="{% url 'services_admin' 'scan' %}">Scan</a>
-  <a class="sv-tab {% if svc == 'studio' %}on{% endif %}" href="{% url 'services_admin' 'studio' %}">AI Studio</a>
-  <a class="sv-tab" href="{% url 'leads_board' %}">Wateja</a>
-</div>
-
-<div id="svcBody" data-svc-state="{% url 'services_admin_state' svc %}" data-refreshing="{{ st.refreshing|yesno:'1,0' }}">
-  {% include 'management/_services_body.html' %}
 </div>
 {% endblock %}
 

@@ -1,31 +1,22 @@
 {% if not st.configured %}
-<div class="sv-empty"><h4>Haijaunganishwa bado</h4>
-  Weka <code>{{ key_setting }}</code> kwenye Render (jamiitek) na <code>JAMIITEK_ADMIN_KEY</code> yenye thamani ile ile kwenye Render ya Scan.</div>
+<div class="sv-empty box">Haijaunganishwa: weka <code>{{ key_setting }}</code> kwenye Render.</div>
 {% else %}
   {% if st.refreshing %}
-    <span class="sv-pill warn"><span class="sv-spin"></span> Inaleta ubao mpya{% if not st.data %} (scan ikiwa imelala inaamka ndani ya dakika 1){% endif %}…</span>
+    <div class="sv-pill warn"><span class="sv-spin"></span> Inaleta ubao mpya…</div>
   {% elif st.error %}
-    <span class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ st.error }}{% if st.data %} Inaonyesha nakala ya mwisho.{% endif %}</span>
+    <div class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ st.error }}</div>
   {% endif %}
   {% if st.data %}
     {% with p=st.data.pipeline %}
-    <div class="sv-tiles">
-      <div class="sv-tile"><div class="n">{% if p.enabled %}Inafanya kazi{% else %}Imesimama{% endif %}</div><div class="l">Mfumo</div>
-        <div class="s">{% if p.last_step_at %}Hatua ya mwisho {{ p.last_step_at|timesince }} iliyopita{% else %}Bado haijaanza{% endif %}</div></div>
-      <div class="sv-tile"><div class="n">{{ p.discovered_today }}/{{ p.discover_per_day }}</div><div class="l">Zilizopatikana leo</div></div>
-      {% if p.search_total %}<div class="sv-tile"><div class="n">{{ p.search_done }}/{{ p.search_total }}</div><div class="l">Maeneo yaliyopitiwa</div>
-        <div class="s">{{ p.cities|length }} miji · leads {{ p.osm_leads }} kutoka ramani</div></div>{% endif %}
-      {% if p.overture_release %}<div class="sv-tile"><div class="n">{{ p.overture_leads }}</div><div class="l">Kutoka Overture</div>
-        <div class="s">{{ p.overture_waiting }} zinasubiri kuingia · toleo {{ p.overture_release }}</div></div>{% endif %}
-      {% for s in st.data.stages %}{% if s.key != 'closed' %}
-      <div class="sv-tile"><div class="n">{{ s.count }}</div><div class="l">{{ s.label }}</div></div>
-      {% endif %}{% endfor %}
-    </div>
-    {% if p.last_step_summary %}<div class="ld-meta" style="margin:-6px 0 14px">Hatua ya mwisho: {{ p.last_step_summary }}{% if p.last_error %} · <span style="color:#f87171">{{ p.last_error|truncatechars:160 }}</span>{% endif %}</div>{% endif %}
+    <div class="sv-live" style="margin-bottom:12px"><span class="sv-dot {% if not p.enabled %}warn{% elif p.last_error %}bad{% endif %}"></span>
+      {% if p.enabled %}Inafanya kazi{% else %}Imesimama{% endif %} · leo {{ p.discovered_today }}/{{ p.discover_per_day }}{% if p.search_total %} · maeneo {{ p.search_done }}/{{ p.search_total }} ({{ p.cities|length }} miji){% endif %}{% if p.overture_release %} · Overture {{ p.overture_leads }}{% if p.overture_waiting %} (+{{ p.overture_waiting }} zinasubiri){% endif %}{% endif %}{% if p.last_step_at %} · hatua ya mwisho {{ p.last_step_at|timesince }} iliyopita{% endif %}</div>
+    {% if p.last_error %}<div class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ p.last_error|truncatechars:120 }}</div>{% endif %}
     {% endwith %}
-    <div class="ld-stages">{% for s in st.data.stages %}<a class="sv-tab" href="#stage-{{ s.key }}">{{ s.label }} ({{ s.count }})</a>{% endfor %}</div>
-    {% for s in st.data.stages %}
-    <div class="sv-card ld-stage" id="stage-{{ s.key }}"><h3><i class="fas fa-layer-group"></i> {{ s.label }} <span class="sv-chip"><b>{{ s.count }}</b></span></h3>
+    <div class="sv-flow">{% for s in st.data.stages %}
+      <a class="sv-step{% if s.key == 'won' %} won{% endif %}{% if not s.count %} zero{% endif %}" style="--i:{{ forloop.counter }}" href="#stage-{{ s.key }}"><div class="n">{{ s.count }}</div><div class="l">{{ s.label }}</div></a>
+    {% endfor %}</div>
+    {% for s in st.data.stages %}{% if s.leads %}
+    <div class="sv-card ld-stage" id="stage-{{ s.key }}"><h3><i class="fas fa-layer-group"></i> {{ s.label }} <span class="c">{{ s.count }}</span></h3>
       {% for l in s.leads %}
       <div class="ld-lead" id="lead-{{ l.id }}">
         <div class="ld-top">
@@ -44,11 +35,11 @@
         </div>
         {% endif %}{% endfor %}
       </div>
-      {% empty %}<div class="ld-meta">Hakuna kwa sasa.</div>{% endfor %}
+      {% endfor %}
     </div>
-    {% endfor %}
+    {% endif %}{% endfor %}
     <div class="ld-meta">{{ st.data.attribution }}</div>
   {% elif not st.refreshing %}
-    <div class="sv-empty"><h4>Hakuna data bado</h4>Bonyeza "Leta upya".</div>
+    <div class="sv-empty box">Hakuna data bado.</div>
   {% endif %}
 {% endif %}
