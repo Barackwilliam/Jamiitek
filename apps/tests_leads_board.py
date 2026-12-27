@@ -207,3 +207,34 @@ class LeadTemplatesTest(TestCase):
         r = self.client.post(f"/manage/wateja/templates/{TEMPLATE['id']}/futa/", follow=True)
         self.assertContains(r, 'Template imefutwa')
         self.assertTrue(post.call_args.args[0].endswith('/delete/'))
+
+
+@override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
+class LeadOwnSiteTest(TestCase):
+    """Mmiliki, Des 27 2026: code ya biashara moja kwenye tovuti yake ya mfano."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        caches['default'].clear()
+        self.boss = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_button_on_lead_page(self, get):
+        get.return_value = _resp(data=dict(REPORT, site_url='https://scan.example/mfano/1/', site_own=False))
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/')
+        self.assertContains(r, 'Pakia code ya biashara hii')
+        self.assertContains(r, f'/manage/wateja/{LEAD_ID}/tovuti/')
+
+    @mock.patch('apps.leads_board.requests.get')
+    @mock.patch('apps.leads_board.requests.post')
+    def test_upload_goes_to_scan(self, post, get):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        post.return_value = _resp(200, dict(REPORT, site_own=True))
+        get.return_value = _resp(data=dict(REPORT, site_own=True, site_url='https://scan.example/mfano/1/'))
+        z = SimpleUploadedFile('liarys.zip', b'PK\x03\x04', content_type='application/zip')
+        r = self.client.post(f'/manage/wateja/{LEAD_ID}/tovuti/', {'zip': z}, follow=True)
+        self.assertTrue(post.call_args.args[0].endswith(f'/api/admin/leads/{LEAD_ID}/site/'))
+        self.assertEqual(post.call_args.kwargs['files']['zip'][1], b'PK\x03\x04')
+        self.assertContains(r, 'tovuti yako imewekwa')
+        self.assertContains(r, 'Badilisha code yako')
