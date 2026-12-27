@@ -13,8 +13,10 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from . import lead_prompt
 from . import leads_board as lb
 from .management_views import staff_required
+from .models import LeadPrompt
 
 ACTIONS = ('sent', 'replied', 'negotiating', 'won', 'lost', 'skip', 'opt_out', 'redraft',
            'site_template', 'site_ai')   # tovuti ya mfano (scan PR #9, Des 26 2026)
@@ -78,6 +80,7 @@ def lead_detail(request, lead_id):
     return render(request, 'management/lead_detail.html', {
         'title': (report or {}).get('business_name') or 'Lead', 'nav': 'svc_leads',
         'lead': report, 'error': error, 'scores': scores, 'site': lb.sa.base_url(lb.SVC),
+        'site_prompt': lead_prompt.for_lead(report) if report else '',
     })
 
 
@@ -123,6 +126,8 @@ def templates_page(request):
     return render(request, 'management/lead_templates.html', {
         'title': 'Templates za tovuti', 'nav': 'svc_leads', 'templates': items,
         'error': error, 'groups': GROUP_LABELS.items(),
+        'prompt_text': lead_prompt.current_text(), 'prompt_max': lead_prompt.MAX_CHARS,
+        'prompt_is_default': not LeadPrompt.objects.exclude(text='').exists(),
     })
 
 
@@ -183,3 +188,24 @@ def lead_site_upload(request, lead_id):
             messages.success(request, f"{data.get('business_name') or 'Lead'}: tovuti yako imewekwa kwenye "
                                       "link ya mfano, na rasimu ambazo hazijatumwa zimeandikwa upya.")
     return redirect('lead_detail', lead_id=lead_id)
+
+
+@staff_required
+@require_POST
+def prompt_save(request):
+    """Hifadhi prompt ya mmiliki, au irudishe ya JamiiTek ('rudisha')."""
+    row = LeadPrompt.objects.order_by('pk').first() or LeadPrompt()
+    if request.POST.get('rudisha'):
+        row.text = ''
+        messages.success(request, 'Prompt imerudishwa kuwa ile ya JamiiTek.')
+    else:
+        text = (request.POST.get('text') or '').strip()
+        if len(text) > lead_prompt.MAX_CHARS:
+            messages.error(request, f'Prompt ni ndefu kuliko herufi {lead_prompt.MAX_CHARS:,}.')
+            return redirect(reverse('lead_templates') + '#prompt')
+        row.text = '' if text == lead_prompt.default_text().strip() else text
+        messages.success(request, 'Prompt imehifadhiwa. Kitufe "Nakili prompt ya biashara hii" '
+                                  'kwenye kila lead sasa kinaitumia.')
+    row.updated_by = request.user
+    row.save()
+    return redirect(reverse('lead_templates') + '#prompt')

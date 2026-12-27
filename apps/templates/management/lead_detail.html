@@ -69,6 +69,14 @@
     </div>
     <div class="ld-meta" style="margin-top:6px">Zip yenye index.html. Inakaa kwenye link ile ile, na ni ya biashara hii tu.</div>
   </div>
+  {% if site_prompt %}<div style="margin-top:12px">
+    <div class="ld-row">
+      <button class="ld-sm" type="button" id="copyPrompt"><i class="fas fa-copy"></i> Nakili prompt ya biashara hii</button>
+      <a class="ld-sm" href="https://claude.ai/new" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Fungua Claude</a>
+    </div>
+    <div class="ld-meta" style="margin-top:6px">Ibandike kwenye Claude, omba zip, kisha ipakie hapo juu. <a href="#" id="showPrompt">Ona prompt</a></div>
+    <textarea id="sitePrompt" readonly rows="10" hidden style="width:100%;margin-top:8px;padding:10px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--text-1);font:12px/1.5 ui-monospace,Menlo,Consolas,monospace">{{ site_prompt }}</textarea>
+  </div>{% endif %}
   {% if lead.poster_url %}<div style="margin-top:12px"><div class="ld-meta" style="margin-bottom:6px">Posta ya mfano kutoka Studio (unaweza kuituma pamoja na ujumbe):</div>
     <a href="{{ lead.poster_url }}" target="_blank" rel="noopener"><img class="ld-poster" src="{{ lead.poster_url }}" alt="Posta ya mfano"></a></div>{% endif %}
 </div>
@@ -83,4 +91,20 @@
 </div>
 {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{
+  const box = document.getElementById('sitePrompt');
+  const btn = document.getElementById('copyPrompt');
+  const show = document.getElementById('showPrompt');
+  if (show && box) show.addEventListener('click', e => { e.preventDefault(); box.hidden = !box.hidden; });
+  if (btn && box) btn.addEventListener('click', async () => {
+    const done = () => { btn.innerHTML = '<i class="fas fa-check"></i> Imenakiliwa'; setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i> Nakili prompt ya biashara hii', 2500); };
+    try { await navigator.clipboard.writeText(box.value); done(); }
+    catch (e) { box.hidden = false; box.select(); document.execCommand('copy'); done(); }
+  });
+}
+</script>
 {% endblock %}

@@ -2384,3 +2384,18 @@ class GreetingContact(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class LeadPrompt(models.Model):
+    """Prompt ya mmiliki ya kuandaa tovuti za mfano za leads (Manage → Wateja → Templates).
+    Moja tu. Ikiwa tupu, `apps/lead_prompt_default.md` inatumika."""
+    text = models.TextField(blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Lead website prompt'
+        verbose_name_plural = 'Lead website prompt'
+
+    def __str__(self):
+        return 'Lead website prompt'
