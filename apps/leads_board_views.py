@@ -163,3 +163,23 @@ def template_delete(request, template_id):
     else:
         messages.success(request, 'Template imefutwa. Tovuti zilizotumia template hii sasa zinaonyesha ukurasa wa msingi.')
     return redirect('lead_templates')
+
+
+@staff_required
+@require_POST
+def lead_site_upload(request, lead_id):
+    """Mmiliki, Des 27 2026: "nataka niwaandalie code na kuweka kwenye ile website ya
+    sample". Zip ya biashara hii tu inakuwa tovuti yake ya mfano (link ile ile)."""
+    upload = request.FILES.get('zip')
+    if upload is None:
+        messages.error(request, 'Chagua zip ya tovuti ya biashara hii.')
+    elif upload.size > ZIP_LIMIT:
+        messages.error(request, 'Zip ni kubwa kuliko MB 15.')
+    else:
+        data, error = lb.lead_site_upload(lead_id, upload)
+        if data is None:
+            messages.error(request, error)
+        else:
+            messages.success(request, f"{data.get('business_name') or 'Lead'}: tovuti yako imewekwa kwenye "
+                                      "link ya mfano, na rasimu ambazo hazijatumwa zimeandikwa upya.")
+    return redirect('lead_detail', lead_id=lead_id)

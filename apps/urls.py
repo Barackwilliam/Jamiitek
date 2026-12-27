@@ -306,6 +306,8 @@ urlpatterns = [
          name='lead_template_delete'),
     path('manage/wateja/<uuid:lead_id>/', leads_board_views.lead_detail, name='lead_detail'),
     path('manage/wateja/<uuid:lead_id>/hatua/', leads_board_views.lead_action, name='lead_action'),
+    path('manage/wateja/<uuid:lead_id>/tovuti/', leads_board_views.lead_site_upload,
+         name='lead_site_upload'),
     path('manage/infra/', infra_views.infra_overview, name='infra_overview'),
     path('manage/infra/audit/', infra_views.infra_audit, name='infra_audit'),
     path('manage/infra/fields/', infra_views.infra_credential_fields, name='infra_credential_fields'),

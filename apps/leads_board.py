@@ -186,3 +186,13 @@ def template_save(form, zip_file=None, template_id=None):
 
 def template_delete(template_id):
     return _call('POST', f'/api/admin/templates/{template_id}/delete/', form={})
+
+
+def lead_site_upload(lead_id, zip_file):
+    """Code William made for this one business becomes its sample site (Des 27 2026)."""
+    files = {'zip': (zip_file.name, zip_file.read(), 'application/zip')}
+    data, error = _call('POST', f'/api/admin/leads/{lead_id}/site/', form={}, files=files,
+                        timeout=UPLOAD_TIMEOUT)
+    if data is not None:
+        _refresh_in_background()
+    return data, error
