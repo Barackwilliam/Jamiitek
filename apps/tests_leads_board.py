@@ -238,3 +238,44 @@ class LeadOwnSiteTest(TestCase):
         self.assertEqual(post.call_args.kwargs['files']['zip'][1], b'PK\x03\x04')
         self.assertContains(r, 'tovuti yako imewekwa')
         self.assertContains(r, 'Badilisha code yako')
+
+
+@override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
+class LeadPromptTest(TestCase):
+    """Mmiliki, Des 27 2026: prompt ya kuandaa tovuti, inanakiliwa na taarifa za lead."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        caches['default'].clear()
+        self.boss = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    def test_prompt_filled_with_lead_facts_only(self):
+        from apps import lead_prompt
+        text = lead_prompt.for_lead(dict(REPORT, latitude=-6.8, longitude=39.2, map_link=''))
+        self.assertIn('ELITE BUSINESS WEBSITE BRIEF', text)
+        self.assertIn('- Business name: Mama Asha Restaurant', text)
+        self.assertIn('255754123456', text)
+        self.assertIn('google.com/maps/search/?api=1&query=-6.8,39.2', text)
+        self.assertNotIn('- Email:', text)          # unknown -> not written
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_copy_button_on_lead_page(self, get):
+        get.return_value = _resp(data=REPORT)
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/')
+        self.assertContains(r, 'Nakili prompt ya biashara hii')
+        self.assertContains(r, 'Business name: Mama Asha Restaurant')
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_owner_edits_and_resets_prompt(self, get):
+        from apps.models import LeadPrompt
+        from apps import lead_prompt
+        get.return_value = _resp(data={'templates': []})
+        r = self.client.get('/manage/wateja/templates/')
+        self.assertContains(r, 'Prompt ya kuandaa tovuti za wateja')
+        self.client.post('/manage/wateja/templates/prompt/', {'text': 'Prompt yangu mpya'})
+        self.assertEqual(lead_prompt.current_text(), 'Prompt yangu mpya')
+        self.assertTrue(lead_prompt.for_lead(REPORT).startswith('Prompt yangu mpya'))
+        self.client.post('/manage/wateja/templates/prompt/', {'rudisha': '1'})
+        self.assertEqual(LeadPrompt.objects.get().text, '')
+        self.assertIn('ELITE BUSINESS WEBSITE BRIEF', lead_prompt.current_text())

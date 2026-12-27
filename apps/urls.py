@@ -300,6 +300,7 @@ urlpatterns = [
     path('manage/wateja/endesha/', leads_board_views.run_now, name='leads_board_run'),
     path('manage/wateja/templates/', leads_board_views.templates_page, name='lead_templates'),
     path('manage/wateja/templates/mpya/', leads_board_views.template_save, name='lead_template_new'),
+    path('manage/wateja/templates/prompt/', leads_board_views.prompt_save, name='lead_prompt_save'),
     path('manage/wateja/templates/<uuid:template_id>/', leads_board_views.template_save,
          name='lead_template_save'),
     path('manage/wateja/templates/<uuid:template_id>/futa/', leads_board_views.template_delete,
