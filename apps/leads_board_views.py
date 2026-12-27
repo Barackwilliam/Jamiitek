@@ -19,7 +19,8 @@ from .management_views import staff_required
 from .models import LeadPrompt
 
 ACTIONS = ('sent', 'replied', 'negotiating', 'won', 'lost', 'skip', 'opt_out', 'redraft',
-           'site_template', 'site_ai')   # tovuti ya mfano (scan PR #9, Des 26 2026)
+           'site_template', 'site_ai',   # tovuti ya mfano (scan PR #9, Des 26 2026)
+           'not_whatsapp')               # namba si ya WhatsApp -> SMS (Des 28 2026)
 DATE_KEYS = ('updated_at', 'created_at', 'sent_at', 'last_step_at')
 SCORE_LABELS = {'design': 'Muonekano', 'mobile': 'Simu', 'speed': 'Kasi',
                 'seo': 'Google (SEO)', 'trust': 'Uaminifu'}

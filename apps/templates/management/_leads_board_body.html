@@ -9,7 +9,7 @@
   {% if st.data %}
     {% with p=st.data.pipeline %}
     <div class="sv-live" style="margin-bottom:12px"><span class="sv-dot {% if not p.enabled %}warn{% elif p.last_error %}bad{% endif %}"></span>
-      {% if p.enabled %}Inafanya kazi{% else %}Imesimama{% endif %} · leo {{ p.discovered_today }}/{{ p.discover_per_day }}{% if p.search_total %} · maeneo {{ p.search_done }}/{{ p.search_total }} ({{ p.cities|length }} miji){% endif %}{% if p.overture_release %} · Overture {{ p.overture_leads }}{% if p.overture_waiting %} (+{{ p.overture_waiting }} zinasubiri){% endif %}{% endif %}{% if p.last_step_at %} · hatua ya mwisho {{ p.last_step_at|timesince }} iliyopita{% endif %}</div>
+      {% if p.enabled %}Inafanya kazi{% else %}Imesimama{% endif %} · leo {{ p.discovered_today }}/{{ p.discover_per_day }}{% if p.search_total %} · maeneo {{ p.search_done }}/{{ p.search_total }} ({{ p.cities|length }} miji){% endif %}{% if p.overture_release %} · Overture {{ p.overture_leads }}{% if p.overture_waiting %} (+{{ p.overture_waiting }} zinasubiri){% endif %}{% endif %}{% if p.no_whatsapp %} · si WhatsApp {{ p.no_whatsapp }}{% endif %}{% if p.last_step_at %} · hatua ya mwisho {{ p.last_step_at|timesince }} iliyopita{% endif %}</div>
     {% if p.last_error %}<div class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ p.last_error|truncatechars:120 }}</div>{% endif %}
     {% endwith %}
     <div class="sv-flow">{% for s in st.data.stages %}
@@ -29,7 +29,7 @@
         </div>
         {% for m in l.messages %}{% if m.status == 'draft' %}
         <div class="ld-row">
-          <a class="ld-go" href="{{ m.send_link }}" target="_blank" rel="noopener"><i class="fab {% if m.channel == 'whatsapp' %}fa-whatsapp{% else %}fa-envelope{% endif %}"></i> Fungua {% if m.channel == 'whatsapp' %}WhatsApp{% else %}email{% endif %} ({{ m.to }})</a>
+          <a class="ld-go" href="{{ m.send_link }}" target="_blank" rel="noopener"><i class="{% if m.channel == 'whatsapp' %}fab fa-whatsapp{% elif m.channel == 'sms' %}fas fa-comment-sms{% else %}fas fa-envelope{% endif %}"></i> Fungua {% if m.channel == 'whatsapp' %}WhatsApp{% elif m.channel == 'sms' %}SMS{% else %}email{% endif %} ({{ m.to }})</a>
           <form method="post" action="{% url 'lead_action' l.id %}">{% csrf_token %}<input type="hidden" name="action" value="sent"><input type="hidden" name="outreach_id" value="{{ m.id }}"><input type="hidden" name="next" value="board">
             <button class="ld-sm" type="submit">Nimetuma</button></form>
         </div>

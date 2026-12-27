@@ -279,3 +279,31 @@ class LeadPromptTest(TestCase):
         self.client.post('/manage/wateja/templates/prompt/', {'rudisha': '1'})
         self.assertEqual(LeadPrompt.objects.get().text, '')
         self.assertIn('ELITE BUSINESS WEBSITE BRIEF', lead_prompt.current_text())
+
+
+@override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
+class NotWhatsappTest(TestCase):
+    """Mmiliki, Des 28 2026: "namba nyingi sio za WhatsApp"."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        caches['default'].clear()
+        self.boss = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    @mock.patch('apps.leads_board.requests.get')
+    @mock.patch('apps.leads_board.requests.post')
+    def test_action_reaches_scan_and_sms_shows(self, post, get):
+        sms = {'id': 9, 'channel': 'sms', 'status': 'draft', 'to': '255754123456', 'subject': '',
+               'body': 'Habari Mama Asha', 'sent_at': None, 'created_at': '2026-12-28T00:00:00+00:00',
+               'send_link': 'sms:+255754123456?body=Habari'}
+        after = dict(REPORT, messages=[sms], no_whatsapp=True, call_script='1. Habari, naongea na Mama Asha?',
+                     actions=dict(REPORT['actions'], not_whatsapp='Si WhatsApp (tuma SMS)'))
+        post.return_value = _resp(200, after)
+        get.return_value = _resp(data=after)
+        r = self.client.post(f'/manage/wateja/{LEAD_ID}/hatua/', {'action': 'not_whatsapp'}, follow=True)
+        self.assertEqual(post.call_args.kwargs['json']['action'], 'not_whatsapp')
+        self.assertContains(r, 'Fungua SMS na utume')
+        self.assertContains(r, 'sms:+255754123456')
+        self.assertContains(r, 'Ukipiga simu')
+        self.assertContains(r, 'si ya WhatsApp')
