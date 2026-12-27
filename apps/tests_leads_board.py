@@ -137,3 +137,73 @@ class LeadsBoardTest(TestCase):
 
     def test_get_on_action_not_allowed(self):
         self.assertEqual(self.client.get(f'/manage/wateja/{LEAD_ID}/hatua/').status_code, 405)
+
+
+TEMPLATE = {'id': '9b1c2b9e-7a50-4a43-9d4b-1c0c6a3d9e22', 'name': 'Hoteli ya kisasa',
+            'groups': 'hotels,food', 'active': True, 'uses': 3, 'files': 4, 'note': '',
+            'sample_url': 'https://scan.example/kiolezo/9b1c2b9e-7a50-4a43-9d4b-1c0c6a3d9e22/',
+            'created_at': '2026-12-27T01:00:00+00:00'}
+
+
+@override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
+class LeadTemplatesTest(TestCase):
+    """William, Des 27 2026: "Iweke ndani ya Manage" (kupakia template)."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        caches['default'].clear()
+        self.boss = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    def test_staff_only(self):
+        self.client.logout()
+        self.assertEqual(self.client.get('/manage/wateja/templates/').status_code, 302)
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_list(self, get):
+        get.return_value = _resp(data={'templates': [TEMPLATE], 'groups': ['hotels']})
+        r = self.client.get('/manage/wateja/templates/')
+        self.assertContains(r, 'Hoteli ya kisasa')
+        self.assertContains(r, 'Hoteli na malazi, Chakula na vinywaji')
+        self.assertContains(r, TEMPLATE['sample_url'])
+        self.assertContains(r, 'Pakia template mpya')
+        self.assertTrue(get.call_args.args[0].endswith('/api/admin/templates/'))
+
+    @mock.patch('apps.leads_board.requests.post')
+    def test_upload(self, post):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        post.return_value = _resp(201, TEMPLATE)
+        z = SimpleUploadedFile('t.zip', b'PK\x03\x04zip', content_type='application/zip')
+        r = self.client.post('/manage/wateja/templates/mpya/',
+                             {'name': 'Hoteli ya kisasa', 'groups': ['hotels', 'food'], 'zip': z})
+        self.assertRedirects(r, '/manage/wateja/templates/', fetch_redirect_response=False)
+        kw = post.call_args.kwargs
+        self.assertEqual(kw['data'], {'name': 'Hoteli ya kisasa', 'groups': 'hotels,food'})
+        self.assertEqual(kw['files']['zip'][1], b'PK\x03\x04zip')
+        self.assertEqual(kw['headers']['X-Admin-Key'], 'k-scan')
+
+    @mock.patch('apps.leads_board.requests.get')
+    @mock.patch('apps.leads_board.requests.post')
+    def test_upload_needs_zip_and_shows_scan_error(self, post, get):
+        get.return_value = _resp(data={'templates': []})
+        r = self.client.post('/manage/wateja/templates/mpya/', {'name': 'X'}, follow=True)
+        self.assertContains(r, 'Chagua zip')
+        post.assert_not_called()
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        post.return_value = _resp(400, {'error': 'zip haina index.html'})
+        z = SimpleUploadedFile('t.zip', b'x')
+        r = self.client.post('/manage/wateja/templates/mpya/', {'name': 'X', 'zip': z}, follow=True)
+        self.assertContains(r, 'zip haina index.html')
+
+    @mock.patch('apps.leads_board.requests.get')
+    @mock.patch('apps.leads_board.requests.post')
+    def test_toggle_and_delete(self, post, get):
+        get.return_value = _resp(data={'templates': []})
+        post.return_value = _resp(200, dict(TEMPLATE, active=False))
+        self.client.post(f"/manage/wateja/templates/{TEMPLATE['id']}/", {'active': '0'})
+        self.assertEqual(post.call_args.kwargs['data'], {'active': '0'})
+        self.assertTrue(post.call_args.args[0].endswith(f"/api/admin/templates/{TEMPLATE['id']}/"))
+        post.return_value = _resp(200, {'deleted': True})
+        r = self.client.post(f"/manage/wateja/templates/{TEMPLATE['id']}/futa/", follow=True)
+        self.assertContains(r, 'Template imefutwa')
+        self.assertTrue(post.call_args.args[0].endswith('/delete/'))
