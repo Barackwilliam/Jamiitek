@@ -46,13 +46,13 @@
 <div class="sv-card"><h3><i class="fas fa-paper-plane"></i> Ujumbe</h3>
   {% for m in lead.messages %}
   <div class="ld-msg">
-    <strong>{% if m.channel == 'whatsapp' %}WhatsApp{% else %}Email{% endif %}</strong>
+    <strong>{% if m.channel == 'whatsapp' %}WhatsApp{% elif m.channel == 'sms' %}SMS{% else %}Email{% endif %}</strong>
     <span class="ld-meta">kwenda {{ m.to }} · {% if m.status == 'draft' %}rasimu{% elif m.status == 'sent' %}imetumwa {{ m.sent_at|timesince }} iliyopita{% else %}{{ m.status }}{% endif %}</span>
     {% if m.subject %}<div class="ld-meta">Kichwa: {{ m.subject }}</div>{% endif %}
     <pre>{{ m.body }}</pre>
     {% if m.status == 'draft' %}
     <div class="ld-row">
-      <a class="ld-go" href="{{ m.send_link }}" target="_blank" rel="noopener">Fungua {% if m.channel == 'whatsapp' %}WhatsApp{% else %}email{% endif %} na utume</a>
+      <a class="ld-go" href="{{ m.send_link }}" target="_blank" rel="noopener">Fungua {% if m.channel == 'whatsapp' %}WhatsApp{% elif m.channel == 'sms' %}SMS{% else %}email{% endif %} na utume</a>
       <form method="post" action="{% url 'lead_action' lead.id %}">{% csrf_token %}<input type="hidden" name="action" value="sent"><input type="hidden" name="outreach_id" value="{{ m.id }}">
         <button class="ld-sm" type="submit">Nimetuma</button></form>
     </div>
@@ -80,6 +80,12 @@
   {% if lead.poster_url %}<div style="margin-top:12px"><div class="ld-meta" style="margin-bottom:6px">Posta ya mfano kutoka Studio (unaweza kuituma pamoja na ujumbe):</div>
     <a href="{{ lead.poster_url }}" target="_blank" rel="noopener"><img class="ld-poster" src="{{ lead.poster_url }}" alt="Posta ya mfano"></a></div>{% endif %}
 </div>
+
+{% if lead.call_script %}<div class="sv-card"><h3><i class="fas fa-phone"></i> Ukipiga simu</h3>
+  {% if lead.phone %}<div class="ld-row" style="margin-bottom:8px"><a class="ld-go" href="tel:{{ lead.phone }}"><i class="fas fa-phone"></i> Piga {{ lead.phone }}</a></div>{% endif %}
+  <pre style="white-space:pre-wrap">{{ lead.call_script }}</pre>
+  {% if lead.no_whatsapp %}<div class="ld-meta">Namba hii imewekwa alama: si ya WhatsApp.</div>{% endif %}
+</div>{% endif %}
 
 <div class="sv-card"><h3><i class="fas fa-list-check"></i> Hatua</h3>
   <div class="ld-row">
