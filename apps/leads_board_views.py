@@ -99,3 +99,67 @@ def lead_action(request, lead_id):
     if request.POST.get('next') == 'board':
         return redirect(reverse('leads_board') + f'#lead-{lead_id}')
     return redirect('lead_detail', lead_id=lead_id)
+
+
+GROUP_LABELS = {
+    'hotels': 'Hoteli na malazi', 'food': 'Chakula na vinywaji', 'health': 'Afya',
+    'shops': 'Maduka', 'offices': 'Ofisi na huduma', 'schools': 'Shule na mafunzo',
+    'trades': 'Mafundi na ujenzi',
+}
+ZIP_LIMIT = 15 * 1024 * 1024
+
+
+@staff_required
+def templates_page(request):
+    """Manage → Wateja → Templates: orodha, kupakia zip, kuhakiki, kuwasha/kuzima."""
+    if not lb.configured():
+        return redirect('leads_board')
+    data, error = lb.templates()
+    items = (data or {}).get('templates', [])
+    for t in items:
+        groups = [g for g in (t.get('groups') or '').split(',') if g]
+        t['group_names'] = ('Zote' if not groups or groups == ['zote']
+                            else ', '.join(GROUP_LABELS.get(g, g) for g in groups))
+    return render(request, 'management/lead_templates.html', {
+        'title': 'Templates za tovuti', 'nav': 'svc_leads', 'templates': items,
+        'error': error, 'groups': GROUP_LABELS.items(),
+    })
+
+
+@staff_required
+@require_POST
+def template_save(request, template_id=None):
+    form = {}
+    if 'name' in request.POST:
+        form['name'] = request.POST.get('name', '')
+    if 'groups' in request.POST or template_id is None:
+        form['groups'] = ','.join(request.POST.getlist('groups')) or 'zote'
+    if 'active' in request.POST:
+        form['active'] = request.POST.get('active')
+    upload = request.FILES.get('zip')
+    if upload is not None and upload.size > ZIP_LIMIT:
+        messages.error(request, 'Zip ni kubwa kuliko MB 15.')
+        return redirect('lead_templates')
+    if template_id is None and upload is None:
+        messages.error(request, 'Chagua zip ya template.')
+        return redirect('lead_templates')
+    data, error = lb.template_save(form, upload, template_id=template_id)
+    if data is None:
+        messages.error(request, error)
+    elif template_id is None:
+        messages.success(request, f"Template \"{data.get('name')}\" imepakiwa ({data.get('files')} faili). "
+                                  "Bonyeza Hakiki uone inavyojazwa.")
+    else:
+        messages.success(request, f"Template \"{data.get('name')}\" imesasishwa.")
+    return redirect('lead_templates')
+
+
+@staff_required
+@require_POST
+def template_delete(request, template_id):
+    data, error = lb.template_delete(template_id)
+    if data is None:
+        messages.error(request, error)
+    else:
+        messages.success(request, 'Template imefutwa. Tovuti zilizotumia template hii sasa zinaonyesha ukurasa wa msingi.')
+    return redirect('lead_templates')

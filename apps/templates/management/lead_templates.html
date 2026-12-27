@@ -1,0 +1,73 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'management/_leads_styles.html' %}
+<style>
+.tp-form{display:grid;gap:12px}
+.tp-form label.f{display:grid;gap:5px;font-size:12.5px;color:var(--text-2)}
+.tp-form input[type=text],.tp-form input[type=file]{padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--text-1);font-size:13px}
+.tp-groups{display:flex;flex-wrap:wrap;gap:8px}
+.tp-groups label{display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;cursor:pointer}
+.tp-help{font-size:12.5px;color:var(--text-2);line-height:1.6}
+.tp-help code{background:rgba(127,127,127,.12);padding:1px 6px;border-radius:5px;font-size:12px}
+.tp-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--border)}
+.tp-item:first-of-type{border-top:0}
+.tp-item .nm{font-weight:600}
+.tp-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tp-acts form{display:inline}
+.tp-off{opacity:.55}
+</style>
+<div class="svx scan">
+<div class="sv-head">
+  <div class="sv-id">
+    <div class="sv-ico"><i class="fas fa-layer-group"></i></div>
+    <div>
+      <div class="sv-title">Templates za tovuti</div>
+      <div class="sv-sub">Kila lead mpya hupata template inayofaa aina ya biashara yake. Bila template, hupata ukurasa wa msingi.</div>
+    </div>
+  </div>
+</div>
+{% include 'management/_scan_tabs.html' with on='templates' %}
+{% if error %}<span class="sv-pill bad"><i class="fas fa-triangle-exclamation"></i> {{ error }}</span>{% endif %}
+
+<div class="sv-card"><h3><i class="fas fa-upload"></i> Pakia template mpya</h3>
+  <form class="tp-form" method="post" action="{% url 'lead_template_new' %}" enctype="multipart/form-data">{% csrf_token %}
+    <label class="f">Jina<input type="text" name="name" required maxlength="120" placeholder="Hoteli ya kisasa"></label>
+    <div class="f tp-help">Aina za biashara inazofaa (usichague yoyote = zote)
+      <div class="tp-groups">{% for key, label in groups %}<label><input type="checkbox" name="groups" value="{{ key }}"> {{ label }}</label>{% endfor %}</div>
+    </div>
+    <label class="f">Zip ya source code (hadi MB 15)<input type="file" name="zip" accept=".zip,application/zip" required></label>
+    <div><button class="sv-btn" type="submit"><i class="fas fa-upload"></i> Pakia</button></div>
+  </form>
+  <div class="tp-help" style="margin-top:12px">
+    Zip iwe na <code>index.html</code> pamoja na css, js na picha zake. Mahali pa taarifa za biashara weka:
+    <code>{% templatetag openvariable %}jina{% templatetag closevariable %}</code> jina, <code>{% templatetag openvariable %}simu{% templatetag closevariable %}</code> simu, <code>{% templatetag openvariable %}mji{% templatetag closevariable %}</code> mji,
+    <code>{% templatetag openvariable %}aina{% templatetag closevariable %}</code> aina ya biashara, <code>{% templatetag openvariable %}anwani{% templatetag closevariable %}</code> anwani,
+    <code>{% templatetag openvariable %}whatsapp_link{% templatetag closevariable %}</code> kitufe cha WhatsApp, <code>{% templatetag openvariable %}ramani_link{% templatetag closevariable %}</code> ramani.
+  </div>
+</div>
+
+<div class="sv-card"><h3><i class="fas fa-layer-group"></i> Templates zilizopo</h3>
+  {% for t in templates %}
+  <div class="tp-item {% if not t.active %}tp-off{% endif %}">
+    <div>
+      <div class="nm">{{ t.name }}{% if not t.active %} · imezimwa{% endif %}</div>
+      <div class="ld-meta">{{ t.group_names }} · faili {{ t.files }} · imetumika mara {{ t.uses }}</div>
+    </div>
+    <div class="tp-acts">
+      <a class="ld-sm" href="{{ t.sample_url }}" target="_blank" rel="noopener">Hakiki</a>
+      <form method="post" action="{% url 'lead_template_save' t.id %}">{% csrf_token %}
+        <input type="hidden" name="active" value="{% if t.active %}0{% else %}1{% endif %}">
+        <button class="ld-sm" type="submit">{% if t.active %}Zima{% else %}Washa{% endif %}</button></form>
+      <form method="post" action="{% url 'lead_template_save' t.id %}" enctype="multipart/form-data">{% csrf_token %}
+        <label class="ld-sm" style="cursor:pointer">Badilisha zip<input type="file" name="zip" accept=".zip" hidden onchange="this.form.submit()"></label></form>
+      <form method="post" action="{% url 'lead_template_delete' t.id %}" onsubmit="return confirm('Futa template {{ t.name|escapejs }}?')">{% csrf_token %}
+        <button class="ld-sm" type="submit">Futa</button></form>
+    </div>
+  </div>
+  {% empty %}
+  <div class="ld-meta">Bado hakuna template. Pakia ya kwanza hapo juu.</div>
+  {% endfor %}
+</div>
+</div>
+{% endblock %}

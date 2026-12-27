@@ -45,14 +45,20 @@ def _headers():
     return {'X-Admin-Key': sa._key(SVC), 'Accept': 'application/json'}
 
 
-def _call(method, path, payload=None):
-    """Ombi moja kwa LeadScout. Inarudisha (data, kosa)."""
+def _call(method, path, payload=None, form=None, files=None, timeout=None):
+    """Ombi moja kwa LeadScout. Inarudisha (data, kosa).
+
+    `form`/`files` hutuma multipart (kupakia zip ya template)."""
     url = sa.base_url(SVC) + path
+    timeout = timeout or TIMEOUT
     try:
-        if method == 'POST':
-            r = requests.post(url, json=payload or {}, timeout=TIMEOUT, headers=_headers())
+        if method == 'POST' and (form is not None or files):
+            r = requests.post(url, data=form or {}, files=files or None, timeout=timeout,
+                              headers=_headers())
+        elif method == 'POST':
+            r = requests.post(url, json=payload or {}, timeout=timeout, headers=_headers())
         else:
-            r = requests.get(url, timeout=TIMEOUT, headers=_headers())
+            r = requests.get(url, timeout=timeout, headers=_headers())
     except requests.Timeout:
         return None, 'Scan haikujibu kwa wakati (huenda imelala na bado inaamka).'
     except requests.RequestException as exc:
@@ -159,3 +165,24 @@ def lead_action(lead_id, action, outreach_id=None):
 def run_now():
     data, error = _call('POST', '/api/admin/pipeline/run/')
     return data is not None, error
+
+
+# Templates za tovuti ya mfano (scan PR "templates API", Des 27 2026).
+# William: "Iweke ndani ya Manage" - kupakia template kutoka Manage, sio admin ya scan.
+UPLOAD_TIMEOUT = 60
+
+
+def templates():
+    return _call('GET', '/api/admin/templates/')
+
+
+def template_save(form, zip_file=None, template_id=None):
+    files = None
+    if zip_file is not None:
+        files = {'zip': (zip_file.name, zip_file.read(), 'application/zip')}
+    path = f'/api/admin/templates/{template_id}/' if template_id else '/api/admin/templates/'
+    return _call('POST', path, form=form, files=files, timeout=UPLOAD_TIMEOUT)
+
+
+def template_delete(template_id):
+    return _call('POST', f'/api/admin/templates/{template_id}/delete/', form={})
