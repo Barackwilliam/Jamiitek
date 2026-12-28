@@ -281,6 +281,22 @@ class LeadPromptTest(TestCase):
         self.assertIn('ELITE BUSINESS WEBSITE BRIEF', lead_prompt.current_text())
 
 
+    @mock.patch('apps.leads_board.requests.get')
+    def test_business_photos_in_prompt_and_page(self, get):
+        from apps import lead_prompt
+        pics = ['https://kili.co.tz/img/pool.jpg', 'javascript:alert(1)', 'https://kili.co.tz/a b.jpg']
+        text = lead_prompt.for_lead(dict(REPORT, photos=pics))
+        self.assertIn("Photos from the business's own website", text)
+        self.assertIn('- https://kili.co.tz/img/pool.jpg', text)
+        self.assertNotIn('javascript:', text)
+        self.assertNotIn('a b.jpg', text)
+        self.assertNotIn("own website (real", lead_prompt.for_lead(REPORT))
+        get.return_value = _resp(data=dict(REPORT, photos=pics[:1]))
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/')
+        self.assertContains(r, 'Picha za biashara (1)')
+        self.assertContains(r, 'src="https://kili.co.tz/img/pool.jpg"')
+
+
 @override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
 class NotWhatsappTest(TestCase):
     """Mmiliki, Des 28 2026: "namba nyingi sio za WhatsApp"."""
