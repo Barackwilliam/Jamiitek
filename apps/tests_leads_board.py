@@ -307,3 +307,25 @@ class NotWhatsappTest(TestCase):
         self.assertContains(r, 'sms:+255754123456')
         self.assertContains(r, 'Ukipiga simu')
         self.assertContains(r, 'si ya WhatsApp')
+
+
+@override_settings(LEADSCOUT_ADMIN_KEY='k-scan', PANEL_ASYNC=False)
+class EmailOffTest(TestCase):
+    """Mmiliki, Des 28 2026: "nikitaka kutuma kwa email inagoma na kuandika email protected".
+    Cloudflare Email Obfuscation ilikuwa inabadilisha mailto: za rasimu."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        caches['default'].clear()
+        self.boss = User.objects.create_user('boss', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_pages_ask_cloudflare_not_to_hide_emails(self, get):
+        get.return_value = _resp(data=REPORT)
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/')
+        html = r.content.decode()
+        self.assertLess(html.index('<!--email_off-->'), html.index('Ujumbe'))
+        self.assertIn('<!--/email_off-->', html)
+        get.return_value = _resp(data=BOARD)
+        self.assertContains(self.client.get('/manage/wateja/'), '<!--email_off-->')
