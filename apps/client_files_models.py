@@ -77,6 +77,8 @@ class ClientFile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     # Sehemu ya siri (Des 28 2026): inaonekana tu kwa aliyefungua kwa namba yake
     hidden = models.BooleanField(default=False, db_index=True)
+    # SHA-256 ya bytes zilizohifadhiwa: nakala zinazofanana kabisa zinazuiwa/kufutwa kwenye sehemu ya siri
+    sha256 = models.CharField(max_length=64, blank=True, db_index=True)
 
     objects = VisibleFileManager()      # ya kwanza = default manager (bila za siri)
     vault = VaultFileManager()

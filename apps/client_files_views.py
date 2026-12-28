@@ -16,6 +16,7 @@ Chaguo za msingi:
 - File isiyo picha/PDF inapakuliwa tu (attachment), haifunguliwi ndani ya
   browser, kwa sababu SVG/HTML zinaweza kubeba JavaScript.
 """
+import hashlib
 import logging
 import mimetypes
 import re
@@ -337,6 +338,18 @@ def _upload(request, hidden=False):
             return _fail(request, f'"{original}" si APK halisi.')
         content_type = 'application/vnd.android.package-archive'   # inapakuliwa tu
 
+    digest = hashlib.sha256(data).hexdigest()
+    if hidden:
+        from .client_vault_views import find_duplicate
+        dup = find_duplicate(request.user, digest, len(data))
+        if dup is not None:
+            # Mmiliki, Des 28 2026: "weka mfumo wa kufuta duplicate file au image automatic"
+            msg = f'"{original}" tayari ipo kama "{dup.title}". Haikuhifadhiwa tena.'
+            if _wants_json(request):
+                return JsonResponse({'ok': True, 'duplicate': True, 'id': dup.pk, 'message': msg})
+            messages.info(request, msg)
+            return redirect(back)
+
     path = _key(kind, ext)
     res = storage.put_private(path, data, content_type)
     if not res.get('success'):
@@ -360,6 +373,7 @@ def _upload(request, hidden=False):
         path=path, thumb_path=thumb_path, original_name=original,
         content_type=content_type, size=len(data), original_size=original_size,
         width=width, height=height, uploaded_by=request.user, album=album, hidden=hidden,
+        sha256=digest,
     )
     if album:
         album.save(update_fields=['updated_at'])

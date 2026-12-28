@@ -52,7 +52,7 @@
 <div class="fv-head">
   <div>
     <div class="fv-title"><i class="fas fa-user-secret" style="color:var(--cyan)"></i> Sehemu yako ya siri</div>
-    <div class="fv-sub">Hapa ni wewe tu. Faili hizi hazionekani wala hazihesabiwi kwenye Picha &amp; Faili, albamu, utafutaji wala ZIP. Inajifunga yenyewe baada ya dakika {{ open_minutes }} bila kuguswa.</div>
+    <div class="fv-sub">Hapa ni wewe tu. Nakala zinazojirudia zinaondolewa zenyewe. Faili hizi hazionekani wala hazihesabiwi kwenye Picha &amp; Faili, albamu, utafutaji wala ZIP. Inajifunga yenyewe baada ya dakika {{ open_minutes }} bila kuguswa.</div>
   </div>
   <div class="fv-acts">
     <a class="jt-btn btn-ghost" href="{% url 'client_vault_pin' %}" data-jt-full><i class="fas fa-key"></i> Badilisha namba</a>
@@ -160,7 +160,8 @@
       x.onload = function () {
         var d = {};
         try { d = JSON.parse(x.responseText); } catch (_) {}
-        if (x.status === 200 && d.ok) { ok++; item.row.classList.add('ok'); item.row.querySelector('.s').textContent = 'imehifadhiwa'; }
+        if (x.status === 200 && d.ok && d.duplicate) { item.row.classList.add('ok'); item.row.querySelector('.s').textContent = 'tayari ipo, imerukwa'; }
+        else if (x.status === 200 && d.ok) { ok++; item.row.classList.add('ok'); item.row.querySelector('.s').textContent = 'imehifadhiwa'; }
         else if (x.status === 404) { location.href = '{% url "client_files" %}'; return; }
         else { item.row.classList.add('err'); item.row.querySelector('.s').textContent = d.error || 'imeshindwa'; }
         busy = false; next();
