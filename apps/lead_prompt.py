@@ -38,6 +38,16 @@ def _wa(number):
     return digits
 
 
+def _photos(lead):
+    """Picha za biashara kutoka tovuti yao (scan, mmiliki Des 28 2026). http(s) tu."""
+    out = []
+    for u in lead.get('photos') or []:
+        u = str(u).strip()
+        if u.startswith(('https://', 'http://')) and not any(c.isspace() for c in u) and len(u) < 600:
+            out.append(u)
+    return out[:12]
+
+
 def business_block(lead):
     """Taarifa tunazozijua tu, moja kwa mstari. Kisichojulikana hakiandikwi."""
     rows = [
@@ -59,6 +69,13 @@ def business_block(lead):
         out += ['', f"Problems JamiiTek found on their current website "
                      f"(score {audit.get('overall')}/100). The new site must fix all of them:",
                 *[f'- {t}' for t in findings]]
+    photos = _photos(lead)
+    if photos:
+        out += ['', "Photos from the business's own website (real photos of this business). "
+                     "Use these first, above all in the hero and the gallery, and add stock "
+                     "photos only where none of these fit. They may be small or oddly cropped, "
+                     "so frame them with object-fit: cover:",
+                *[f'- {u}' for u in photos]]
     out += ['', 'Anything not listed above is unknown. Do not invent it.']
     return '\n'.join(out)
 

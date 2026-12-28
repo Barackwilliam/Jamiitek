@@ -82,6 +82,13 @@
     <a href="{{ lead.poster_url }}" target="_blank" rel="noopener"><img class="ld-poster" src="{{ lead.poster_url }}" alt="Posta ya mfano"></a></div>{% endif %}
 </div>
 
+{% if lead.photos %}<div class="sv-card"><h3><i class="fas fa-images"></i> Picha za biashara ({{ lead.photos|length }})</h3>
+  <div class="ld-meta" style="margin-bottom:8px">Kutoka tovuti yao wenyewe. Zimo ndani ya prompt, kwa hiyo AI itazitumia badala ya picha za Unsplash.</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px">
+    {% for p in lead.photos %}<a href="{{ p }}" target="_blank" rel="noopener noreferrer" style="display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#eef2f7"><img src="{{ p }}" alt="Picha {{ forloop.counter }}" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'"></a>{% endfor %}
+  </div>
+</div>{% endif %}
+
 {% if lead.call_script %}<div class="sv-card"><h3><i class="fas fa-phone"></i> Ukipiga simu</h3>
   {% if lead.phone %}<div class="ld-row" style="margin-bottom:8px"><a class="ld-go" href="tel:{{ lead.phone }}"><i class="fas fa-phone"></i> Piga {{ lead.phone }}</a></div>{% endif %}
   <pre style="white-space:pre-wrap">{{ lead.call_script }}</pre>
