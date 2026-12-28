@@ -146,6 +146,28 @@ class ClientFilesTest(_FilesBase):
         self.assertEqual(r.status_code, 400)
         self.assertIn('25MB', r.json()['error'])
 
+    def test_apk_is_kept_for_download_only(self):
+        # Mmiliki, Des 28 2026: "ongeza na .apk ... kwasababu kwasasa .apk zinagoma"
+        raw = b'PK\x03\x04' + b'\x00' * 500
+        r = self.upload(raw, 'JamiiLite-1.5.0.apk', kind='kazi')
+        self.assertEqual(r.status_code, 200, r.content)
+        f = ClientFile.objects.get()
+        self.assertEqual(f.content_type, 'application/vnd.android.package-archive')
+        self.assertEqual(self.bucket.objects[f.path][0], raw)
+        r = self.client.get(f'/manage/files/{f.pk}/raw/')
+        self.assertIn('attachment', r['Content-Disposition'])
+        self.assertEqual(r['Content-Type'], 'application/octet-stream')
+
+    def test_fake_or_too_big_apk_is_refused(self):
+        self.assertEqual(self.upload(b'not an apk', 'app.apk').status_code, 400)
+        with mock.patch('apps.client_files_views.MAX_BYTES', 10):
+            r = self.upload(b'PK\x03\x04' + b'\x00' * 500, 'app.apk')
+        self.assertEqual(r.status_code, 200)          # APK ina kikomo chake cha 50MB
+        with mock.patch('apps.client_files_views.APK_BYTES', 10):
+            r = self.upload(b'PK\x03\x04' + b'\x00' * 500, 'app2.apk')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('50MB', r.json()['error'])
+
     def test_storage_failure_is_reported(self):
         with mock.patch.object(storage, 'put_private', return_value={'success': False, 'error': 'Bucket haipo'}):
             r = self.upload(_png_logo(), 'logo.png')
