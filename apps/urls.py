@@ -14,6 +14,7 @@ from . import proposal_views
 from . import docs_views
 from . import company_docs_views
 from . import client_files_views
+from . import client_vault_views
 from . import vault_views
 from .views import select_website_type, dynamic_form, proposal_preview, generate_pdf
 from .views import templates_marketplace, template_preview, template_preview_raw, template_detail, templates_promo_json
@@ -92,6 +93,13 @@ urlpatterns = [
 
     path('manage/files/', client_files_views.client_files, name='client_files'),
     path('manage/files/bulk/', client_files_views.client_files_bulk, name='client_files_bulk'),
+    path('manage/files/tafuta/', client_vault_views.client_files_find, name='client_files_find'),
+    path('manage/files/siri/', client_vault_views.client_vault, name='client_vault'),
+    path('manage/files/siri/namba/', client_vault_views.client_vault_pin, name='client_vault_pin'),
+    path('manage/files/siri/funga/', client_vault_views.client_vault_lock, name='client_vault_lock'),
+    path('manage/files/siri/<int:pk>/pakua/', client_vault_views.client_vault_raw, name='client_vault_raw'),
+    path('manage/files/siri/<int:pk>/hariri/', client_vault_views.client_vault_edit, name='client_vault_edit'),
+    path('manage/files/siri/<int:pk>/futa/', client_vault_views.client_vault_delete, name='client_vault_delete'),
     path('manage/files/albamu/new/', client_files_views.client_album_save, name='client_album_new'),
     path('manage/files/albamu/<int:pk>/edit/', client_files_views.client_album_save, name='client_album_edit'),
     path('manage/files/albamu/<int:pk>/delete/', client_files_views.client_album_delete, name='client_album_delete'),

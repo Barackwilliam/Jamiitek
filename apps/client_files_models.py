@@ -11,6 +11,22 @@ from django.conf import settings
 from django.db import models
 
 
+class VisibleFileManager(models.Manager):
+    """Manager ya kawaida: faili za sehemu ya siri (`hidden=True`) HAZIMO kamwe.
+
+    Ndiyo `ClientFile.objects`, kwa hiyo orodha, utafutaji, hesabu, albamu
+    (`album.files`), ZIP, kuhariri/kufuta na `client_file_raw` haziwezi kuziona
+    hata kwa makosa. Sehemu ya siri pekee inatumia `ClientFile.vault`.
+    """
+    def get_queryset(self):
+        return super().get_queryset().filter(hidden=False)
+
+
+class VaultFileManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(hidden=True)
+
+
 class ClientAlbum(models.Model):
     """Kundi la faili: picha zote za mteja mmoja au kazi moja (mf. websites 3 za mtu mmoja)."""
     name = models.CharField(max_length=120)
@@ -59,6 +75,11 @@ class ClientFile(models.Model):
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                     on_delete=models.SET_NULL, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    # Sehemu ya siri (Des 28 2026): inaonekana tu kwa aliyefungua kwa namba yake
+    hidden = models.BooleanField(default=False, db_index=True)
+
+    objects = VisibleFileManager()      # ya kwanza = default manager (bila za siri)
+    vault = VaultFileManager()
 
     class Meta:
         ordering = ['-created_at', '-id']
@@ -66,6 +87,10 @@ class ClientFile(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_video(self):
+        return (self.content_type or '').startswith('video/')
 
     @property
     def is_image(self):
@@ -84,3 +109,24 @@ class ClientFile(models.Model):
     @property
     def tag_list(self):
         return [t.strip() for t in self.tags.split(',') if t.strip()]
+
+
+class FileVaultPin(models.Model):
+    """Namba ya kufungua sehemu ya siri ya Picha & Faili (superuser mmoja mmoja).
+
+    Namba yenyewe haihifadhiwi popote: ni hash ya Django (Argon2id) tu. Makosa
+    yanahesabiwa hapa (si cache) ili kufungiwa kudumu hata seva ikianza upya.
+    """
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='file_vault_pin')
+    pin_hash = models.CharField(max_length=255)
+    failed = models.PositiveSmallIntegerField(default=0)
+    lockouts = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'File vault pin'
+
+    def __str__(self):
+        return f'pin #{self.user_id}'

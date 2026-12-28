@@ -1,0 +1,212 @@
+{% extends 'management/base.html' %}
+{% block title %}Picha na faili za wateja{% endblock %}
+{% block page_title %}Picha &amp; Faili{% endblock %}
+{% block content %}
+{% comment %}
+  Sehemu ya siri ya Picha & Faili (apps/client_vault_views.py). Inafunguka kwa namba ya
+  mmiliki tu; picha na video zinatoka Supabase kwa link za dakika 10.
+{% endcomment %}
+<style>
+.fv-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.fv-title{font-family:var(--head);font-size:24px;font-weight:800;color:var(--text);line-height:1.15}
+.fv-sub{font-size:12.5px;color:var(--text-3);margin-top:5px;max-width:620px;line-height:1.5}
+.fv-acts{display:flex;gap:8px;flex-wrap:wrap}
+.fv-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.fv-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;border:1.5px dashed var(--border);
+  border-radius:14px;cursor:pointer;color:var(--text-3);font-size:13px;text-align:center}
+.fv-drop.over{border-color:var(--cyan);color:var(--text)}
+.fv-drop b{color:var(--text)}
+.fv-keep{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--text-3);margin-top:10px}
+.fv-q{display:grid;grid-template-columns:1fr auto 90px;gap:10px;align-items:center;font-size:12.5px;color:var(--text-3);margin-top:8px}
+.fv-q .n{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-q .p{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink,#fff) 8%,transparent);overflow:hidden}
+.fv-q .p i{display:block;height:100%;width:0;background:var(--cyan)}
+.fv-q.err .s{color:#f87171}.fv-q.ok .p i{background:#4ade80}
+.fv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.fv-item{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0;color:inherit;font:inherit}
+.fv-item:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.fv-thumb{aspect-ratio:4/3;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);display:flex;align-items:center;justify-content:center;position:relative}
+.fv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.fv-thumb .ic{font-size:30px;color:var(--text-3)}
+.fv-thumb .play{position:absolute;inset:auto 8px 8px auto;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:4px 9px;font-size:11px}
+.fv-b{padding:9px 11px}
+.fv-t{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-m{font-size:11.5px;color:var(--text-3);margin-top:2px}
+.fv-empty{padding:30px;text-align:center;color:var(--text-3);font-size:13px}
+.fv-view{position:fixed;inset:0;background:rgba(5,8,20,.86);z-index:1000;display:none;align-items:center;justify-content:center;padding:18px}
+.fv-view.on{display:flex}
+.fv-box{background:var(--card);border:1px solid var(--border);border-radius:18px;max-width:1100px;width:100%;max-height:94vh;display:grid;grid-template-columns:1fr 300px;overflow:hidden}
+.fv-stage{background:#000;display:flex;align-items:center;justify-content:center;min-height:260px}
+.fv-stage img,.fv-stage video{max-width:100%;max-height:90vh;display:block}
+.fv-side{padding:16px;overflow:auto;position:relative}
+.fv-side h3{font-family:var(--head);font-size:16px;color:var(--text);margin:0 34px 10px 0;word-break:break-word}
+.fv-x{position:absolute;top:10px;right:10px;background:none;border:0;color:var(--text-3);font-size:18px;cursor:pointer}
+.fv-f{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.fv-f label{font-size:11.5px;color:var(--text-3)}
+.fv-f input,.fv-f textarea{background:var(--bg,transparent);border:1px solid var(--border);border-radius:10px;padding:9px 11px;color:var(--text);font:inherit;font-size:13px}
+.fv-side .jt-btn{width:100%;justify-content:center;margin-bottom:8px}
+.fv-del{color:#f87171 !important}
+@media (max-width:760px){.fv-box{grid-template-columns:1fr;max-height:96vh;overflow:auto}.fv-stage img,.fv-stage video{max-height:55vh}}
+</style>
+
+<div class="fv-head">
+  <div>
+    <div class="fv-title"><i class="fas fa-user-secret" style="color:var(--cyan)"></i> Sehemu yako ya siri</div>
+    <div class="fv-sub">Hapa ni wewe tu. Faili hizi hazionekani wala hazihesabiwi kwenye Picha &amp; Faili, albamu, utafutaji wala ZIP. Inajifunga yenyewe baada ya dakika {{ open_minutes }} bila kuguswa.</div>
+  </div>
+  <div class="fv-acts">
+    <a class="jt-btn btn-ghost" href="{% url 'client_vault_pin' %}" data-jt-full><i class="fas fa-key"></i> Badilisha namba</a>
+    <form method="post" action="{% url 'client_vault_lock' %}" data-jt-full style="display:inline">{% csrf_token %}
+      <button class="jt-btn btn-cyan" type="submit"><i class="fas fa-lock"></i> Funga sasa</button>
+    </form>
+  </div>
+</div>
+
+{% if not configured %}
+<div class="fv-card" style="color:#f59e0b">Hifadhi ya Supabase haijawekwa kwenye seva, kwa hiyo huwezi kupakia sasa.</div>
+{% else %}
+<div class="fv-card">
+  <form id="fvForm" method="post" enctype="multipart/form-data" action="{% url 'client_vault' %}" data-jt-skip>{% csrf_token %}
+    <label class="fv-drop" id="fvDrop">
+      <i class="fas fa-cloud-arrow-up" style="font-size:22px"></i>
+      <b>Chagua au buruta picha na video hapa</b>
+      <span>Picha hadi {{ max_bytes|filesizeformat }} · video (MP4, MOV, WebM) hadi {{ video_bytes|filesizeformat }} kila moja</span>
+      <input type="file" id="fvInput" name="file" accept="{{ accept }}" multiple hidden>
+    </label>
+    <label class="fv-keep"><input type="checkbox" name="keep_original" value="1"> Hifadhi picha kama ilivyo (bila kupunguzwa hadi 2560px)</label>
+    <div id="fvQueue"></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="fv-grid">
+  {% for f in files %}
+  <button type="button" class="fv-item" data-id="{{ f.pk }}" data-title="{{ f.title }}" data-notes="{{ f.notes }}"
+          data-src="{{ f.src }}" data-video="{{ f.is_video|yesno:'1,' }}" data-type="{{ f.content_type }}"
+          data-size="{{ f.size|filesizeformat }}" data-date="{{ f.created_at|date:'j M Y, H:i' }}">
+    <div class="fv-thumb">
+      {% if f.thumb_src %}<img src="{{ f.thumb_src }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      {% elif f.is_video %}<i class="fas fa-film ic"></i>
+      {% else %}<i class="fas fa-image ic"></i>{% endif %}
+      {% if f.is_video %}<span class="play"><i class="fas fa-play"></i> Video</span>{% endif %}
+    </div>
+    <div class="fv-b"><div class="fv-t">{{ f.title }}</div><div class="fv-m">{{ f.size|filesizeformat }} · {{ f.created_at|date:'j M Y' }}</div></div>
+  </button>
+  {% empty %}
+  <div class="fv-card fv-empty" style="grid-column:1/-1">Bado hakuna kitu hapa. Pakia picha au video za kazi zako kwa kisanduku kilicho juu.</div>
+  {% endfor %}
+</div>
+
+<div class="fv-view" id="fvView" role="dialog" aria-modal="true" aria-label="Angalia file">
+  <div class="fv-box">
+    <div class="fv-stage" id="fvStage"></div>
+    <div class="fv-side">
+      <button type="button" class="fv-x" data-close aria-label="Funga"><i class="fas fa-xmark"></i></button>
+      <h3 id="fvVTitle"></h3>
+      <div class="fv-m" id="fvVInfo" style="margin-bottom:14px"></div>
+      <a class="jt-btn btn-cyan" id="fvDown" href="#" data-jt-full><i class="fas fa-download"></i> Pakua</a>
+      <form id="fvEdit" method="post" data-jt-full>{% csrf_token %}
+        <div class="fv-f"><label>Jina</label><input name="title" maxlength="160" required></div>
+        <div class="fv-f"><label>Maelezo</label><textarea name="notes" rows="3"></textarea></div>
+        <button class="jt-btn btn-ghost" type="submit"><i class="fas fa-check"></i> Hifadhi</button>
+      </form>
+      <form id="fvDel" method="post" data-jt-full>{% csrf_token %}
+        <button class="jt-btn btn-ghost fv-del" type="submit"><i class="fas fa-trash"></i> Futa file hili</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var BASE = '{% url "client_vault" %}';
+  var IMG_MAX = {{ max_bytes }}, VID_MAX = {{ video_bytes }};
+  var VIDEO = /\.(mp4|m4v|mov|webm)$/i;
+  function $(id) { return document.getElementById(id); }
+  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+  // ── Kupakia: file moja moja, kila moja na maendeleo yake ──
+  var form = $('fvForm'), input = $('fvInput'), drop = $('fvDrop'), queue = $('fvQueue');
+  if (form && !form._fv) {
+    form._fv = 1;
+    var list = [], busy = false, ok = 0;
+    function add(files) {
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i], row = document.createElement('div');
+        row.className = 'fv-q';
+        row.innerHTML = '<span class="n"></span><span class="s"></span><span class="p"><i></i></span>';
+        row.querySelector('.n').textContent = f.name;
+        row.querySelector('.s').textContent = kb(f.size);
+        var max = VIDEO.test(f.name) ? VID_MAX : IMG_MAX;
+        if (f.size > max) { row.classList.add('err'); row.querySelector('.s').textContent = 'zaidi ya ' + kb(max); }
+        else list.push({ file: f, row: row });
+        queue.appendChild(row);
+      }
+      next();
+    }
+    function next() {
+      if (busy) return;
+      var item = list.shift();
+      if (!item) { if (ok) location.reload(); return; }
+      busy = true;
+      var fd = new FormData(form);
+      fd.set('file', item.file);
+      var x = new XMLHttpRequest();
+      x.open('POST', BASE);
+      x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      x.upload.onprogress = function (e) {
+        if (e.lengthComputable) item.row.querySelector('.p i').style.width = Math.round(e.loaded * 100 / e.total) + '%';
+      };
+      x.onload = function () {
+        var d = {};
+        try { d = JSON.parse(x.responseText); } catch (_) {}
+        if (x.status === 200 && d.ok) { ok++; item.row.classList.add('ok'); item.row.querySelector('.s').textContent = 'imehifadhiwa'; }
+        else if (x.status === 404) { location.href = '{% url "client_files" %}'; return; }
+        else { item.row.classList.add('err'); item.row.querySelector('.s').textContent = d.error || 'imeshindwa'; }
+        busy = false; next();
+      };
+      x.onerror = function () { item.row.classList.add('err'); item.row.querySelector('.s').textContent = 'mtandao umekatika'; busy = false; next(); };
+      x.send(fd);
+    }
+    input.addEventListener('change', function () { add(input.files); input.value = ''; });
+    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) { if (e.dataTransfer) add(e.dataTransfer.files); });
+  }
+
+  // ── Kuangalia ──
+  var view = $('fvView'), stage = $('fvStage');
+  function close() { view.classList.remove('on'); stage.innerHTML = ''; }
+  Array.prototype.forEach.call(document.querySelectorAll('.fv-item'), function (b) {
+    b.addEventListener('click', function () {
+      var d = b.dataset, el;
+      stage.innerHTML = '';
+      if (d.video) {
+        el = document.createElement('video');
+        el.controls = true; el.playsInline = true; el.preload = 'metadata';
+        var s = document.createElement('source'); s.src = d.src; s.type = d.type === 'video/quicktime' ? 'video/mp4' : d.type;
+        el.appendChild(s);
+      } else {
+        el = document.createElement('img'); el.src = d.src; el.alt = '';
+      }
+      el.referrerPolicy = 'no-referrer';
+      stage.appendChild(el);
+      $('fvVTitle').textContent = d.title;
+      $('fvVInfo').textContent = d.size + ' · ' + d.date;
+      $('fvDown').href = BASE + d.id + '/pakua/';
+      $('fvEdit').action = BASE + d.id + '/hariri/';
+      $('fvEdit').elements.title.value = d.title;
+      $('fvEdit').elements.notes.value = d.notes || '';
+      $('fvDel').action = BASE + d.id + '/futa/';
+      view.classList.add('on');
+    });
+  });
+  if (view && !view._fv) {
+    view._fv = 1;
+    view.addEventListener('click', function (e) { if (e.target === view || e.target.closest('[data-close]')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && view.classList.contains('on')) close(); });
+    $('fvDel').addEventListener('submit', function (e) { if (!confirm('Futa file hili kabisa? Halitarudi.')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+})();
+</script>
+{% endblock %}

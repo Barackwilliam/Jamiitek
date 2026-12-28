@@ -609,4 +609,35 @@
   updateBulk();
 })();
 </script>
+<script>
+/* Kisanduku cha Tafuta: tarakimu 6-12 zinatumwa kwanza kwa POST (si kwenye URL),
+   kisha utafutaji wa kawaida unaendelea kama kawaida (client_vault_views). */
+(function () {
+  var URL = '{% url "client_files_find" %}';
+  var tok = document.querySelector('[name=csrfmiddlewaretoken]');
+  Array.prototype.forEach.call(document.querySelectorAll('form.cf-tool'), function (fm) {
+    if (fm._fv) return;
+    fm._fv = 1;
+    fm.addEventListener('submit', function (e) {
+      if (fm._pass) { fm._pass = 0; return; }
+      var q = fm.querySelector('input[name=q]');
+      var v = q ? q.value.trim() : '';
+      if (!tok || !/^\d{6,12}$/.test(v)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var b = new FormData();
+      b.append('q', v);
+      fetch(URL, { method: 'POST', body: b, credentials: 'same-origin',
+                   headers: { 'X-CSRFToken': tok.value, 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return {}; })
+        .then(function (d) {
+          if (d && d.go) { q.value = ''; location.href = d.go; return; }
+          fm._pass = 1;
+          if (fm.requestSubmit) fm.requestSubmit(); else fm.submit();
+        });
+    }, true);
+  });
+})();
+</script>
 {% endblock %}

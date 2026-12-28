@@ -41,6 +41,7 @@ from .speed import bump_panel, panel_cache
 logger = logging.getLogger('jamiitek.client_files')
 
 MAX_BYTES = 25 * 1024 * 1024          # kwa file moja (Supabase ya bure: 50MB)
+VAULT_VIDEO_BYTES = 50 * 1024 * 1024  # video za sehemu ya siri: kikomo cha Supabase ya bure kwa file
 PER_PAGE = 48
 ZIP_MAX_FILES = 200
 ZIP_MAX_BYTES = 300 * 1024 * 1024
@@ -59,6 +60,13 @@ ALLOWED_EXTS = IMAGE_EXTS | OTHER_EXTS
 INLINE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'}
 IMAGE_TYPES = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
                'webp': 'image/webp', 'gif': 'image/gif'}
+VIDEO_TYPES = {'mp4': 'video/mp4', 'm4v': 'video/mp4', 'mov': 'video/quicktime', 'webm': 'video/webm'}
+
+
+def _is_real_video(ext, data):
+    if ext == 'webm':
+        return data[:4] == b'\x1a\x45\xdf\xa3'
+    return data[4:8] == b'ftyp'          # mp4 / m4v / mov
 
 SORTS = {
     'mpya': ('-created_at', '-id'),
@@ -250,28 +258,38 @@ def _wants_json(request):
     return request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
 
-def _fail(request, msg, status=400):
+def _fail(request, msg, status=400, back='client_files'):
     if _wants_json(request):
         return JsonResponse({'ok': False, 'error': msg}, status=status)
     messages.error(request, msg)
-    return redirect('client_files')
+    return redirect(back)
 
 
-def _upload(request):
+def _upload(request, hidden=False):
+    """Kupakia file moja. `hidden=True` = sehemu ya siri (client_vault_views):
+    haiingii albamu, na video inaweza kufika 50MB ili ichezwe ndani ya ukurasa."""
+    back = 'client_vault' if hidden else 'client_files'
     f = request.FILES.get('file')
     if not f:
-        return _fail(request, 'Chagua file la kupakia.')
+        return _fail(request, 'Chagua file la kupakia.', back=back)
     if not storage.is_configured():
-        return _fail(request, 'Hifadhi ya Supabase haijawekwa kwenye seva (SUPABASE_URL na funguo za S3).', 503)
-    if f.size > MAX_BYTES:
-        return _fail(request, f'"{f.name}" ni {f.size // (1024 * 1024)}MB. Kikomo ni 25MB kwa file moja.')
+        return _fail(request, 'Hifadhi ya Supabase haijawekwa kwenye seva (SUPABASE_URL na funguo za S3).', 503, back)
     original = _clean(f.name, 200) or 'file'
     ext = _ext(original)
-    if ext not in ALLOWED_EXTS:
+    big_video = hidden and ext in VIDEO_TYPES
+    limit, label = (VAULT_VIDEO_BYTES, '50MB') if big_video else (MAX_BYTES, '25MB')
+    if f.size > limit:
+        return _fail(request, f'"{f.name}" ni {f.size // (1024 * 1024)}MB. Kikomo ni {label} kwa file moja.', back=back)
+    allowed = (IMAGE_EXTS | set(VIDEO_TYPES)) if hidden else ALLOWED_EXTS
+    if ext not in allowed:
+        if hidden:
+            return _fail(request, f'Aina ya "{original}" hairuhusiwi hapa. Tumia picha (JPG, PNG, WebP, GIF) au video (MP4, MOV, WebM).', back=back)
         return _fail(request, f'Aina ya "{original}" hairuhusiwi. Tumia picha, PDF, logo (AI, EPS, PSD, SVG, CDR), Office, ZIP au video fupi.')
     kind = request.POST.get('kind') or 'picha'
     if kind not in dict(ClientFile.KINDS):
         kind = 'picha'
+    if hidden:
+        kind = 'nyingine' if ext in VIDEO_TYPES else 'picha'
 
     data = f.read()
     original_size = len(data)
@@ -281,7 +299,7 @@ def _upload(request):
 
     if ext in IMAGE_EXTS:
         if not _is_real_image(ext, data):
-            return _fail(request, f'"{original}" si picha halisi (jina linasema {ext.upper()}, ndani si hivyo).')
+            return _fail(request, f'"{original}" si picha halisi (jina linasema {ext.upper()}, ndani si hivyo).', back=back)
         content_type = IMAGE_TYPES[ext]
         keep = request.POST.get('keep_original') in ('1', 'on', 'true')
         if kind in SHRINK_KINDS and not keep:
@@ -297,6 +315,10 @@ def _upload(request):
             thumb = _thumb(img)
         except Exception:
             logger.warning('kipicha cha %s kimeshindwa', original, exc_info=True)
+    elif hidden and ext in VIDEO_TYPES:
+        if not _is_real_video(ext, data):
+            return _fail(request, f'"{original}" si video halisi.', back=back)
+        content_type = VIDEO_TYPES[ext]
     elif ext == 'pdf':
         if not data.startswith(b'%PDF-'):
             return _fail(request, f'"{original}" si PDF halisi.')
@@ -307,14 +329,14 @@ def _upload(request):
     path = _key(kind, ext)
     res = storage.put_private(path, data, content_type)
     if not res.get('success'):
-        return _fail(request, f'Kupakia "{original}" kumeshindwa: {res.get("error")}', 502)
+        return _fail(request, f'Kupakia "{original}" kumeshindwa: {res.get("error")}', 502, back)
     thumb_path = ''
     if thumb:
         tk = path.replace('files/', 'thumbs/', 1).rsplit('.', 1)[0] + '.webp'
         if storage.put_private(tk, thumb, 'image/webp').get('success'):
             thumb_path = tk
 
-    album = _album_from(request.POST, request.user)
+    album = None if hidden else _album_from(request.POST, request.user)
     title = _clean(request.POST.get('title'), 160)
     if not title or request.POST.get('title_from_name') == '1':
         stem = original.rsplit('.', 1)[0] if '.' in original else original
@@ -326,17 +348,18 @@ def _upload(request):
         notes=(request.POST.get('notes') or '').strip()[:2000],
         path=path, thumb_path=thumb_path, original_name=original,
         content_type=content_type, size=len(data), original_size=original_size,
-        width=width, height=height, uploaded_by=request.user, album=album,
+        width=width, height=height, uploaded_by=request.user, album=album, hidden=hidden,
     )
     if album:
         album.save(update_fields=['updated_at'])
-    bump_panel()
+    if not hidden:
+        bump_panel()
     storage_usage.add(len(data) + len(thumb if thumb_path else b''))
     if _wants_json(request):
         return JsonResponse({'ok': True, 'id': obj.pk, 'size': obj.size,
                              'original_size': original_size, 'album': album.pk if album else None})
     messages.success(request, f'"{obj.title}" imehifadhiwa.')
-    return redirect('client_files')
+    return redirect(back)
 
 
 # ── Kufungua / kupakua ─────────────────────────────────────────────
