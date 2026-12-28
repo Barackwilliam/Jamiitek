@@ -212,6 +212,10 @@ def optimize_image(data, ext, max_side=OPTIMIZE_MAX_SIDE):
         img = Image.open(BytesIO(data))
         if getattr(img, 'is_animated', False) and getattr(img, 'n_frames', 1) > 1:
             return data, ext                        # mwendo — usiharibu
+        if img.format == 'JPEG' and max(img.size) > max_side * 2:
+            # Picha kubwa ya simu: JPEG inaweza kufunguliwa moja kwa moja kwa 1/2, 1/4...
+            # (si chini ya max_side), hivyo RAM inapungua hadi mara 16 (seva ya bure 512MB)
+            img.draft('RGB', (max_side, max_side))
         img = ImageOps.exif_transpose(img)
         if img.mode not in ('RGB', 'RGBA'):
             img = img.convert('RGBA' if 'A' in img.getbands() or img.mode == 'P' else 'RGB')

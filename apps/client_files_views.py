@@ -21,6 +21,7 @@ import logging
 import mimetypes
 import re
 import tempfile
+import threading
 import uuid
 import zipfile
 from datetime import datetime
@@ -108,6 +109,11 @@ def _tags(v):
 def _key(kind, ext, prefix='files'):
     now = datetime.utcnow()
     return f'{prefix}/{kind}/{now:%Y/%m}/{uuid.uuid4().hex[:20]}.{ext}'
+
+
+# Seva ya bure ina RAM 512MB: picha moja tu inafunguliwa (decode) kwa wakati mmoja.
+# Des 28 2026 picha kadhaa za simu zilipakiwa mfululizo, seva ikazidi RAM ikaanza upya.
+_HEAVY = threading.BoundedSemaphore(1)
 
 
 def _thumb(img):
@@ -299,49 +305,70 @@ def _upload(request, hidden=False):
     if hidden:
         kind = 'nyingine' if ext in VIDEO_TYPES else 'picha'
 
-    data = f.read()
-    original_size = len(data)
     width = height = None
     thumb = b''
     content_type = mimetypes.guess_type(original)[0] or 'application/octet-stream'
 
     if ext in IMAGE_EXTS:
+        data = f.read()
+        original_size = len(data)
         if not _is_real_image(ext, data):
             return _fail(request, f'"{original}" si picha halisi (jina linasema {ext.upper()}, ndani si hivyo).', back=back)
         content_type = IMAGE_TYPES[ext]
         keep = request.POST.get('keep_original') in ('1', 'on', 'true')
-        if kind in SHRINK_KINDS and not keep:
-            data, new_ext = storage.optimize_image(data, 'jpg' if ext == 'jpeg' else ext,
-                                                   max_side=SHRINK_MAX_SIDE)
-            if new_ext == 'webp' and ext != 'webp':
-                ext, content_type = 'webp', 'image/webp'
-        try:
-            from PIL import Image, ImageOps
-            img = Image.open(BytesIO(data))
-            img = ImageOps.exif_transpose(img)
-            width, height = img.size
-            thumb = _thumb(img)
-        except Exception:
-            logger.warning('kipicha cha %s kimeshindwa', original, exc_info=True)
-    elif hidden and ext in VIDEO_TYPES:
-        if not _is_real_video(ext, data):
-            return _fail(request, f'"{original}" si video halisi.', back=back)
-        content_type = VIDEO_TYPES[ext]
-    elif ext == 'pdf':
-        if not data.startswith(b'%PDF-'):
-            return _fail(request, f'"{original}" si PDF halisi.')
-        content_type = 'application/pdf'
-    elif ext == 'svg':
-        content_type = 'image/svg+xml'     # inapakuliwa tu, haifunguliwi
-    elif ext == 'apk':
-        if not data.startswith(b'PK\x03\x04'):
-            return _fail(request, f'"{original}" si APK halisi.')
-        content_type = 'application/vnd.android.package-archive'   # inapakuliwa tu
+        with _HEAVY:
+            if kind in SHRINK_KINDS and not keep:
+                data, new_ext = storage.optimize_image(data, 'jpg' if ext == 'jpeg' else ext,
+                                                       max_side=SHRINK_MAX_SIDE)
+                if new_ext == 'webp' and ext != 'webp':
+                    ext, content_type = 'webp', 'image/webp'
+            try:
+                from PIL import Image, ImageOps
+                img = Image.open(BytesIO(data))
+                width, height = img.size
+                if img.format == 'JPEG':
+                    img.draft('RGB', (THUMB_SIDE * 2, THUMB_SIDE * 2))   # kipicha hakihitaji picha nzima kwenye RAM
+                img = ImageOps.exif_transpose(img)
+                if (img.size[0] > img.size[1]) != (width > height):
+                    width, height = height, width             # EXIF imegeuza picha
+                thumb = _thumb(img)
+                del img
+            except Exception:
+                logger.warning('kipicha cha %s kimeshindwa', original, exc_info=True)
+        body, size = data, len(data)
+        digest = hashlib.sha256(data).hexdigest()
+    else:
+        # Video, APK, ZIP...: hazijazwi RAM. Django imeshazihifadhi kwenye disk
+        # (zaidi ya 2.5MB); tunasoma vichwa vichache, hash kipande kwa kipande,
+        # na boto3 inazituma Supabase kutoka kwenye file lenyewe.
+        f.seek(0)
+        head = f.read(16)
+        f.seek(0)
+        h = hashlib.sha256()
+        for chunk in f.chunks(1024 * 1024):
+            h.update(chunk)
+        f.seek(0)
+        digest = h.hexdigest()
+        size = original_size = f.size
+        body = f
+        if hidden and ext in VIDEO_TYPES:
+            if not _is_real_video(ext, head):
+                return _fail(request, f'"{original}" si video halisi.', back=back)
+            content_type = VIDEO_TYPES[ext]
+        elif ext == 'pdf':
+            if not head.startswith(b'%PDF-'):
+                return _fail(request, f'"{original}" si PDF halisi.')
+            content_type = 'application/pdf'
+        elif ext == 'svg':
+            content_type = 'image/svg+xml'     # inapakuliwa tu, haifunguliwi
+        elif ext == 'apk':
+            if not head.startswith(b'PK\x03\x04'):
+                return _fail(request, f'"{original}" si APK halisi.')
+            content_type = 'application/vnd.android.package-archive'   # inapakuliwa tu
 
-    digest = hashlib.sha256(data).hexdigest()
     if hidden:
         from .client_vault_views import find_duplicate
-        dup = find_duplicate(request.user, digest, len(data))
+        dup = find_duplicate(request.user, digest, size)
         if dup is not None:
             # Mmiliki, Des 28 2026: "weka mfumo wa kufuta duplicate file au image automatic"
             msg = f'"{original}" tayari ipo kama "{dup.title}". Haikuhifadhiwa tena.'
@@ -351,7 +378,7 @@ def _upload(request, hidden=False):
             return redirect(back)
 
     path = _key(kind, ext)
-    res = storage.put_private(path, data, content_type)
+    res = storage.put_private(path, body, content_type)
     if not res.get('success'):
         return _fail(request, f'Kupakia "{original}" kumeshindwa: {res.get("error")}', 502, back)
     thumb_path = ''
@@ -371,7 +398,7 @@ def _upload(request, hidden=False):
         tags=_tags(request.POST.get('tags')),
         notes=(request.POST.get('notes') or '').strip()[:2000],
         path=path, thumb_path=thumb_path, original_name=original,
-        content_type=content_type, size=len(data), original_size=original_size,
+        content_type=content_type, size=size, original_size=original_size,
         width=width, height=height, uploaded_by=request.user, album=album, hidden=hidden,
         sha256=digest,
     )
@@ -379,7 +406,7 @@ def _upload(request, hidden=False):
         album.save(update_fields=['updated_at'])
     if not hidden:
         bump_panel()
-    storage_usage.add(len(data) + len(thumb if thumb_path else b''))
+    storage_usage.add(size + len(thumb if thumb_path else b''))
     if _wants_json(request):
         return JsonResponse({'ok': True, 'id': obj.pk, 'size': obj.size,
                              'original_size': original_size, 'album': album.pk if album else None})
