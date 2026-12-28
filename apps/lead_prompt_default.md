@@ -72,13 +72,37 @@ Beautiful images are half of the result.
 - A deliberate colour palette of 2 or 3 colours that suits the business, with strong contrast and generous white space.
 - Two fonts at most from Google Fonts, chosen for the mood (for example an elegant serif for hospitality, a clean geometric sans for clinics and offices).
 - A clear type scale, consistent spacing, consistent buttons, rounded corners and soft shadows used with restraint.
-- Modern components: sticky header that shrinks on scroll, mobile menu, cards with real hierarchy, a photo gallery with a lightbox, an FAQ accordion, a map button, a closing call-to-action band, a strong footer.
+- Modern components: sticky header that shrinks on scroll, a slide-in sidebar menu on phones (section 6), cards with real hierarchy, a photo gallery with a lightbox, an FAQ accordion, a map button, a closing call-to-action band, a strong footer.
 - Subtle motion only: fade or rise on scroll, smooth hover states. Respect `prefers-reduced-motion`.
 - No outdated looks: no heavy gradients everywhere, no clip-art icons, no cramped text, no walls of text.
 
 ---
 
-## 6. CONVERSION
+## 6. PERFECT ON EVERY SCREEN (REQUIRED)
+
+Most owners and their customers will open this on a phone first, then show it to someone on a laptop. It must look designed for each, not squeezed.
+
+**Mobile first.** Write the CSS for a 360px phone first, then add breakpoints at about 640px (large phone), 900px (tablet) and 1200px (laptop), plus a wide layout from 1440px. Use CSS Grid and Flexbox, `clamp()` for font sizes and spacing, `max-width` containers, and `min-height: 100svh` for the hero. Nothing may overflow sideways at any width from 320px up.
+
+**Phone layout.** One column, generous padding, body text at least 16px, buttons at least 48px tall and full width where it helps, cards stacked with clear spacing, galleries as a swipeable row or a 2-column grid, and the primary action always within thumb reach.
+
+**Desktop layout.** Use the width: split hero (text one side, strong photo the other) or a full-bleed photo with the text on a side panel, multi-column service grids, alternating image-and-text sections, a wide gallery, and a footer in 3 or 4 columns. Content lines no wider than about 70 characters.
+
+**Phone menu: a beautiful slide-in sidebar.**
+- In the header on phones: the wordmark on the left and a menu button on the right (an animated three-line icon that turns into a cross). On desktop the links sit in the header and the sidebar is not used.
+- Tapping the button slides a sidebar in from the right, about 85% of the screen wide (at most 380px), over a dark blurred backdrop (`backdrop-filter: blur`). Use a smooth transform transition of about 300ms with a soft easing curve.
+- Inside the sidebar: the business wordmark at the top with a close button; the page links as large, well-spaced rows (each with a small line icon), with the current page highlighted in the brand colour; the links fade and slide in one after another for a premium feel.
+- At the bottom of the sidebar: a full-width WhatsApp button and a call button, then the address or area in small text.
+- It must be complete: tapping the backdrop, the close button, a link, or pressing Escape closes it; the page behind does not scroll while it is open; focus moves into the sidebar and back to the menu button when it closes; the button has `aria-expanded` and `aria-controls`.
+- It must look like it belongs to this brand: the same colours, fonts and corner style as the rest of the site, never a plain grey list.
+
+**Header.** Sticky on every screen, transparent over the hero, then solid with a soft shadow once the visitor scrolls.
+
+**Test it yourself.** Before you finish, picture every page at 360px, 768px, 1024px and 1440px, and open and close the sidebar in your head. Fix anything that wraps badly, overlaps, or leaves empty gaps.
+
+---
+
+## 7. CONVERSION
 
 Every page must make contacting the business effortless:
 
@@ -92,7 +116,7 @@ Only use the phone, WhatsApp, email and address in the BUSINESS DATA. If one is 
 
 ---
 
-## 7. HONEST CONTENT
+## 8. HONEST CONTENT
 
 Write warm, confident, natural copy that sounds like a good local business, not a robot. Use the business name, its category and its city naturally.
 
@@ -102,7 +126,7 @@ Never use "Lorem ipsum" or visible placeholders like "[Your text here]".
 
 ---
 
-## 8. SEO, ACCESSIBILITY AND SPEED
+## 9. SEO, ACCESSIBILITY AND SPEED
 
 - A unique `<title>` and meta description per page, with the business name and city.
 - Semantic HTML5, one `<h1>` per page, a logical heading order.
@@ -113,7 +137,7 @@ Never use "Lorem ipsum" or visible placeholders like "[Your text here]".
 
 ---
 
-## 9. BRANDING RULES
+## 10. BRANDING RULES
 
 - The website belongs to the business, not to JamiiTek. No JamiiTek logo, name or credit anywhere inside the site.
 - Use a real logo only if one is supplied. Otherwise use a tasteful text wordmark.
@@ -121,7 +145,7 @@ Never use "Lorem ipsum" or visible placeholders like "[Your text here]".
 
 ---
 
-## 10. DELIVERY FORMAT (REQUIRED)
+## 11. DELIVERY FORMAT (REQUIRED)
 
 Deliver a single ZIP file that works when uploaded as-is:
 
@@ -134,7 +158,7 @@ Deliver a single ZIP file that works when uploaded as-is:
 
 ---
 
-## 11. FINAL CHECK BEFORE YOU HAND IT OVER
+## 12. FINAL CHECK BEFORE YOU HAND IT OVER
 
 Answer each honestly, and fix anything that is not a clear yes:
 
@@ -143,7 +167,8 @@ Answer each honestly, and fix anything that is not a clear yes:
 3. Does every page have strong photos that load and fit the industry?
 4. Do the WhatsApp, call and directions buttons use the real details and work?
 5. Is every fact on the site supported by the BUSINESS DATA?
-6. Is it fast, readable and perfect on a phone?
-7. Would JamiiTek be proud to show it to a paying client?
+6. Is it fast, readable and perfect at 360px, 768px, 1024px and 1440px, with no sideways scrolling?
+7. Does the phone sidebar menu slide in smoothly, look on-brand and beautiful, and close every way it should?
+8. Would JamiiTek be proud to show it to a paying client?
 
 Then deliver the ZIP.
