@@ -477,8 +477,16 @@
         xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
         var bar = item.row.querySelector('.p i'), st = item.row.querySelector('.s');
         xhr.upload.onprogress = function (ev) { if (ev.lengthComputable) bar.style.width = Math.round(ev.loaded * 92 / ev.total) + '%'; };
+        function again() {
+          // Mtandao ukikatika au seva ikianza upya: jaribu file hili tena baada ya muda
+          item.tries = (item.tries || 0) + 1;
+          if (item.tries > 6) { item.row.classList.add('err'); st.textContent = 'mtandao umekatika'; done++; next(); return; }
+          bar.style.width = '0'; st.textContent = 'seva haijibu, ninajaribu tena (' + item.tries + '/6)…';
+          setTimeout(function () { list.unshift(item); next(); }, Math.min(60000, 10000 * item.tries));
+        }
         xhr.onload = function () {
           var r = {}; try { r = JSON.parse(xhr.responseText); } catch (_) {}
+          if (xhr.status === 0 || xhr.status === 502 || xhr.status === 503 || xhr.status === 504) { again(); return; }
           if (xhr.status === 200 && r.ok) {
             okCount++; if (r.album) lastAlbum = r.album; bar.style.width = '100%'; item.row.classList.add('ok');
             st.textContent = r.original_size > r.size ? kb(r.original_size) + ' → ' + kb(r.size) : '✓ ' + kb(r.size);
@@ -489,7 +497,7 @@
           }
           done++; next();
         };
-        xhr.onerror = function () { item.row.classList.add('err'); st.textContent = 'mtandao umekatika'; done++; next(); };
+        xhr.onerror = again;
         xhr.send(fd);
       }
       next();

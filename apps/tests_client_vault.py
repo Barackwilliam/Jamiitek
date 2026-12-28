@@ -329,3 +329,33 @@ class VaultDuplicatesTest(ClientVaultTest):
                                     size=len(data), hidden=True, uploaded_by=other)
         self.client.get('/manage/files/siri/')
         self.assertEqual(ClientFile.vault.filter(uploaded_by=other).count(), 2)
+
+
+class VaultUploadMemoryTest(ClientVaultTest):
+    """Des 28 2026: seva (RAM 512MB) ilianza upya wakati picha nyingi za simu zilipakiwa."""
+
+    def test_video_is_sent_from_the_file_not_loaded_into_memory(self):
+        seen = []
+        real = self.bucket.put
+
+        def spy(path, data, ctype):
+            seen.append(type(data))
+            return real(path, data, ctype)
+        self.unlock()
+        with mock.patch.object(storage, 'put_private', side_effect=spy):
+            r = self.vault_upload(MP4, 'video.mp4')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertNotIn(bytes, seen)
+        f = ClientFile.vault.get()
+        self.assertEqual(self.bucket.objects[f.path][0], MP4)
+        self.assertEqual(f.size, len(MP4))
+        import hashlib
+        self.assertEqual(f.sha256, hashlib.sha256(MP4).hexdigest())
+
+    def test_big_phone_photo_is_shrunk_with_right_size(self):
+        self.unlock()
+        r = self.vault_upload(_jpeg(6000, 4000), 'simu.jpg')
+        self.assertEqual(r.status_code, 200, r.content)
+        f = ClientFile.vault.get()
+        self.assertEqual(max(f.width, f.height), 2560)
+        self.assertTrue(f.thumb_path)

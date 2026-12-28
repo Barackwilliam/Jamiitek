@@ -53,6 +53,8 @@ class _FakeBucket:
         self.objects = {}
 
     def put(self, path, data, ctype):
+        if hasattr(data, 'read'):            # video/APK zinatumwa kama file, si bytes
+            data = data.read()
         self.objects[path] = (data, ctype)
         return {'success': True, 'path': path, 'error': ''}
 
