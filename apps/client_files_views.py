@@ -42,6 +42,7 @@ logger = logging.getLogger('jamiitek.client_files')
 
 MAX_BYTES = 25 * 1024 * 1024          # kwa file moja (Supabase ya bure: 50MB)
 VAULT_VIDEO_BYTES = 50 * 1024 * 1024  # video za sehemu ya siri: kikomo cha Supabase ya bure kwa file
+APK_BYTES = 50 * 1024 * 1024          # APK za app anazotengeneza (mmiliki, Des 28 2026); kikomo cha Supabase ya bure
 PER_PAGE = 48
 ZIP_MAX_FILES = 200
 ZIP_MAX_BYTES = 300 * 1024 * 1024
@@ -55,6 +56,7 @@ OTHER_EXTS = {
     'heic', 'heif', 'tif', 'tiff', 'bmp', 'svg', 'pdf', 'ai', 'eps', 'psd', 'cdr',
     'indd', 'fig', 'xd', 'sketch', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx',
     'ppt', 'pptx', 'txt', 'csv', 'mp4', 'mov', 'webm', 'mp3', 'ttf', 'otf', 'woff', 'woff2',
+    'apk',
 }
 ALLOWED_EXTS = IMAGE_EXTS | OTHER_EXTS
 INLINE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'}
@@ -235,7 +237,7 @@ def client_files(request):
         'used_pct': min(100, storage_usage.percent(project) if project
                         else round(summary['size'] * 100 / storage_usage.limit_bytes(), 1)),
         'storage_limit': storage_usage.limit_bytes(), 'alert_pct': storage_usage.alert_percent(),
-        'max_bytes': MAX_BYTES,
+        'max_bytes': MAX_BYTES, 'apk_bytes': APK_BYTES,
         'accept': ','.join(f'.{e}' for e in sorted(ALLOWED_EXTS)),
         'configured': storage.is_configured(),
     })
@@ -277,14 +279,19 @@ def _upload(request, hidden=False):
     original = _clean(f.name, 200) or 'file'
     ext = _ext(original)
     big_video = hidden and ext in VIDEO_TYPES
-    limit, label = (VAULT_VIDEO_BYTES, '50MB') if big_video else (MAX_BYTES, '25MB')
+    if big_video:
+        limit, label = VAULT_VIDEO_BYTES, '50MB'
+    elif ext == 'apk' and not hidden:
+        limit, label = APK_BYTES, '50MB'
+    else:
+        limit, label = MAX_BYTES, '25MB'
     if f.size > limit:
         return _fail(request, f'"{f.name}" ni {f.size // (1024 * 1024)}MB. Kikomo ni {label} kwa file moja.', back=back)
     allowed = (IMAGE_EXTS | set(VIDEO_TYPES)) if hidden else ALLOWED_EXTS
     if ext not in allowed:
         if hidden:
             return _fail(request, f'Aina ya "{original}" hairuhusiwi hapa. Tumia picha (JPG, PNG, WebP, GIF) au video (MP4, MOV, WebM).', back=back)
-        return _fail(request, f'Aina ya "{original}" hairuhusiwi. Tumia picha, PDF, logo (AI, EPS, PSD, SVG, CDR), Office, ZIP au video fupi.')
+        return _fail(request, f'Aina ya "{original}" hairuhusiwi. Tumia picha, PDF, logo (AI, EPS, PSD, SVG, CDR), Office, ZIP, APK au video fupi.')
     kind = request.POST.get('kind') or 'picha'
     if kind not in dict(ClientFile.KINDS):
         kind = 'picha'
@@ -325,6 +332,10 @@ def _upload(request, hidden=False):
         content_type = 'application/pdf'
     elif ext == 'svg':
         content_type = 'image/svg+xml'     # inapakuliwa tu, haifunguliwi
+    elif ext == 'apk':
+        if not data.startswith(b'PK\x03\x04'):
+            return _fail(request, f'"{original}" si APK halisi.')
+        content_type = 'application/vnd.android.package-archive'   # inapakuliwa tu
 
     path = _key(kind, ext)
     res = storage.put_private(path, data, content_type)
