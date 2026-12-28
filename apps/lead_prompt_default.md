@@ -10,6 +10,19 @@ So this is not a template. It is a website made for this one business, so good t
 
 ---
 
+## BEFORE YOU START: ASK ME ONE QUESTION
+
+Do not write any code yet. Your first reply must be only this question, then stop and wait for my answer:
+
+"Which language should the website be in?
+1. English (recommended)
+2. Kiswahili
+3. Both, with an English / Kiswahili switch"
+
+If I answer with just a number, use that option. Only after I answer, build the whole website as described below.
+
+---
+
 ## 1. UNDERSTAND THE BUSINESS BEFORE YOU DESIGN
 
 Read the BUSINESS DATA section at the end carefully. Then decide, in your head, before any code:
@@ -17,7 +30,7 @@ Read the BUSINESS DATA section at the end carefully. Then decide, in your head, 
 1. What exactly this business sells or does, and to whom.
 2. What a customer wants to do within ten seconds of arriving (book a room, order food, ask about admission, get directions, call).
 3. What makes this business different from others in its city. Use only what the data supports.
-4. The language: write the whole website in clear, natural, professional English, for every type of business. Keep local names of places, dishes and products as they are (for example "Kariakoo", "nyama choma"), and never mix in Kiswahili sentences.
+4. The language: use the one I choose in your first reply (see "BEFORE YOU START" at the top). Write the whole website in that language, clear, natural and professional. Keep local names of places, dishes and products as they are (for example "Kariakoo", "nyama choma"), and never mix two languages in one sentence.
 5. Which design direction fits: for example luxury hospitality, warm local restaurant, calm professional healthcare, bright modern education, rugged safari, clean corporate, bold retail. Choose your own; these are examples.
 
 Never give two different industries the same structure, colours or headline style.
@@ -63,7 +76,7 @@ Beautiful images are half of the result.
 - Choose images that show the experience of this industry in an East African setting wherever possible: African people, local food, coastal and safari landscapes, real-looking classrooms, clinics and shops.
 - Use different images in different sections; never repeat one image across the site.
 - Give every image a descriptive `alt`, a fixed aspect ratio, `object-fit: cover`, and `loading="lazy"` below the first screen.
-- These photos are illustrations, not the business's own premises. Never caption a stock photo as "our hotel", "our team" or "our building". A small line in the footer, "Photos are illustrative", keeps this honest.
+- These photos are illustrations, not the business's own premises. Never caption a stock photo as "our hotel", "our team" or "our building". A small line in the footer, "Photos are illustrative" (or "Picha ni za mfano" in Kiswahili), keeps this honest.
 
 ---
 
@@ -106,7 +119,7 @@ Most owners and their customers will open this on a phone first, then show it to
 
 Every page must make contacting the business effortless:
 
-- A floating WhatsApp button on every page, linking to `https://wa.me/<WhatsApp number in international format, digits only>` with a short pre-filled English message that names the business.
+- A floating WhatsApp button on every page, linking to `https://wa.me/<WhatsApp number in international format, digits only>` with a short pre-filled message in the site's language that names the business.
 - Tap-to-call links (`tel:`) using the supplied phone number.
 - A "Get directions" button using the supplied map link.
 - An enquiry form only if it can work without a server: make it open WhatsApp with the visitor's answers filled in. Never a form that pretends to send and goes nowhere.
