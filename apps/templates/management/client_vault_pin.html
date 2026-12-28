@@ -1,0 +1,30 @@
+{% extends 'management/base.html' %}
+{% block title %}Picha na faili za wateja{% endblock %}
+{% block page_title %}Picha &amp; Faili{% endblock %}
+{% block content %}
+{% comment %}
+  Kuweka / kubadilisha namba ya sehemu ya siri (apps/client_vault_views.client_vault_pin).
+  Namba inahifadhiwa kama hash tu. Inahitaji password ya Manage au code ya 2FA.
+{% endcomment %}
+<style>
+.fp{max-width:460px;margin:10px auto;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
+.fp h2{font-family:var(--head);font-size:20px;color:var(--text);margin:0 0 6px}
+.fp p{font-size:12.5px;color:var(--text-3);line-height:1.55;margin:0 0 16px}
+.fp-f{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fp-f label{font-size:12px;color:var(--text-3)}
+.fp-f input{background:var(--bg,transparent);border:1px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;font-size:15px;letter-spacing:.12em}
+.fp-err{background:color-mix(in srgb,#f87171 12%,transparent);border:1px solid color-mix(in srgb,#f87171 35%,transparent);color:#f87171;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px}
+</style>
+<form class="fp" method="post" autocomplete="off" data-jt-full>{% csrf_token %}
+  <h2><i class="fas fa-key" style="color:var(--cyan)"></i> {% if has_pin %}Badilisha namba yako ya siri{% else %}Weka namba yako ya siri{% endif %}</h2>
+  <p>Namba hii ni yako tu: haihifadhiwi kama ilivyo, wala haionekani kwa mtu yeyote, hata kwenye mfumo. Usiitume kwa ujumbe, email wala WhatsApp. Ukiisahau, rudi hapa uweke mpya kwa password yako ya Manage; faili zako hazipotei.</p>
+  {% if error %}<div class="fp-err">{{ error }}</div>{% endif %}
+  <div class="fp-f"><label>Namba mpya (tarakimu 6 hadi 12)</label>
+    <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></div>
+  <div class="fp-f"><label>Andika namba ile ile tena</label>
+    <input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></div>
+  <div class="fp-f"><label>Password yako ya Manage au code ya 2FA</label>
+    <input name="secret" type="password" autocomplete="current-password" required style="letter-spacing:normal"></div>
+  <button class="jt-btn btn-cyan" type="submit" style="width:100%;justify-content:center"><i class="fas fa-check"></i> Hifadhi namba</button>
+</form>
+{% endblock %}

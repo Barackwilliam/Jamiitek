@@ -2244,7 +2244,7 @@ from .company_docs_models import CompanyDocument  # noqa: E402,F401
 
 # ── Credentials vault (apps/vault_views.py) ──
 from .vault_models import VaultEntry, VaultLog, VaultProject  # noqa: E402,F401
-from .client_files_models import ClientAlbum, ClientFile  # noqa: E402,F401
+from .client_files_models import ClientAlbum, ClientFile, FileVaultPin  # noqa: E402,F401
 
 
 # ============================================================

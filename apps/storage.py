@@ -460,7 +460,7 @@ SIGNED_SECONDS = 24 * 3600     # link ya muda inafanya kazi siku moja
 SIGNED_REUSE = 12 * 3600       # ...na link ile ile inatumika nusu ya muda huo, ili browser iweke nakala
 
 
-def signed_private_url(path):
+def signed_private_url(path, seconds=None):
     """
     Link ya muda (S3 presigned GET) ya file la siri: browser inalichukua moja kwa
     moja kutoka Supabase badala ya kupitia Django (kila kipicha kilikuwa ~1s na
@@ -471,6 +471,15 @@ def signed_private_url(path):
     """
     if not is_configured() or not path:
         return ''
+    if seconds:
+        # Link fupi ya mara moja (sehemu ya siri): haikai RAM, inakufa haraka
+        try:
+            return _s3().generate_presigned_url(
+                'get_object', Params={'Bucket': private_bucket(), 'Key': path},
+                ExpiresIn=int(seconds))
+        except (ClientError, BotoCoreError, ValueError):
+            logger.warning('signed url ya %s imeshindwa', path, exc_info=True)
+            return ''
     from django.core.cache import caches
     cache = caches['fast']
     key = f'psig:{private_bucket()}:{path}'
