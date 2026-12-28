@@ -23,13 +23,17 @@ Jinsi inavyofanya kazi:
 - Kila superuser ana sehemu yake (faili alizopakia yeye tu).
 - Picha na video zinatoka Supabase (bucket ya siri) kwa link ya dakika 10 tu.
 """
+import hashlib
+import logging
 import re
+import threading
 import time
 from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
+from django.db.models import Count
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -41,6 +45,8 @@ from . import storage, storage_usage
 from .client_files_models import ClientFile, FileVaultPin
 from .client_files_views import _clean, _stream, _upload, _wants_json
 from .management_views import staff_required
+
+logger = logging.getLogger('jamiitek.client_files')
 
 SESSION_KEY = 'fv_open'
 OPEN_SECONDS = 10 * 60
@@ -105,6 +111,100 @@ def try_pin(user, code):
     return False
 
 
+# ── Nakala zinazojirudia (Des 28 2026) ─────────────────────────────
+# Mmiliki: "Pale kwenye Siri weka mfumo wa kufuta duplicate file au image automatic".
+# Nakala ni file lenye bytes zilezile kabisa (SHA-256 moja). Inayobaki ni ya zamani
+# zaidi (jina na maelezo yake hayaguswi); mpya zinafutwa. Picha ileile iliyopunguzwa
+# tofauti (mf. mara moja "Hifadhi kama ilivyo") si nakala kwa kipimo hiki.
+
+_dedupe_lock = threading.Lock()
+
+
+def _hash_stored(obj):
+    """SHA-256 ya file lililo kwenye hifadhi (kipande kwa kipande, bila kujaza RAM)."""
+    body, _size = storage.open_private(obj.path)
+    if body is None:
+        return ''
+    h = hashlib.sha256()
+    for chunk in _stream(body):
+        h.update(chunk)
+    return h.hexdigest()
+
+
+def _fill_hashes(qs):
+    for obj in qs.filter(sha256=''):
+        digest = _hash_stored(obj)
+        if digest:
+            ClientFile.vault.filter(pk=obj.pk).update(sha256=digest)
+
+
+def _delete(obj):
+    storage.delete_private(obj.path)
+    if obj.thumb_path:
+        storage.delete_private(obj.thumb_path)
+    obj.delete()
+    storage_usage.add(-obj.size)
+
+
+def remove_duplicates(user):
+    """Futa nakala za ziada za faili za siri za `user`. Inarudisha idadi iliyofutwa."""
+    mine = ClientFile.vault.filter(uploaded_by=user).exclude(sha256='')
+    removed = 0
+    dup_hashes = (mine.values('sha256').annotate(n=Count('id')).filter(n__gt=1)
+                  .values_list('sha256', flat=True))
+    for digest in list(dup_hashes):
+        copies = list(mine.filter(sha256=digest).order_by('created_at', 'id'))
+        for extra in copies[1:]:
+            _delete(extra)
+            removed += 1
+    if removed:
+        logger.info('sehemu ya siri: nakala %s zimefutwa', removed)
+    return removed
+
+
+def find_duplicate(user, digest, size):
+    """File la siri la `user` lenye bytes hizi tayari, au None. Faili za zamani
+    zisizo na hash bado na ukubwa uleule zinapimwa sasa hivi."""
+    mine = ClientFile.vault.filter(uploaded_by=user)
+    _fill_hashes(mine.filter(size=size))
+    return mine.filter(sha256=digest).order_by('created_at', 'id').first()
+
+
+def _backfill_and_dedupe(user_id):
+    if not _dedupe_lock.acquire(blocking=False):
+        return
+    try:
+        from django.contrib.auth import get_user_model
+        user = get_user_model().objects.filter(pk=user_id).first()
+        if user:
+            mine = ClientFile.vault.filter(uploaded_by=user)
+            # Nakala lazima ziwe na ukubwa sawa: pima tu zenye ukubwa unaojirudia
+            sizes = (mine.values('size').annotate(n=Count('id')).filter(n__gt=1)
+                     .values_list('size', flat=True))
+            _fill_hashes(mine.filter(size__in=list(sizes)))
+            remove_duplicates(user)
+    except Exception:
+        logger.exception('kuondoa nakala za sehemu ya siri kumeshindwa')
+    finally:
+        _dedupe_lock.release()
+        from django.db import connections
+        connections.close_all()
+
+
+def _dedupe_soon(user):
+    mine = ClientFile.vault.filter(uploaded_by=user)
+    if mine.exclude(sha256='').values('sha256').annotate(n=Count('id')).filter(n__gt=1).exists():
+        remove_duplicates(user)              # zenye hash tayari: haraka, hapa hapa
+    # Ni zile tu zisizo na hash bado na zenye ukubwa sawa na file jingine zinazoweza kuwa nakala
+    sizes = mine.values('size').annotate(n=Count('id')).filter(n__gt=1).values_list('size', flat=True)
+    if not mine.filter(sha256='', size__in=sizes).exists():
+        return
+    if cache.get(f'jamiitek:fv-dedupe:{user.pk}'):
+        return
+    cache.set(f'jamiitek:fv-dedupe:{user.pk}', 1, 120)
+    threading.Thread(target=_backfill_and_dedupe, args=(user.pk,), name='vault-dedupe', daemon=True).start()
+
+
 # ── Mlango wa kimya (kisanduku cha Tafuta) ─────────────────────────
 
 @staff_required
@@ -126,6 +226,7 @@ def client_files_find(request):
 def client_vault(request):
     if request.method == 'POST':
         return _upload(request, hidden=True)
+    _dedupe_soon(request.user)
     files = list(_mine(request).order_by('-created_at', '-id')[:300])
     for f in files:
         f.src = storage.signed_private_url(f.path, seconds=LINK_SECONDS)

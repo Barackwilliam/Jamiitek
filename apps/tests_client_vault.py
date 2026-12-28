@@ -245,3 +245,87 @@ class ClientVaultTest(_FilesBase):
         body = self.client.get('/manage/files/').content.decode()
         self.assertNotIn('/manage/files/siri/', body)
         self.assertNotIn('Sehemu yako ya siri', body)
+
+
+class VaultDuplicatesTest(ClientVaultTest):
+    """Mmiliki, Des 28 2026: "Pale kwenye Siri weka mfumo wa kufuta duplicate file au image automatic"."""
+
+    def setUp(self):
+        super().setUp()
+        sync = mock.patch.object(client_vault_views.threading, 'Thread',
+                                 side_effect=lambda target, args=(), **kw: mock.Mock(start=lambda: target(*args)))
+        sync.start()
+        self.addCleanup(sync.stop)
+        p = mock.patch('django.db.connections.close_all')
+        p.start()
+        self.addCleanup(p.stop)
+
+    def old_copy(self, data, title, minutes_ago):
+        """File la siri la kabla ya kipengele hiki (bila hash)."""
+        path = f'files/picha/2026/12/{title}.jpg'
+        self.bucket.objects[path] = (data, 'image/jpeg')
+        f = ClientFile.vault.create(title=title, kind='picha', path=path, original_name=f'{title}.jpg',
+                                    content_type='image/jpeg', size=len(data), hidden=True,
+                                    uploaded_by=self.staff)
+        ClientFile.vault.filter(pk=f.pk).update(created_at=timezone.now() - timedelta(minutes=minutes_ago))
+        return f
+
+    def test_same_file_twice_is_stored_once(self):
+        self.unlock()
+        raw = _jpeg(900, 700)
+        self.assertEqual(self.vault_upload(raw, 'kazi.jpg').json()['ok'], True)
+        r = self.vault_upload(raw, 'kazi_tena.jpg').json()
+        self.assertTrue(r['ok'])
+        self.assertTrue(r['duplicate'])
+        self.assertEqual(ClientFile.vault.count(), 1)
+        self.assertEqual(len([k for k in self.bucket.objects if k.startswith('files/')]), 1)
+
+    def test_different_files_are_all_kept(self):
+        self.unlock()
+        self.vault_upload(_jpeg(900, 700), 'a.jpg')
+        self.vault_upload(_jpeg(901, 700), 'b.jpg')
+        self.vault_upload(MP4, 'c.mp4')
+        self.assertEqual(ClientFile.vault.count(), 3)
+
+    def test_old_duplicates_are_removed_keeping_the_oldest(self):
+        data = b'\xff\xd8\xff' + b'1' * 500
+        keep = self.old_copy(data, 'ya-kwanza', 30)
+        extra1 = self.old_copy(data, 'nakala-1', 20)
+        extra2 = self.old_copy(data, 'nakala-2', 10)
+        other = self.old_copy(b'\xff\xd8\xff' + b'2' * 500, 'tofauti', 5)   # ukubwa sawa, bytes tofauti
+        self.unlock()
+        r = self.client.get('/manage/files/siri/')
+        self.assertEqual(r.status_code, 200)
+        left = set(ClientFile.vault.values_list('pk', flat=True))
+        self.assertEqual(left, {keep.pk, other.pk})
+        self.assertNotIn(extra1.path, self.bucket.objects)
+        self.assertNotIn(extra2.path, self.bucket.objects)
+        self.assertIn(keep.path, self.bucket.objects)
+
+    def test_new_upload_matching_an_old_unhashed_file_is_skipped(self):
+        raw = _jpeg(900, 700)
+        self.unlock()
+        self.vault_upload(raw, 'kwanza.jpg')
+        ClientFile.vault.update(sha256='')          # kama faili zilizopakiwa kabla ya kipengele hiki
+        r = self.vault_upload(raw, 'tena.jpg').json()
+        self.assertTrue(r['duplicate'])
+        self.assertEqual(ClientFile.vault.count(), 1)
+        self.assertTrue(ClientFile.vault.get().sha256)
+
+    def test_other_users_and_normal_files_are_never_touched(self):
+        raw = _jpeg(900, 700)
+        self.upload(raw, 'kawaida.jpg', kind='picha')
+        self.upload(raw, 'kawaida2.jpg', kind='picha')
+        self.unlock()
+        self.vault_upload(raw, 'siri.jpg')
+        self.assertEqual(ClientFile.objects.count(), 2)          # Picha & Faili ya kawaida haiguswi
+        self.assertEqual(ClientFile.vault.count(), 1)
+        other = User.objects.create_user('mwingine', password='y', is_staff=True, is_superuser=True)
+        data = b'\xff\xd8\xff' + b'9' * 300
+        for i in range(2):
+            path = f'files/picha/x{i}.jpg'
+            self.bucket.objects[path] = (data, 'image/jpeg')
+            ClientFile.vault.create(title=f'x{i}', path=path, original_name='x.jpg', content_type='image/jpeg',
+                                    size=len(data), hidden=True, uploaded_by=other)
+        self.client.get('/manage/files/siri/')
+        self.assertEqual(ClientFile.vault.filter(uploaded_by=other).count(), 2)
