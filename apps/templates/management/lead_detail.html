@@ -1,6 +1,7 @@
 {% extends 'management/base.html' %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
+<!--email_off-->
 {% include 'management/_leads_styles.html' %}
 <div class="svx scan">
 <div class="sv-head">
@@ -97,6 +98,7 @@
 </div>
 {% endif %}
 </div>
+<!--/email_off-->
 {% endblock %}
 
 {% block extra_js %}
