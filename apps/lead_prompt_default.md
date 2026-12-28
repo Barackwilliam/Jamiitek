@@ -44,7 +44,7 @@ The hero must win the five seconds:
 - A headline written for this business and its customers, specific and confident. Never "Welcome to our website" or "Your trusted partner".
 - One short line that says what they get and where (use the real city or area).
 - One primary action that matches the industry (WhatsApp to book, order, ask, or call), plus one secondary action (directions, see menu, see rooms).
-- A full-bleed, high-quality photograph that shows the experience the customer is buying, with a tasteful overlay so text stays readable.
+- A well-framed photograph beside or below the headline that shows the experience the customer is buying. If text ever sits on a photo, add a tasteful overlay so it stays readable.
 - The business name shown as a refined text wordmark. Never invent a logo.
 - On a phone, the headline, the line and the primary button must all be visible without scrolling.
 
@@ -77,6 +77,21 @@ Beautiful images are half of the result.
 - Use different images in different sections; never repeat one image across the site.
 - Give every image a descriptive `alt`, a fixed aspect ratio, `object-fit: cover`, and `loading="lazy"` below the first screen.
 - These photos are illustrations, not the business's own premises. Never caption a stock photo as "our hotel", "our team" or "our building". A small line in the footer, "Photos are illustrative" (or "Picha ni za mfano" in Kiswahili), keeps this honest.
+- If photos of the business are supplied in the BUSINESS DATA or with this message, use them instead of stock photos, and drop the "Photos are illustrative" line for those.
+
+### IMAGE SIZING AND VERIFICATION (REQUIRED)
+
+- The CSS must include: `img { max-width: 100%; height: auto; display: block; }`
+- Every image sits in a container with a fixed `aspect-ratio` and uses `width: 100%; height: 100%; object-fit: cover;`. Suggested ratios: hero 4:3 on phones and 16:10 on desktop, cards 4:3, team or product shots 1:1, gallery tiles 1:1.
+- Maximum displayed height: hero image 240px on phones and 480px on desktop; card images 180px on phones and 260px on desktop; gallery tiles are squares.
+- No image may fill the whole screen unless I ask for it.
+- Give each `<img>` its `width` and `height` attributes so the page does not jump while loading, `decoding="async"`, and `loading="lazy"` on everything except the hero image, which gets `fetchpriority="high"`.
+- Ask Unsplash for the size you show, not a giant file: `w=800` for cards and gallery, `w=1200` for the hero, with `srcset` offering a smaller and a larger version and a matching `sizes`.
+- Give every image container a soft background colour from the palette, so a slow or failed image still looks intentional, never a white hole. Add a tiny `onerror` handler that hides a broken `<img>` and leaves that coloured block.
+- Keep one consistent photo mood across the site (similar warmth, light and colour), and never pick photos with text, logos or watermarks in them.
+- In the gallery lightbox, show the full photo with `object-fit: contain` on a dark background, with next, previous and close controls that also work by swipe and keyboard.
+- Check that every image URL loads and matches its alt text. If you cannot check, list the unverified images in your reply.
+- Render each page at 360px and 1280px, take screenshots, and fix any image that is stretched, oversized or broken. If you cannot render, say so.
 
 ---
 
@@ -95,11 +110,11 @@ Beautiful images are half of the result.
 
 Most owners and their customers will open this on a phone first, then show it to someone on a laptop. It must look designed for each, not squeezed.
 
-**Mobile first.** Write the CSS for a 360px phone first, then add breakpoints at about 640px (large phone), 900px (tablet) and 1200px (laptop), plus a wide layout from 1440px. Use CSS Grid and Flexbox, `clamp()` for font sizes and spacing, `max-width` containers, and `min-height: 100svh` for the hero. Nothing may overflow sideways at any width from 320px up.
+**Mobile first.** Write the CSS for a 360px phone first, then add breakpoints at about 640px (large phone), 900px (tablet) and 1200px (laptop), plus a wide layout from 1440px. Use CSS Grid and Flexbox, `clamp()` for font sizes and spacing, `max-width` containers, and a hero sized by its content (never forced to fill the whole screen). Nothing may overflow sideways at any width from 320px up.
 
 **Phone layout.** One column, generous padding, body text at least 16px, buttons at least 48px tall and full width where it helps, cards stacked with clear spacing, galleries as a swipeable row or a 2-column grid, and the primary action always within thumb reach.
 
-**Desktop layout.** Use the width: split hero (text one side, strong photo the other) or a full-bleed photo with the text on a side panel, multi-column service grids, alternating image-and-text sections, a wide gallery, and a footer in 3 or 4 columns. Content lines no wider than about 70 characters.
+**Desktop layout.** Use the width: split hero (text one side, a well-framed photo the other), multi-column service grids, alternating image-and-text sections, a wide gallery, and a footer in 3 or 4 columns. Content lines no wider than about 70 characters.
 
 **Phone menu: a beautiful slide-in sidebar.**
 - In the header on phones: the wordmark on the left and a menu button on the right (an animated three-line icon that turns into a cross). On desktop the links sit in the header and the sidebar is not used.
@@ -182,6 +197,7 @@ Answer each honestly, and fix anything that is not a clear yes:
 5. Is every fact on the site supported by the BUSINESS DATA?
 6. Is it fast, readable and perfect at 360px, 768px, 1024px and 1440px, with no sideways scrolling?
 7. Does the phone sidebar menu slide in smoothly, look on-brand and beautiful, and close every way it should?
-8. Would JamiiTek be proud to show it to a paying client?
+8. Is every image the right size for its box, sharp, loading, never stretched, and never filling the whole screen?
+9. Would JamiiTek be proud to show it to a paying client?
 
 Then deliver the ZIP.
