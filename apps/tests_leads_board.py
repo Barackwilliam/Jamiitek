@@ -281,6 +281,70 @@ class LeadPromptTest(TestCase):
         self.assertIn('ELITE BUSINESS WEBSITE BRIEF', lead_prompt.current_text())
 
 
+    def test_each_lead_gets_its_own_design_direction(self):
+        """Mmiliki, Des 29 2026: tovuti zote zilifanana; sasa kila lead ina mtindo wake."""
+        from apps import lead_prompt, lead_site_styles as st
+        car = dict(REPORT, id='autoclass-1', business_name='Autoclass Limited', category='auto_dealer')
+        hotel = dict(REPORT, id='kili-1', business_name='Kili Cottages', category='hotel')
+        t_car, t_hotel = lead_prompt.for_lead(car), lead_prompt.for_lead(hotel)
+        for t in (t_car, t_hotel):
+            self.assertIn('## DESIGN DIRECTION FOR THIS BUSINESS', t)
+            # mpangilio: brief -> mtindo -> data
+            self.assertLess(t.index('ELITE BUSINESS WEBSITE BRIEF'), t.index('DESIGN DIRECTION FOR'))
+            self.assertLess(t.index('DESIGN DIRECTION FOR'), t.index('## BUSINESS DATA'))
+        self.assertIn('**Car dealer**', t_car)
+        self.assertIn('Vehicles (by type)', t_car)
+        self.assertIn('**Hotel or lodge**', t_hotel)
+        _, s_car, _ = st.choose(car)
+        _, s_hotel, _ = st.choose(hotel)
+        self.assertIn(s_car.key, st.INDUSTRIES[[i.key for i in st.INDUSTRIES].index('car_dealer')].styles)
+        self.assertIn(f'**{s_car.name}**', t_car)
+        self.assertEqual(lead_prompt.for_lead(car), t_car)          # lead ileile -> mtindo uleule
+        self.assertIn('**Bento Modern**', lead_prompt.for_lead(car, 'bento'))   # mmiliki anabadilisha
+        self.assertEqual(lead_prompt.for_lead(car, 'hapana'), t_car)            # key mbaya -> chaguo la kawaida
+
+    def test_industries_from_category_or_name(self):
+        from apps.lead_site_styles import industry_for
+        cases = {'auto_dealer': 'car_dealer', 'car': 'car_dealer', 'car_repair': 'garage',
+                 'car_rental': 'car_rental', 'carpenter': 'construction', 'hardware_store': 'hardware',
+                 'beauty_salon': 'salon', 'barber': 'salon', 'bar': 'nightlife', 'restaurant': 'restaurant',
+                 'pharmacy': 'pharmacy', 'driving_school': 'college', 'school': 'school',
+                 'church': 'faith', 'agricultural_service': 'agro', 'lawyer': 'office',
+                 'marketing': 'creative', 'travel_agent': 'tour', 'supermarket': 'grocery', '': 'general'}
+        for cat, key in cases.items():
+            self.assertEqual(industry_for({'category': cat}).key, key, cat)
+        self.assertEqual(industry_for({'category': '', 'business_name': 'Mbezi Motors'}).key, 'car_dealer')
+
+    def test_styles_are_really_different(self):
+        from apps import lead_site_styles as st
+        self.assertEqual(len(st.STYLES), 8)
+        for field in ('hero', 'menu', 'fonts', 'rhythm'):
+            self.assertEqual(len({getattr(s, field) for s in st.STYLES}), 8, field)
+        for ind in st.INDUSTRIES + (st.DEFAULT_INDUSTRY,):
+            self.assertTrue(set(ind.styles) <= set(st.STYLE_BY_KEY), ind.key)
+        # leads nyingi za aina moja hazipati mtindo mmoja wote
+        picks = {st.choose({'id': f'lead-{n}', 'category': 'hotel'})[1].key for n in range(30)}
+        self.assertGreater(len(picks), 1)
+
+    def test_owner_prompt_kept_and_style_added(self):
+        from apps.models import LeadPrompt
+        from apps import lead_prompt
+        LeadPrompt.objects.create(text='Prompt yangu ya zamani: hero ya picha pembeni kila mara.')
+        text = lead_prompt.for_lead(REPORT)
+        self.assertTrue(text.startswith('Prompt yangu ya zamani: hero ya picha pembeni kila mara.'))
+        self.assertIn('this direction replaces it', text)
+        self.assertIn('## BUSINESS DATA', text)
+
+    @mock.patch('apps.leads_board.requests.get')
+    def test_lead_page_shows_style_picker(self, get):
+        get.return_value = _resp(data=REPORT)
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/')
+        self.assertContains(r, 'Mtindo wa tovuti:')
+        self.assertContains(r, '?mtindo=industrial#mtindo')
+        r = self.client.get(f'/manage/wateja/{LEAD_ID}/?mtindo=industrial')
+        self.assertContains(r, '<b>Industrial Bold</b>')
+        self.assertContains(r, 'uses the **Industrial Bold** direction')
+
     @mock.patch('apps.leads_board.requests.get')
     def test_business_photos_in_prompt_and_page(self, get):
         from apps import lead_prompt

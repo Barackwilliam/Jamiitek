@@ -71,6 +71,8 @@
     <div class="ld-meta" style="margin-top:6px">Zip yenye index.html. Inakaa kwenye link ile ile, na ni ya biashara hii tu.</div>
   </div>
   {% if site_prompt %}<div style="margin-top:12px">
+    {% if site_style %}<div class="ld-meta" id="mtindo" style="margin-bottom:6px">Aina: <b>{{ site_industry }}</b> · Mtindo wa tovuti: <b>{{ site_style.name }}</b> ({{ site_style.name_sw }}, rangi {{ site_palette }}). Prompt inabeba mtindo huu; chagua mwingine ukitaka (★ = inafaa aina hii):</div>
+    <div class="ld-row" style="flex-wrap:wrap;margin-bottom:8px">{% for s in site_styles %}<a class="ld-sm" href="?mtindo={{ s.key }}#mtindo"{% if s.chosen %} aria-current="true" style="outline:2px solid currentColor;font-weight:700"{% endif %}>{{ s.name }}{% if s.fits %} ★{% endif %}</a>{% endfor %}</div>{% endif %}
     <div class="ld-row">
       <button class="ld-sm" type="button" id="copyPrompt"><i class="fas fa-copy"></i> Nakili prompt ya biashara hii</button>
       <a class="ld-sm" href="https://claude.ai/new" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Fungua Claude</a>
