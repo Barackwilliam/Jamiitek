@@ -8,6 +8,8 @@ Claude na kupakia zip anayopata kwa "Pakia code ya biashara hii".
 """
 from pathlib import Path
 
+from . import lead_site_styles
+
 DEFAULT_PATH = Path(__file__).with_name('lead_prompt_default.md')
 MAX_CHARS = 30000
 
@@ -80,5 +82,11 @@ def business_block(lead):
     return '\n'.join(out)
 
 
-def for_lead(lead):
-    return current_text().rstrip() + '\n\n---\n\n' + business_block(lead) + '\n'
+def for_lead(lead, style_key=''):
+    """Prompt ya mmiliki (au ya JamiiTek) + mtindo wa biashara hii + taarifa zake.
+
+    Mtindo unakaa kati ya prompt na data (Des 29 2026), kwa hiyo maneno ya mmiliki
+    kwenye kisanduku cha prompt hayaguswi; mtindo unashinda pale tu prompt
+    inapoeleza muundo uliofungwa (hero, menyu, kurasa)."""
+    return (current_text().rstrip() + '\n\n---\n\n' + lead_site_styles.direction_block(lead, style_key)
+            + '\n\n---\n\n' + business_block(lead) + '\n')

@@ -14,6 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import lead_prompt
+from . import lead_site_styles
 from . import leads_board as lb
 from .management_views import staff_required
 from .models import LeadPrompt
@@ -78,11 +79,19 @@ def lead_detail(request, lead_id):
     scores = []
     if report and report.get('audit') and report['audit'].get('scores'):
         scores = [(SCORE_LABELS.get(k, k), v) for k, v in report['audit']['scores'].items()]
-    return render(request, 'management/lead_detail.html', {
+    style_key = request.GET.get('mtindo', '')
+    if style_key not in lead_site_styles.STYLE_BY_KEY:
+        style_key = ''
+    ctx = {
         'title': (report or {}).get('business_name') or 'Lead', 'nav': 'svc_leads',
         'lead': report, 'error': error, 'scores': scores, 'site': lb.sa.base_url(lb.SVC),
-        'site_prompt': lead_prompt.for_lead(report) if report else '',
-    })
+        'site_prompt': lead_prompt.for_lead(report, style_key) if report else '',
+    }
+    if report:   # mtindo wa tovuti ya mfano (Des 29 2026), mmiliki anaweza kubadilisha
+        ind, style, palette = lead_site_styles.choose(report, style_key)
+        ctx.update(site_industry=ind.label_sw, site_style=style, site_palette=palette[0],
+                   site_styles=lead_site_styles.options_for(report, style_key))
+    return render(request, 'management/lead_detail.html', ctx)
 
 
 @staff_required
