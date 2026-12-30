@@ -1,0 +1,20 @@
+{% extends 'site/base.html' %}
+{% block html_lang %}sw{% endblock %}
+{% block title %}Asante, tumepokea | JamiiTek{% endblock %}
+{% block meta_robots %}noindex, follow{% endblock %}
+{% block head %}{% include 'site/_brief_css.html' %}{% endblock %}
+
+{% block content %}
+<section class="bf-hero bf-ty">
+  <div class="wrap">
+    <div class="bf-tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Asante, <em>tumepokea</em></h1>
+    <p>Taarifa za shule yako zimefika JamiiTek. Kinachofuata:</p>
+    <ol class="bf-next">
+      <li><b>1</b>Tunapitia majibu na nyaraka zako.</li>
+      <li><b>2</b>Ukilipa 50% ya kwanza, tunaanza kujenga.</li>
+    </ol>
+    <a class="btn btn--gold" href="https://wa.me/{{ wa }}" target="_blank" rel="noopener">Ongea nasi WhatsApp</a>
+  </div>
+</section>
+{% endblock %}
