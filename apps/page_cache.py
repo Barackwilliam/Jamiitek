@@ -44,7 +44,8 @@ log = logging.getLogger(__name__)
 
 # Njia za umma zinazoweza kuhifadhiwa. '/' ni ukurasa wa nyumbani tu (si kila kitu).
 EXACT_PATHS = {'/', '/service/', '/About/', '/contact/', '/get-started/', '/bot/',
-               '/company-profile/', '/proposals/', '/feedback/'}
+               '/company-profile/', '/proposals/', '/feedback/',
+               '/fomu/chatbot-shule/'}
 PUBLIC_PREFIXES = ('/portfolio/', '/templates/', '/blog/', '/services/', '/sw/huduma/')
 # Ndani ya prefixes hizo, hizi hazihifadhiwi kamwe
 NEVER = ('/blog/feed/', '/templates/promo.json')

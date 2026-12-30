@@ -4,6 +4,7 @@ from django.urls import path
 from . import views
 from . import blog_views
 from . import portfolio_views
+from . import brief_views
 from . import feedback_views
 from . import email_webhook
 from . import email_log_views
@@ -180,6 +181,10 @@ urlpatterns = [
     path('newsletter/subscribe/', views.newsletter_subscribe, name='newsletter_subscribe'),
     path('feedback/', feedback_views.feedback, name='client_feedback'),
     path('feedback/thanks/', feedback_views.feedback_thanks, name='client_feedback_thanks'),
+    # Fomu ya mteja kuanza kazi ya chatbot ya shule (majibu + logo na nyaraka)
+    path('fomu/chatbot-shule/', brief_views.school_bot_brief, name='school_bot_brief'),
+    path('fomu/chatbot-shule/faili/', brief_views.school_bot_brief_file, name='school_bot_brief_file'),
+    path('fomu/chatbot-shule/asante/', brief_views.school_bot_brief_thanks, name='school_bot_brief_thanks'),
     path('domain-check/', domain_views.domain_check, name='domain_check'),
 
     # ── TEMPLATES MARKETPLACE ─────────────────────────────

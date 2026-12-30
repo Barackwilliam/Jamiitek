@@ -1,0 +1,268 @@
+{% extends 'site/base.html' %}
+{% block html_lang %}sw{% endblock %}
+{% block title %}Fomu ya chatbot ya shule | JamiiTek{% endblock %}
+{% block og_title %}Tujenge chatbot ya shule yako | JamiiTek{% endblock %}
+{% block meta_desc %}Jaza taarifa za shule, weka logo na nyaraka, kisha tuanze kujenga chatbot yako ya WhatsApp.{% endblock %}
+{% block og_desc %}Jaza taarifa za shule, weka logo na nyaraka, kisha tuanze kujenga chatbot yako ya WhatsApp.{% endblock %}
+{# Ukurasa wa mteja aliyetumiwa link, hauhitaji kuwa kwenye Google #}
+{% block meta_robots %}noindex, follow{% endblock %}
+{% block head %}{% include 'site/_brief_css.html' %}{% endblock %}
+
+{% block content %}
+<section class="bf-hero">
+  <div class="wrap bf-hero__in">
+    <div class="bf-hero__txt">
+      <h1>Tujenge chatbot ya <em>shule yako</em></h1>
+      <p>Tupe taarifa za shule, logo na nyaraka hapa. Tukizipokea, tutakupigia kuthibitisha kazi na kuanza.</p>
+      <ul class="bf-facts">
+        <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Unachojaza kinabaki kwenye kifaa chako hadi utume</li>
+        <li><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg>Faili zinaonekana na timu ya JamiiTek tu</li>
+      </ul>
+    </div>
+
+    {# Mfano unaobadilika mteja anapojaza jina la shule na huduma #}
+    <div class="bf-phone" aria-hidden="true">
+      <div class="bf-phone__top"><span class="bf-av" id="bfAv">S</span><div><b id="bfName">Shule yako</b><small>online</small></div></div>
+      <div class="bf-chat">
+        <p class="me">Habari, naomba kujua ada ya shule.</p>
+        <p class="bot">Karibu <b id="bfName2">Shule yako</b>! Naweza kukusaidia na:<span class="opts" id="bfOpts"><i>Ada na jinsi ya kulipa</i><i>Kujiunga na fomu</i><i>Ratiba na kalenda ya muhula</i></span></p>
+        <p class="me" id="bfPick">Ada na jinsi ya kulipa</p>
+        <p class="bot dots"><i></i><i></i><i></i></p>
+      </div>
+      <span class="bf-phone__tag">Mfano</span>
+    </div>
+  </div>
+</section>
+
+<section class="bf">
+  <div class="wrap bf__in">
+    <aside class="bf-nav"><nav aria-label="Sehemu za fomu">
+      {% for s in sections %}<a href="#{{ s.id }}" data-nav="{{ s.id }}"><i>{{ forloop.counter }}</i>{{ s.title }}</a>{% endfor %}
+    </nav></aside>
+
+    <form class="bf-form" id="bfForm" method="post" novalidate data-jt-skip
+          data-bf-files="{% url 'school_bot_brief_file' %}" data-bf-thanks="{% url 'school_bot_brief_thanks' %}"
+          data-bf-max="{{ max_bytes }}" data-bf-count="{{ max_files }}" data-bf-total="{{ max_total }}" data-bf-accept="{{ accept }}">
+      {% csrf_token %}
+      {# Mtego wa bot. Jina halifanani na taarifa halisi, ili browser isiujaze yenyewe #}
+      <label class="bf-hp" aria-hidden="true">Acha wazi<input type="text" name="jt_tupu" tabindex="-1" autocomplete="off"></label>
+      <noscript><p class="bf-warn">Washa JavaScript kwenye browser yako ili kutuma fomu, au <a href="https://wa.me/{{ wa }}">tuandikie WhatsApp</a>.</p></noscript>
+
+      {% for s in sections %}
+      <section class="bf-card" id="{{ s.id }}" aria-labelledby="h-{{ s.id }}">
+        <header><span class="bf-num" aria-hidden="true">{{ forloop.counter }}</span><div><h2 id="h-{{ s.id }}">{{ s.title }}</h2><p>{{ s.lead }}</p></div></header>
+        <div class="bf-grid">
+          {% for f in s.fields %}
+          {% if f.type == 'checks' or f.type == 'radio' %}
+          <fieldset class="bf-f">
+            <legend>{{ f.label }}</legend>
+            {% if f.note %}<p class="bf-note">{{ f.note }}</p>{% endif %}
+            <div class="bf-opts n{{ f.options|length }}{% if f.short %} short{% endif %}">
+              {% for o in f.options %}<label class="bf-opt"><input type="{% if f.type == 'checks' %}checkbox{% else %}radio{% endif %}" name="{{ f.name }}" value="{{ o }}"><span><i aria-hidden="true"></i>{{ o }}</span></label>{% endfor %}
+            </div>
+          </fieldset>
+          {% elif f.type == 'area' %}
+          <label class="bf-f"><span>{{ f.label }}</span><textarea name="{{ f.name }}" maxlength="3000" rows="{{ f.rows|default:2 }}" placeholder="{{ f.ph|default:'' }}"></textarea></label>
+          {% else %}
+          <label class="bf-f{% if f.half %} half{% endif %}"><span>{{ f.label }}</span><input type="text" name="{{ f.name }}" maxlength="200"{% if f.mode %} inputmode="{{ f.mode }}"{% endif %} autocomplete="{{ f.ac|default:'off' }}" placeholder="{{ f.ph|default:'' }}"></label>
+          {% endif %}
+          {% endfor %}
+          {% if s.uploads %}
+          {% for key, label, hint, kind in slots %}
+          <div class="bf-up half" data-slot="{{ key }}">
+            <label class="bf-drop">
+              <input type="file" multiple accept="{{ accept }}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 16v3h14v-3"/></svg>
+              <b>{{ label }}</b><small>{{ hint }}</small><em>Chagua file</em>
+            </label>
+            <ul class="bf-files" aria-label="{{ label }}"></ul>
+          </div>
+          {% endfor %}
+          {% endif %}
+        </div>
+        {% if s.after %}<p class="bf-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z"/></svg>{{ s.after }}</p>{% endif %}
+      </section>
+      {% endfor %}
+
+      <section class="bf-pay" aria-labelledby="h-pay">
+        <h2 id="h-pay">Utaratibu wa malipo</h2>
+        <div class="bf-pay__row">
+          <div><strong>50%</strong><span>Kabla ya kazi kuanza</span></div>
+          <div><strong>50%</strong><span>Baada ya kazi kukamilika</span></div>
+        </div>
+        <div class="bf-bar" id="bfBar" hidden><i></i></div>
+        <p class="bf-msg" id="bfMsg" role="status" aria-live="polite"></p>
+        <button class="btn btn--gold bf-send" id="bfSend" type="button"><span>Tuma kwa JamiiTek</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <a class="bf-wa" href="https://wa.me/{{ wa }}" target="_blank" rel="noopener">Una swali? Tuandikie WhatsApp</a>
+      </section>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var form = document.getElementById('bfForm'), send = document.getElementById('bfSend'),
+      msg = document.getElementById('bfMsg'), bar = document.getElementById('bfBar'),
+      KEY = 'jt_fomu_chatbot_shule', t0 = Date.now(), ticket = '', busy = false, files = [],
+      MAX = +form.dataset.bfMax, COUNT = +form.dataset.bfCount, TOTAL = +form.dataset.bfTotal,
+      OK = form.dataset.bfAccept.split(',');
+  var $ = function(id){ return document.getElementById(id); };
+  function fields(){ return form.querySelectorAll('input[name]:not([type=hidden]):not([name=jt_tupu]),textarea[name]'); }
+  function say(text, bad){ msg.textContent = text; msg.classList.toggle('bad', !!bad); }
+
+  /* Rasimu inabaki kwenye browser ya mteja: ukurasa ukijifunga hapotezi alichoandika */
+  function save(){
+    var d = {};
+    fields().forEach(function(el){
+      if (el.type === 'checkbox' || el.type === 'radio'){ if (el.checked) (d[el.name] = d[el.name] || []).push(el.value); }
+      else if (el.value) d[el.name] = el.value;
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){}
+  }
+  function restore(){
+    var d; try { d = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ d = {}; }
+    fields().forEach(function(el){
+      var v = d[el.name]; if (!v) return;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = v.indexOf(el.value) > -1;
+      else { el.value = v; if (el.tagName === 'TEXTAREA') grow(el); }
+    });
+  }
+  function grow(el){ el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; }
+
+  /* Mfano wa simu unafuata jina la shule na huduma zilizochaguliwa */
+  function preview(){
+    var name = form.elements.shule.value.trim() || 'Shule yako';
+    $('bfName').textContent = $('bfName2').textContent = name;
+    $('bfAv').textContent = name.charAt(0).toUpperCase();
+    var on = [].slice.call(form.querySelectorAll('[name=msingi]:checked,[name=ziada]:checked')).map(function(x){ return x.value; });
+    if (!on.length) on = ['Ada na jinsi ya kulipa', 'Kujiunga na fomu', 'Ratiba na kalenda ya muhula'];
+    $('bfPick').textContent = on[0];
+    var box = $('bfOpts'); box.textContent = '';
+    on.slice(0, 4).forEach(function(v){ var i = document.createElement('i'); i.textContent = v; box.appendChild(i); });
+  }
+  /* Sehemu yenye angalau jibu moja inapata tiki kwenye orodha ya pembeni */
+  function marks(){
+    form.querySelectorAll('.bf-card').forEach(function(card){
+      var done = [].some.call(card.querySelectorAll('input,textarea'), function(el){
+        return el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.type !== 'file' && el.value.trim();
+      }) || !!card.querySelector('.bf-files li:not(.bad)');
+      card.classList.toggle('done', done);
+      var a = document.querySelector('[data-nav="' + card.id + '"]'); if (a) a.classList.toggle('done', done);
+    });
+  }
+  form.addEventListener('input', function(e){
+    if (e.target.tagName === 'TEXTAREA') grow(e.target);
+    if (e.target.type === 'file') return;
+    save(); preview(); marks();
+  });
+  form.addEventListener('submit', function(e){ e.preventDefault(); });
+
+  /* ── Faili ── */
+  function size(n){ return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function add(slot, list){
+    if (busy) return;
+    [].forEach.call(list, function(f){
+      if (files.some(function(x){ return !x.bad && x.file.name === f.name && x.file.size === f.size; })) return;
+      var ext = '.' + (f.name.split('.').pop() || '').toLowerCase(), bad = '',
+          good = files.filter(function(x){ return !x.bad; }), sum = good.reduce(function(a, x){ return a + x.file.size; }, 0);
+      if (OK.indexOf(ext) < 0) bad = 'Aina hii haikubaliki. Tumia picha, PDF, Word au Excel.';
+      else if (f.size > MAX) bad = 'Ni kubwa mno. Kikomo ni 15 MB.';
+      else if (good.length >= COUNT) bad = 'Faili zimefika ' + COUNT + '. Hili tutumie WhatsApp.';
+      else if (sum + f.size > TOTAL) bad = 'Faili zote kwa pamoja zimezidi 80 MB.';
+      var li = document.createElement('li'), pic = document.createElement('span'), txt = document.createElement('div'),
+          b = document.createElement('b'), s = document.createElement('small'), x = document.createElement('button');
+      pic.className = 'pic';
+      if (/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){
+        var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(f);
+        im.onload = function(){ URL.revokeObjectURL(im.src); }; pic.appendChild(im);
+      } else pic.textContent = ext.slice(1, 5).toUpperCase();
+      b.textContent = f.name; s.textContent = bad || size(f.size);
+      x.type = 'button'; x.setAttribute('aria-label', 'Ondoa ' + f.name); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      txt.appendChild(b); txt.appendChild(s); li.appendChild(pic); li.appendChild(txt); li.appendChild(x);
+      if (bad) li.className = 'bad';
+      slot.querySelector('.bf-files').appendChild(li);
+      var item = {file: f, slot: slot.dataset.slot, li: li, note: s, bad: !!bad, sent: false};
+      files.push(item);
+      x.addEventListener('click', function(){ if (busy) return; li.remove(); files.splice(files.indexOf(item), 1); marks(); });
+    });
+    marks();
+  }
+  form.querySelectorAll('.bf-up').forEach(function(slot){
+    var input = slot.querySelector('input'), drop = slot.querySelector('.bf-drop'), deep = 0;
+    input.addEventListener('change', function(){ add(slot, input.files); input.value = ''; });
+    slot.addEventListener('dragenter', function(e){ e.preventDefault(); deep++; drop.classList.add('over'); });
+    slot.addEventListener('dragover', function(e){ e.preventDefault(); });
+    slot.addEventListener('dragleave', function(){ if (--deep <= 0){ deep = 0; drop.classList.remove('over'); } });
+    slot.addEventListener('drop', function(e){ e.preventDefault(); deep = 0; drop.classList.remove('over'); add(slot, e.dataTransfer.files); });
+  });
+
+  /* ── Kutuma: majibu kwanza, kisha faili moja moja ── */
+  function post(url, data, progress){
+    return new Promise(function(done){
+      var x = new XMLHttpRequest(); x.open('POST', url); x.timeout = 180000;
+      x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      x.setRequestHeader('X-CSRFToken', form.elements.csrfmiddlewaretoken.value);
+      if (progress) x.upload.onprogress = function(e){ if (e.lengthComputable) progress(e.loaded / e.total); };
+      x.onload = function(){ var r; try { r = JSON.parse(x.responseText); } catch(e){ r = {}; } r.status = x.status; done(r); };
+      x.onerror = x.ontimeout = function(){ done({status: 0}); };
+      x.send(data);
+    });
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function lock(on, label){
+    busy = on; send.disabled = on; send.classList.toggle('busy', on);
+    send.querySelector('span').textContent = label || 'Tuma kwa JamiiTek';
+  }
+  async function upload(item, progress){
+    for (var n = 0; n < 4; n++){
+      var d = new FormData(); d.append('ticket', ticket); d.append('slot', item.slot); d.append('file', item.file);
+      var r = await post(form.dataset.bfFiles, d, progress);
+      if (r.ok) return '';
+      if (r.error && r.status < 500) return r.error;
+      if (n < 3) await wait(1500 * (n + 1));           /* mtandao au seva imekatika: jaribu tena */
+    }
+    return 'Halikufika. Angalia mtandao wako.';
+  }
+  send.addEventListener('click', async function(){
+    if (busy) return;
+    var todo = files.filter(function(x){ return !x.bad && !x.sent; });
+    if (!ticket && !form.querySelector('.bf-card.done'))
+      return say('Fomu bado haina kitu. Jaza unachojua, kisha ubonyeze Tuma.', true);
+    lock(true, 'Inatuma…'); say('');
+    if (!ticket){
+      await wait(Math.max(0, 3000 - (Date.now() - t0)));   /* kinga ya bot isimguse mtu mwenye haraka */
+      var d = new FormData(form); d.append('nt', Date.now() - t0); d.append('files', todo.length);
+      var r = await post(location.pathname, d);
+      if (!r.ok){ lock(false); return say(r.error || 'Haikutumwa. Angalia mtandao wako, kisha ubonyeze Tuma tena.', true); }
+      ticket = r.ticket;
+      if (!ticket) return location.assign(form.dataset.bfThanks);
+    }
+    var total = todo.reduce(function(a, x){ return a + x.file.size; }, 0) || 1, sent = 0, failed = 0;
+    bar.hidden = !todo.length;
+    for (var i = 0; i < todo.length; i++){
+      var it = todo[i]; say('Inapakia file ' + (i + 1) + ' kati ya ' + todo.length);
+      it.li.className = 'up';
+      var err = await upload(it, function(p){ bar.firstChild.style.width = Math.round(100 * (sent + p * it.file.size) / total) + '%'; });
+      sent += it.file.size; it.li.className = err ? 'bad' : 'ok';
+      it.note.textContent = err || 'Limefika'; it.sent = !err; if (err) failed++;
+    }
+    try { localStorage.removeItem(KEY); } catch(e){}
+    if (!failed) return location.assign(form.dataset.bfThanks);
+    bar.hidden = true; lock(false, 'Jaribu faili zilizobaki');
+    say('Majibu yako yamefika. Faili ' + failed + ' hazijafika: bonyeza kujaribu tena, au zitume WhatsApp.', true);
+  });
+
+  /* Sehemu inayoonekana sasa inawaka kwenye orodha ya pembeni */
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      document.querySelectorAll('[data-nav]').forEach(function(a){ a.classList.toggle('on', a.dataset.nav === e.target.id); });
+    }); }, {rootMargin: '-30% 0px -60% 0px'});
+    form.querySelectorAll('.bf-card').forEach(function(c){ io.observe(c); });
+  }
+  restore(); preview(); marks();
+})();
+</script>
+{% endblock %}
