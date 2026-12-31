@@ -1,0 +1,1 @@
+{% load static %}{% now "Ymd" as ny_today %}{% if ny_today == "20270101" %}<script src="{% static 'js/newyear.js' %}" data-ny-name="{{ ny_name|default:'JamiiTek' }}" defer></script>{% endif %}

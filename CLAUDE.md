@@ -160,6 +160,7 @@ Mstari mmoja kwa kila uamuzi; maelezo kamili (sababu, files, tarehe, maneno ya m
 
 ## ✅ Hali ilivyo sasa
 Imekamilika (orodha kamili: `docs/claude/MAAMUZI-KAMILI.md`):
+- Salamu ya Mwaka Mpya 2027 (fataki + kadi, SW/EN, mara moja kwa kila kikao, inajifunga baada ya sekunde 8): `apps/static/js/newyear.js` + `includes/newyear.html` (base.html, site/base.html, ukurasa wa JamiiBot; si proposal_preview, Manage wala portal). Template inaipakia tarehe 1 Jan 2027 tu (saa za EAT), JS inajizima 2 Jan 00:00 EAT; ondoa baada ya siku hiyo.
 - Tovuti ya umma EN/SW yenye kurasa 8 za huduma kwa SEO, blog (makala za Kiswahili + newsroom), redirect ya www, kasi ~0.4s kutoka Tanzania
 - Manage: invoices, risiti, mikataba, proposals, company profile EN/SW (web + PDF), Company Documents, Picha & Faili (+ sehemu ya siri), Credentials, Salamu za sikukuu, Punguza picha, Scan/Wateja/Studio
 - JamiiBot: vifurushi + Pesapal (TZS/USD), dashibodi mpya (design 3 × rangi 4), wizard, inbox, livechat, tickets, triggers, visitors, CRM, maarifa kutoka tovuti/faili, picha

@@ -216,5 +216,7 @@ document.querySelectorAll('[data-tilt]').forEach(card=>{
 <script src="{% static 'js/jt-nav.js' %}" defer></script>
 <script src="{% static 'js/interaction.js' %}" defer></script>
 
+{# Salamu ya Mwaka Mpya: inapakiwa tarehe 1 Jan 2027 tu (includes/newyear.html) #}
+{% block newyear %}{% include 'includes/newyear.html' %}{% endblock %}
 </body>
 </html>
