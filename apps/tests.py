@@ -1840,13 +1840,15 @@ class CompanyProfileBrochureTest(TestCase):
             self.assertIn(text, html, text)
         self.assertNotIn('Service Offering', html)
 
-    def test_swahili_pdf_is_the_bundled_swahili_brochure(self):
+    @mock.patch('apps.docs_views._bundled_brochure_url', return_value=None)   # njia ya akiba (bila static)
+    def test_swahili_pdf_is_the_bundled_swahili_brochure(self, _url):
         r = self.client.get('/company-profile/pdf/?lang=sw')
         self.assertEqual(r['Content-Type'], 'application/pdf')
         self.assertIn('Kiswahili', r['Content-Disposition'])
         self.assertTrue(b''.join(r.streaming_content).startswith(b'%PDF'))
 
-    def test_pdf_download_is_the_bundled_brochure(self):
+    @mock.patch('apps.docs_views._bundled_brochure_url', return_value=None)   # njia ya akiba (bila static)
+    def test_pdf_download_is_the_bundled_brochure(self, _url):
         r = self.client.get('/company-profile/pdf/')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r['Content-Type'], 'application/pdf')
@@ -1865,8 +1867,7 @@ class CompanyProfileBrochureTest(TestCase):
         # Des 31 2026: PDF (~3MB) ilikuwa inatoka Render kila mara crawler
         # ikiipakua. Sasa ni /static/... yenye hash ambayo Cloudflare inaihifadhi.
         from django.contrib.staticfiles.storage import staticfiles_storage
-        with self.settings(DEBUG=False), \
-                mock.patch.object(staticfiles_storage, 'exists', return_value=True), \
+        with mock.patch.object(staticfiles_storage, 'exists', return_value=True), \
                 mock.patch.object(staticfiles_storage, 'url',
                                   side_effect=lambda n: '/static/' + n.replace('.pdf', '.0123456789ab.pdf')):
             r = self.client.get('/company-profile/pdf/?lang=sw')
