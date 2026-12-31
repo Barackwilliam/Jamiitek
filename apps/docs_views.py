@@ -103,6 +103,28 @@ def _bundled_brochure(lang='en'):
     return open(path, 'rb') if path else None
 
 
+def _bundled_brochure_url(lang='en'):
+    """URL ya static yenye hash ya PDF ya brochure (production tu).
+
+    PDF ni ~3MB. Ikipita Django kila mara (FileResponse) inatoka Render kila
+    inapopakuliwa — crawlers (Meta, Google) zinaipakua mara nyingi. URL ya
+    /static/... yenye hash inapewa na WhiteNoise "immutable" na Cloudflare
+    inaihifadhi, kwa hiyo Render inaituma mara chache tu. Jina safi la kupakua
+    linawekwa na settings._static_headers.
+    """
+    from django.conf import settings
+    from django.contrib.staticfiles.storage import staticfiles_storage
+    if settings.DEBUG:
+        return None
+    name = brochure_pdf_path(lang)
+    try:
+        if staticfiles_storage.exists(name):
+            return staticfiles_storage.url(name)
+    except Exception:
+        pass
+    return None
+
+
 def company_profile_pdf(request):
     profile = CompanyProfile.objects.filter(is_active=True).first()
     if profile is None:
@@ -110,6 +132,9 @@ def company_profile_pdf(request):
     lang = _lang(request)
     if lang == 'en' and profile.brochure_pdf_url:
         return redirect(profile.brochure_pdf_url)
+    url = _bundled_brochure_url(lang)
+    if url:
+        return redirect(url)
     fh = _bundled_brochure(lang)
     if fh is not None:
         from django.http import FileResponse

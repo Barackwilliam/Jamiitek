@@ -432,6 +432,17 @@ def client_file_raw(request, pk):
     obj = get_object_or_404(ClientFile, pk=pk)
     want_thumb = request.GET.get('thumb') == '1' and obj.thumb_path
     path = obj.thumb_path if want_thumb else obj.path
+    # Kuangalia picha/PDF: browser inaipata Supabase moja kwa moja kwa link ya
+    # muda (kama vipicha vya orodha) — haipiti Render, hivyo haili bandwidth ya
+    # Render. Kupakua (download=1) na aina nyingine bado vinapita hapa ili
+    # vipate jina sahihi na Content-Disposition: attachment.
+    if want_thumb or (request.GET.get('download') != '1' and obj.content_type in INLINE_TYPES):
+        signed = storage.signed_private_url(path)
+        if signed:
+            resp = redirect(signed)
+            resp['Cache-Control'] = 'private, max-age=3600'
+            resp['Referrer-Policy'] = 'no-referrer'
+            return resp
     body, size = storage.open_private(path)
     if body is None:
         raise Http404('File halipatikani kwenye hifadhi')

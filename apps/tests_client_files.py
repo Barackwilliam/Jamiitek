@@ -190,10 +190,33 @@ class ClientFilesTest(_FilesBase):
         self.client.login(username='mteja', password='x')
         self.assertEqual(self.client.get(f'/manage/files/{f.pk}/raw/').status_code, 302)
 
+    def test_raw_redirects_to_signed_link_so_render_sends_nothing(self):
+        # Des 31 2026: kuangalia picha kulikuwa kunapitisha faili zima Render
+        # (bandwidth ya bure ya 5GB). Sasa browser inaenda Supabase moja kwa moja.
+        self.upload(_png_logo(), 'logo.png', kind='logo')
+        f = ClientFile.objects.get()
+        signed = 'https://x.supabase.co/storage/v1/s3/files/a.png?X-Amz-Signature=abc'
+        with mock.patch.object(storage, 'signed_private_url', return_value=signed) as sig:
+            r = self.client.get(f'/manage/files/{f.pk}/raw/')
+            self.assertEqual(r.status_code, 302)
+            self.assertEqual(r['Location'], signed)
+            self.assertIn('private', r['Cache-Control'])
+            sig.assert_called_with(f.path)
+            r = self.client.get(f'/manage/files/{f.pk}/raw/?thumb=1')
+            self.assertEqual(r.status_code, 302)
+            sig.assert_called_with(f.thumb_path)
+            # Kupakua bado kunapita Django (jina la faili + attachment)
+            r = self.client.get(f'/manage/files/{f.pk}/raw/?download=1')
+            self.assertEqual(r.status_code, 200)
+            self.assertTrue(r['Content-Disposition'].startswith('attachment'))
+
     def test_raw_streams_from_private_bucket(self):
         raw = _png_logo()
         self.upload(raw, 'logo.png', kind='logo')
         f = ClientFile.objects.get()
+        p = mock.patch.object(storage, 'signed_private_url', return_value='')   # link ikishindwa
+        p.start()
+        self.addCleanup(p.stop)
         r = self.client.get(f'/manage/files/{f.pk}/raw/')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(b''.join(r.streaming_content), raw)
