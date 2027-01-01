@@ -1,0 +1,5 @@
+{% load blog_extras %}{# Jalada la makala isiyo na picha: rangi ya kudumu kwa kila sehemu + jina la sehemu (badala ya herufi moja). Tumia: include 'blog/_cover.html' with p=post #}
+{% with name=p.category.name|default:"Insights" %}<div class="img cv" style="--h:{{ name|cover_hue }}" role="img" aria-label="{{ p.title }}">
+  <span class="cv-brand">JamiiTek <b>Insights</b></span>
+  <span class="cv-cat">{{ name }}</span>
+</div>{% endwith %}

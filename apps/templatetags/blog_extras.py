@@ -145,3 +145,14 @@ def company_profile_live():
     from apps.models import CompanyProfile
     return get_or_build('company_profile_live',
                         lambda: CompanyProfile.objects.filter(is_active=True).exists(), ttl=600)
+
+
+# Rangi za jalada la makala isiyo na picha (_cover.html): zilizochaguliwa ziende na chapa
+# (bluu, bahari, teal, indigo, zambarau, zumaridi, nyekundu iliyokolea), si hue yoyote ile
+COVER_HUES = (212, 198, 186, 230, 262, 158, 350)
+
+
+@register.filter
+def cover_hue(name):
+    """Rangi ya kudumu ya jalada kwa kila sehemu (kutoka COVER_HUES)."""
+    return COVER_HUES[sum(ord(c) for c in (name or '')) % len(COVER_HUES)]
