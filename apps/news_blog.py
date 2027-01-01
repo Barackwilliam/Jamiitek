@@ -53,6 +53,10 @@ DESK_FEEDS = [
     'https://allafrica.com/tools/headlines/rdf/tanzania/headlines.rdf',
     'https://dailynews.co.tz/feed/',
     'https://www.mwananchi.co.tz/mw/rss',                  # Tanzania (Kiswahili)
+    # The Citizen (Tanzania): link ya RSS inatafutwa kwenye ukurasa wao (discover_feeds),
+    # kwa sababu hatuna link iliyothibitishwa na wanaweza kuibadilisha
+    'discover:https://www.thecitizen.co.tz/tanzania/business',
+    'discover:https://www.thecitizen.co.tz/tanzania',
     'https://feeds.bbci.co.uk/news/technology/rss.xml',
     'https://feeds.bbci.co.uk/news/business/rss.xml',
 ]
@@ -92,8 +96,10 @@ def fetch_headlines(feeds, hours=36, limit=MAX_PER_REGION_TO_AI):
 
     cutoff = timezone.now() - timedelta(hours=hours)
     per_feed, seen = [], set()
+    LAST_SOURCE_COUNTS.clear()
+    urls = expand_feeds(feeds)
 
-    for url in feeds:
+    for url in urls:
         items = []
         per_feed.append(items)
         try:
@@ -141,7 +147,56 @@ def fetch_headlines(feeds, hours=36, limit=MAX_PER_REGION_TO_AI):
                 'source': source[:120],
             })
 
+    for url, items in zip(urls, per_feed):
+        LAST_SOURCE_COUNTS[_domain(url)] = LAST_SOURCE_COUNTS.get(_domain(url), 0) + len(items)
+    logger.info('Newsroom vichwa kwa chanzo: %s', LAST_SOURCE_COUNTS)
     return interleave(per_feed, limit)
+
+
+# Vichwa vingapi vimepatikana kutoka kila chanzo kwenye run ya mwisho (ripoti kwa mmiliki)
+LAST_SOURCE_COUNTS = {}
+_RSS_LINK = re.compile(r'<link\b[^>]*>', re.I)
+
+
+def discover_feeds(page_url, limit=2):
+    """Link za RSS ambazo ukurasa unatangaza (<link rel="alternate" type="application/rss+xml">).
+    Zinakaa cache siku 1. Ikishindikana → [] (chanzo kinarukwa, vingine vinaendelea)."""
+    from urllib.parse import urljoin
+    from django.core.cache import cache
+    key = 'newsroom:feeds:' + page_url
+    found = cache.get(key)
+    if found is not None:
+        return found
+    found = []
+    try:
+        import requests
+        r = requests.get(page_url, timeout=TIMEOUT // 4,
+                         headers={'User-Agent': 'Mozilla/5.0 (compatible; JamiiTekNewsroom/1.0)'})
+        if r.status_code == 200:
+            for tag in _RSS_LINK.findall(r.text[:300_000]):
+                low = tag.lower()
+                if 'alternate' in low and ('rss' in low or 'atom' in low):
+                    m = re.search(r'href=["\']([^"\']+)', tag, re.I)
+                    if m:
+                        u = urljoin(page_url, unescape(m.group(1)))
+                        if u not in found:
+                            found.append(u)
+    except Exception:
+        logger.warning('Kutafuta RSS kumeshindikana: %s', page_url)
+    found = found[:limit]
+    if not found:
+        logger.warning('Hakuna RSS iliyopatikana kwenye %s', page_url)
+    cache.set(key, found, 86400 if found else 3600)
+    return found
+
+
+def expand_feeds(feeds):
+    """'discover:<ukurasa>' → link za RSS za ukurasa huo; nyingine zinabaki kama zilivyo."""
+    out = []
+    for f in feeds:
+        urls = discover_feeds(f[len('discover:'):]) if f.startswith('discover:') else [f]
+        out.extend(u for u in urls if u not in out)
+    return out
 
 
 def interleave(per_feed, limit):
@@ -437,7 +492,8 @@ def run(count=None, tz_count=None, world_count=None):
             except Exception as e:
                 errors.append(f'{label}: kuunda post kumeshindikana ({type(e).__name__})')
 
-    return {'created': created, 'skipped': skipped, 'errors': errors}
+    return {'created': created, 'skipped': skipped, 'errors': errors,
+            'sources': dict(LAST_SOURCE_COUNTS)}
 
 
 def run_and_notify(count=None, tz_count=None, world_count=None):
