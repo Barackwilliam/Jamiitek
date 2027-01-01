@@ -173,6 +173,7 @@ Inaendelea:
 ## 🐛 Bugs zinazojulikana
 - `NewsSitemapNeverEmptyTest.test_quiet_days_keep_the_newest_post` inafeli hata kwenye main (Des 14 2026): inategemea tarehe.
 - Maandishi ya DB (Services, Hero slides) yaliyoandikwa kwa mkono yanaweza kuwa na bei za zamani; migration 0072 ilirekebisha zilizojulikana (website 450,000, JamiiBot 5,000). Ukibadilisha bei, angalia admin pia.
+- Tests 3 zinashindwa kwenye `main` (BentoBillingTest, NewsSitemapNeverEmptyTest, MessageLimitTest expired plan) — zinaonekana kutegemea tarehe; hazihusiani na audit log.
 - Bei kwenye ukurasa wa Services zinatoka DB (`Service`) — huenda zimepitwa na wakati.
 - Screenshots za portfolio za zamani (Sep 2026) ni PNG ~500KB kila moja; homepage inapakia ~5MB. Rekebisho: Manage → Punguza picha → "Punguza sasa" (superuser; inaendesha `optimize_images --apply` nyuma, kwa sababu Render free plan haina Shell; faili za zamani hazifutwi).
 - Kazi 4 za portfolio ziko chini (Agrohub, Mudandaza — suspended; kilimocom.ct.ws — error; nalalahouse.com — domain imeisha): ondoa `is_featured` admin au zirudishe hewani.

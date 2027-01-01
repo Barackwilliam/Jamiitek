@@ -258,37 +258,23 @@ def infra_credential_fields(request):
 @staff_required
 def infra_audit(request):
     """
-    Kumbukumbu za vitendo vya Infrastructure. Swali MOJA kwa ukurasa: safu 60
-    tu (awali 200 kwa mara moja, ~0.6s ndani ya swali moja), zikipangwa kwa
-    siku, na vichujio vya aina + utafutaji.
+    Audit log ya mfumo mzima: Infrastructure, wateja, malipo, logins, Admin, kila
+    kitendo cha staff ndani ya Manage, barua na Credentials (apps/audit_feed.py).
+    Safu 60 kwa ukurasa, zimepangwa kwa siku; "Za zamani zaidi" inatumia muda
+    wa safu ya mwisho (`kabla`).
     """
-    from django.db.models import Q
+    from datetime import timedelta
+    from apps import audit_feed
     q = (request.GET.get('q') or '').strip()
     kind = (request.GET.get('aina') or '').strip()
-    qs = (IntegrationAuditLog.objects.select_related('user', 'website')
-          .only('created_at', 'action', 'ip_address', 'detail', 'user__username',
-                'website__name'))
-    if kind in AUDIT_KINDS:
-        qs = qs.filter(action__icontains=AUDIT_KINDS[kind]['match'])
-    if q:
-        qs = qs.filter(Q(action__icontains=q) | Q(user__username__icontains=q)
-                       | Q(website__name__icontains=q) | Q(ip_address__icontains=q))
-    try:
-        page = max(1, int(request.GET.get('ukurasa') or 1))
-    except ValueError:
-        page = 1
-    size = 60
-    rows = list(qs[(page - 1) * size: page * size + 1])
-    more = len(rows) > size
-    rows = rows[:size]
-    for r in rows:
-        r.kind = audit_kind(r.action)
-        r.summary = audit_summary(r.detail)
-    from datetime import timedelta
+    if kind not in audit_feed.KINDS:
+        kind = ''
+    before = audit_feed.parse_before(request.GET.get('kabla'))
+    rows, more = audit_feed.feed(before=before, q=q, kind=kind)
     today = timezone.localdate()
     days = []
     for r in rows:
-        d = timezone.localtime(r.created_at).date()
+        d = timezone.localtime(r['at']).date()
         if not days or days[-1]['day'] != d:
             label = ('Leo' if d == today else 'Jana' if d == today - timedelta(days=1)
                      else d.strftime('%d/%m/%Y'))
@@ -296,8 +282,9 @@ def infra_audit(request):
         days[-1]['rows'].append(r)
     return render(request, 'management/infra_audit.html', {
         'title': 'Audit log', 'days': days, 'count': len(rows), 'more': more,
-        'page': page, 'q': q, 'kind': kind,
-        'kinds': [(k, v['label'], v['icon']) for k, v in AUDIT_KINDS.items()],
+        'older': rows[-1]['at'].isoformat() if more and rows else '',
+        'paged': bool(before), 'q': q, 'kind': kind,
+        'kinds': [(k, v[0], v[1]) for k, v in audit_feed.KINDS.items()],
     })
 
 

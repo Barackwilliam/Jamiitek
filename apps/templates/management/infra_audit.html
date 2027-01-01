@@ -73,7 +73,7 @@
   <div class="au-hero">
     <div>
       <h1>Audit log</h1>
-      <p>Kila kitendo cha Infrastructure: nani alifanya nini, lini na kwenye project gani.</p>
+      <p>Kila kinachofanyika kwenye mfumo: staff, wateja, malipo, barua, logins, Infrastructure na Credentials.</p>
     </div>
     <span class="au-count"><i class="fas fa-clipboard-list"></i> {{ count }} {% if more %}za karibuni{% else %}vitendo{% endif %}</span>
   </div>
@@ -81,7 +81,7 @@
   <form class="au-bar" method="get" action="">
     <label class="au-search">
       <i class="fas fa-magnifying-glass"></i>
-      <input type="search" name="q" value="{{ q }}" placeholder="Tafuta kitendo, mtu, project au IP" aria-label="Tafuta">
+      <input type="search" name="q" value="{{ q }}" placeholder="Tafuta kitendo, mtu, email, project au IP" aria-label="Tafuta">
       {% if kind %}<input type="hidden" name="aina" value="{{ kind }}">{% endif %}
       <button type="submit">Tafuta</button>
     </label>
@@ -100,15 +100,15 @@
     <div class="au-row t-{{ l.kind.tone }}">
       <div class="au-ic"><i class="{{ l.kind.icon }}"></i></div>
       <div class="au-main">
-        <div class="au-what">{{ l.kind.label }} <span class="au-code">{{ l.action }}</span></div>
+        <div class="au-what">{% if l.link %}<a href="{{ l.link }}" style="color:inherit;text-decoration:none">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %} <span class="au-code">{{ l.kind.label }}</span></div>
         {% if l.summary %}<div class="au-sum" title="{{ l.summary }}">{{ l.summary }}</div>{% endif %}
         <div class="au-meta">
-          <span><i class="au-av">{% if l.user %}{{ l.user.username|first|upper }}{% else %}S{% endif %}</i>{{ l.user.username|default:"Mfumo" }}</span>
-          {% if l.website %}<span><i class="fas fa-globe"></i>{{ l.website.name }}</span>{% endif %}
-          {% if l.ip_address %}<span><i class="fas fa-location-dot"></i>{{ l.ip_address }}</span>{% endif %}
+          <span><i class="au-av">{{ l.who|first|upper }}</i>{{ l.who }}{% if l.who_kind == 'customer' %} · mteja{% endif %}</span>
+          {% if l.where %}<span><i class="fas fa-globe"></i>{{ l.where }}</span>{% endif %}
+          {% if l.ip %}<span><i class="fas fa-location-dot"></i>{{ l.ip }}</span>{% endif %}
         </div>
       </div>
-      <div class="au-time">{{ l.created_at|date:"H:i" }}</div>
+      <div class="au-time">{{ l.at|date:"H:i" }}</div>
     </div>
     {% endfor %}
   </div>
@@ -119,10 +119,10 @@
   </div>
   {% endfor %}
 
-  {% if page > 1 or more %}
+  {% if paged or more %}
   <div class="au-pager">
-    {% if page > 1 %}<a href="?ukurasa={{ page|add:'-1' }}{% if kind %}&amp;aina={{ kind }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"><i class="fas fa-arrow-left"></i> Mpya zaidi</a>{% else %}<span></span>{% endif %}
-    {% if more %}<a href="?ukurasa={{ page|add:'1' }}{% if kind %}&amp;aina={{ kind }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Za zamani zaidi <i class="fas fa-arrow-right"></i></a>{% endif %}
+    {% if paged %}<a href="?{% if kind %}aina={{ kind }}&amp;{% endif %}{% if q %}q={{ q|urlencode }}{% endif %}"><i class="fas fa-arrow-up"></i> Za karibuni</a>{% else %}<span></span>{% endif %}
+    {% if more %}<a href="?kabla={{ older|urlencode }}{% if kind %}&amp;aina={{ kind }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Za zamani zaidi <i class="fas fa-arrow-right"></i></a>{% endif %}
   </div>
   {% endif %}
 </div>

@@ -41,6 +41,7 @@ DEFAULT_RULES = {
     'website_suspended':  ('instant', 'Website suspended'),
     'website_restored':   ('instant', 'Website restored'),
     'staff_login':        ('digest',  'Staff signed in'),
+    'manage_action':      ('off',     'Any action staff take inside Manage (shown in Audit log)'),
     # Mfumo
     'payment_failed':     ('instant', 'Payment failed or reversed'),
     'bot_disconnected':   ('instant', 'JamiiBot disconnected from WhatsApp'),
@@ -62,9 +63,43 @@ class CurrentUserMiddleware:
     def __call__(self, request):
         _local.request = request
         try:
-            return self.get_response(request)
+            response = self.get_response(request)
+            record_manage_action(request, response)
+            return response
         finally:
             _local.request = None
+
+
+# Vitendo vya Manage visivyorekodiwa hapa: vina kumbukumbu zao (Credentials → VaultLog)
+# au ni kelele (login, 2FA, maombi ya nyuma ya ukurasa)
+_SKIP_MANAGE = ('vault_unlock', 'vault_lock', 'vault_reveal', 'manage_login', 'manage_logout')
+
+
+def record_manage_action(request, response):
+    """Kila POST ya staff ndani ya /manage/ inaingia kwenye Audit log (mode 'off': haitumi email)."""
+    try:
+        if request.method != 'POST' or not request.path.startswith('/manage/'):
+            return
+        user = getattr(request, 'user', None)
+        if not (user and user.is_authenticated and (user.is_staff or user.is_superuser)):
+            return
+        if getattr(response, 'status_code', 500) >= 400:
+            return
+        match = getattr(request, 'resolver_match', None)
+        name = (match.url_name if match else '') or ''
+        if name in _SKIP_MANAGE or 'login' in name:
+            return
+        label = (name or request.path.strip('/').split('/')[-1] or 'manage').replace('_', ' ').strip().capitalize()
+        rows = [('Ukurasa', request.path)]
+        if match and match.kwargs:
+            rows.append(('Kitu', ', '.join(f'{k}={v}' for k, v in match.kwargs.items())))
+        fwd = request.META.get('HTTP_X_FORWARDED_FOR', '')
+        ip = fwd.split(',')[0].strip() or request.META.get('REMOTE_ADDR', '')
+        if ip:
+            rows.append(('IP', ip))
+        record('manage_action', label, rows=rows, link=request.path, actor=user)
+    except Exception:
+        logger.exception('Kitendo cha Manage hakikurekodiwa')
 
 
 def current_request():

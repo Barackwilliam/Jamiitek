@@ -190,8 +190,42 @@ class AuditLogPageTest(_Staff):
         html = self.client.get('/manage/infra/audit/?q=ssl').content.decode()
         self.assertFalse('restart_failed' in html, 'restart_failed')
 
-    def test_one_query(self):
-        self.assertLessEqual(len(self.queries('/manage/infra/audit/')), 1)
+    def test_query_moja_kwa_kila_chanzo(self):
+        # Vyanzo 4 (Infrastructure, matukio, barua, Credentials): swali moja kila kimoja
+        self.assertLessEqual(len(self.queries('/manage/infra/audit/')), 4)
+
+    def test_kila_kinachofanyika_kinaonekana(self):
+        from apps.activity import record
+        from apps.models import EmailLog, VaultLog
+        record('payment_completed', 'Asha Mussa paid TZS 25,000', actor='system')
+        EmailLog.objects.create(to_email='fedrick@example.com', subject='Invoice INV-9', status='blocked')
+        VaultLog.objects.create(user=self.boss, action='view', label='Render (Backend hosting)')
+        html = self.client.get('/manage/infra/audit/').content.decode()
+        for text in ('Asha Mussa paid TZS 25,000', 'Invoice INV-9', 'fedrick@example.com',
+                     'Render (Backend hosting)', 'SSL ya site inaisha'):
+            self.assertIn(text, html)
+        html = self.client.get('/manage/infra/audit/?aina=money').content.decode()
+        self.assertIn('Asha Mussa', html)
+        self.assertNotIn('Invoice INV-9', html)
+        html = self.client.get('/manage/infra/audit/?q=fedrick').content.decode()
+        self.assertIn('Invoice INV-9', html)
+        self.assertNotIn('Asha Mussa', html)
+
+    def test_kitendo_cha_staff_ndani_ya_manage_kinarekodiwa(self):
+        from apps.models import ActivityEvent
+        r = self.client.post('/manage/company-documents/', {'title': ''})   # fomu tupu -> redirect
+        self.assertLess(r.status_code, 400)
+        e = ActivityEvent.objects.get(action='manage_action')
+        self.assertEqual(e.mode, 'off')                    # haitumi email kwa mmiliki
+        self.assertEqual(e.actor_kind, 'staff')
+        self.assertIn('Company docs', self.client.get('/manage/infra/audit/?aina=staff').content.decode())
+
+    def test_zamani_zaidi_cursor(self):
+        from apps import audit_feed
+        rows, more = audit_feed.feed(size=2)
+        self.assertTrue(more)
+        older, _ = audit_feed.feed(before=rows[-1]['at'], size=10)
+        self.assertTrue(all(r['at'] < rows[-1]['at'] for r in older))
 
 
 class TogetherTest(TestCase):
