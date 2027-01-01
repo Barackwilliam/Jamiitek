@@ -119,6 +119,8 @@ INSTALLED_APPS = [
 # akaunti kwenye /manage/infra/ pekee — si kupakia.
 
 MIDDLEWARE = [
+    # HEAD = headers tu, bila mwili (gunicorn inatuma ukurasa mzima) — apps/head_requests.py
+    'apps.head_requests.HeadRequestBodyMiddleware',
     # Inapima kila ombi (Server-Timing kwa staff, "[slow]" kwenye logs) — apps/speed.py
     'apps.speed.RequestTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
@@ -258,6 +260,27 @@ STATIC_ROOT         = BASE_DIR / 'staticfiles'
 # Django 5.1 REMOVED the old STATICFILES_STORAGE setting. Leaving it here did
 # nothing at all — no manifest, no compression, no cache-busting — and Django
 # gave no warning about it. STORAGES is the replacement.
+# Faili za static zenye hash (css/js/fonts kupitia {% static %}) tayari zinapewa
+# na WhiteNoise "max-age=315360000, immutable". Zisizo na hash (picha zinazoitwa
+# kwa jina lake halisi, mfano /static/images/og-image.jpg au picha za blog)
+# zilikuwa sekunde 60 tu, hivyo Cloudflare ilizirudia Render kila dakika.
+# Sasa siku 1: Cloudflare na browser zinazishika. Ukibadilisha picha kwa jina
+# lile lile, futa cache yake Cloudflare (Caching > Purge) au subiri siku 1.
+WHITENOISE_MAX_AGE = 0 if DEBUG else int(os.getenv('WHITENOISE_MAX_AGE', str(24 * 3600)))
+
+
+def _static_headers(headers, path, url):
+    """PDF ya company profile (/static/profile/*.pdf) inapakuliwa kama faili lenye
+    jina safi (bila hash), hata ikitoka kwenye cache ya Cloudflare."""
+    import re as _re
+    if url.startswith('/static/profile/') and url.endswith('.pdf'):
+        name = _re.sub(r'\.[0-9a-f]{12}\.pdf$', '.pdf', url.rsplit('/', 1)[-1])
+        name = name.replace('-SW.pdf', '-Kiswahili.pdf')
+        headers['Content-Disposition'] = f'attachment; filename="{name}"'
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _static_headers
+
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',

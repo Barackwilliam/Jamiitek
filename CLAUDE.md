@@ -128,12 +128,12 @@ Mstari mmoja kwa kila uamuzi; maelezo kamili (sababu, files, tarehe, maneno ya m
 - Kasi: lengo la mmiliki "Kila page kwenye mfumo mzima wa JamiiTek ifunguke chini ya sekunde 0.8" (Des 16); kurasa za umma kutoka RAM (`apps/page_cache.py`), panel `panel_cache` stale-while-revalidate (`apps/speed.py`); `[slow]` kwenye logs = > 0.8s; `PAGE_CACHE=off` inazima.
 - Seva Render Oregon + DB Supabase Stockholm (~0.2s kwa swali): mmiliki alisema "Tuache" (Des 16), tusihamishe region.
 - DB: `DB_PORT=6543` (transaction pooler) imewekwa Render Des 24 kwa "Weka" ya mmiliki (kurudisha = 5432); `jamiitek/db_pool.py` inazima server-side cursors; usitumie `SET`/advisory locks/LISTEN; `page_cache` inajenga nyuma kurasa 2 tu (`PAGE_CACHE_MAX_REFRESHES`).
-- Bandwidth ya Render free (5GB/mwezi): PDF na static zipite Cloudflare (cache), HEAD isitume mwili. Mabadiliko haya yako PR #246 (haijaunganishwa).
+- Bandwidth ya Render free (5GB/mwezi, Des 31): `apps/head_requests.py` ni middleware ya KWANZA (gunicorn inatuma mwili kwa HEAD; UptimeRobot ~28MB/siku); `/company-profile/pdf/` → 302 kwa `/static/profile/…<hash>.pdf` (Cloudflare inaihifadhi, jina safi kutoka `settings._static_headers`); `WHITENOISE_MAX_AGE` siku 1 (picha ya jina lile lile ikibadilika, purge Cloudflare). Usirudishe FileResponse ya PDF.
 - `jamiitek.onrender.com` na `jamiitek.com` → 301 `www.jamiitek.com` (`apps/seo/canonical_host.py`); webhooks/API/cron/tasks/pay/bridge/admin/manage/portal/POST HAZIELEKEZWI. Njia mpya ya mashine → `SKIP_PREFIXES`.
 - Kila huduma kuu ina ukurasa EN + SW (`apps/seo/landing.py`, hreflang + schema); Kiingereza ni default. Ongeza huduma hapo, si template mpya.
 - Company profile: brochure ya kurasa 11 "design D", EN + SW; PDF zinatengenezwa (`build_profile_pdf`) na kuwekwa git; timu (majina/picha) HAIONYESHWI tena (mmiliki Des 22).
 - Nyaraka za kampuni ziko DB (`CompanyDocument`), si bucket (ya umma) wala git.
-- Picha & Faili za wateja (`apps/client_files_views.py`, `ClientFile`): bucket ya SIRI ya Supabase, staff tu kupitia Django; tahadhari ya storage 80/90/95% (`apps/storage_usage.py`); picha moja tu inafunguliwa kwa wakati (RAM 512MB).
+- Picha & Faili za wateja (`apps/client_files_views.py`, `ClientFile`): bucket ya SIRI ya Supabase, staff tu kupitia Django (kuangalia picha/PDF = redirect kwa link ya muda ya Supabase, kupakua kunapita Django); tahadhari ya storage 80/90/95% (`apps/storage_usage.py`); picha moja tu inafunguliwa kwa wakati (RAM 512MB).
 - Sehemu ya siri (`apps/client_vault_views.py`): `ClientFile.hidden`, `ClientFile.objects` haizioni kamwe; inafunguliwa kwa namba (hash `FileVaultPin`) kwenye Tafuta; mmiliki anaiweka mwenyewe `/manage/files/siri/namba/`, isitumwe kwa Claude.
 - Credentials za wateja (`apps/vault_*.py`): superuser tu, `FERNET_KEY`, 2FA kufungua dak 15, `VaultLog`, hakuna export.
 - Fomu `/fomu/chatbot-shule/`: hakuna sehemu ya lazima, haisemi "hiari"; majibu kwanza, faili baadaye. Usitumie `data-count` kwenye kurasa za `site/`.
@@ -164,9 +164,9 @@ Imekamilika (orodha kamili: `docs/claude/MAAMUZI-KAMILI.md`):
 - Tovuti ya umma EN/SW yenye kurasa 8 za huduma kwa SEO, blog (makala za Kiswahili + newsroom), redirect ya www, kasi ~0.4s kutoka Tanzania
 - Manage: invoices, risiti, mikataba, proposals, company profile EN/SW (web + PDF), Company Documents, Picha & Faili (+ sehemu ya siri), Credentials, Salamu za sikukuu, Punguza picha, Scan/Wateja/Studio
 - JamiiBot: vifurushi + Pesapal (TZS/USD), dashibodi mpya (design 3 × rangi 4), wizard, inbox, livechat, tickets, triggers, visitors, CRM, maarifa kutoka tovuti/faili, picha
+- Bandwidth ya Render imepunguzwa (PR #246, Jan 1 2027): HEAD bila mwili, PDF ya company profile kupitia Cloudflare, picha za Picha & Faili kwa link ya Supabase; hatua 4 za Cloudflare (proxy, SSL Full strict, Cache Rule `/static/`, Tiered Cache) ni za mmiliki
 - Fomu za `/feedback/` na `/fomu/chatbot-shule/`; timu ya AI (Grace n.k.) yenye vionjo vya social na Dawati la Jamii
 Inaendelea:
-- PR #246 (branch `claude/bandwidth-cloudflare`): HEAD bila mwili, PDF ya company profile → static kupitia Cloudflare, `WHITENOISE_MAX_AGE` siku 1, picha za Picha & Faili kwa signed URL ya Supabase. Tests hazijaendeshwa; merge inasubiri ndiyo ya mmiliki
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod); kuthibitisha channel ya YouTube
 - PDF za company profile zinaweza bado kusema JamiiBot TZS 15,000 (haijathibitishwa tena) — tengeneza upya kama ndivyo
 

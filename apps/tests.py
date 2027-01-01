@@ -1840,13 +1840,15 @@ class CompanyProfileBrochureTest(TestCase):
             self.assertIn(text, html, text)
         self.assertNotIn('Service Offering', html)
 
-    def test_swahili_pdf_is_the_bundled_swahili_brochure(self):
+    @mock.patch('apps.docs_views._bundled_brochure_url', return_value=None)   # njia ya akiba (bila static)
+    def test_swahili_pdf_is_the_bundled_swahili_brochure(self, _url):
         r = self.client.get('/company-profile/pdf/?lang=sw')
         self.assertEqual(r['Content-Type'], 'application/pdf')
         self.assertIn('Kiswahili', r['Content-Disposition'])
         self.assertTrue(b''.join(r.streaming_content).startswith(b'%PDF'))
 
-    def test_pdf_download_is_the_bundled_brochure(self):
+    @mock.patch('apps.docs_views._bundled_brochure_url', return_value=None)   # njia ya akiba (bila static)
+    def test_pdf_download_is_the_bundled_brochure(self, _url):
         r = self.client.get('/company-profile/pdf/')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r['Content-Type'], 'application/pdf')
@@ -1860,6 +1862,31 @@ class CompanyProfileBrochureTest(TestCase):
         side = html[html.find('<aside class="side'):html.find('</aside>')]
         self.assertIn('href="/company-profile/"', side)
         self.assertIn('Company Profile', side)
+
+    def test_production_pdf_redirects_to_cached_static_file(self):
+        # Des 31 2026: PDF (~3MB) ilikuwa inatoka Render kila mara crawler
+        # ikiipakua. Sasa ni /static/... yenye hash ambayo Cloudflare inaihifadhi.
+        from django.contrib.staticfiles.storage import staticfiles_storage
+        with mock.patch.object(staticfiles_storage, 'exists', return_value=True), \
+                mock.patch.object(staticfiles_storage, 'url',
+                                  side_effect=lambda n: '/static/' + n.replace('.pdf', '.0123456789ab.pdf')):
+            r = self.client.get('/company-profile/pdf/?lang=sw')
+            self.assertEqual(r.status_code, 302)
+            self.assertEqual(r['Location'], '/static/profile/JamiiTek-Company-Profile-SW.0123456789ab.pdf')
+            r = self.client.get('/company-profile/pdf/')
+            self.assertEqual(r['Location'], '/static/profile/JamiiTek-Company-Profile.0123456789ab.pdf')
+
+    def test_static_pdf_downloads_with_clean_name(self):
+        from jamiitek.settings import _static_headers
+        h = {}
+        _static_headers(h, '/x', '/static/profile/JamiiTek-Company-Profile-SW.0123456789ab.pdf')
+        self.assertEqual(h['Content-Disposition'], 'attachment; filename="JamiiTek-Company-Profile-Kiswahili.pdf"')
+        h = {}
+        _static_headers(h, '/x', '/static/profile/JamiiTek-Company-Profile.0123456789ab.pdf')
+        self.assertEqual(h['Content-Disposition'], 'attachment; filename="JamiiTek-Company-Profile.pdf"')
+        h = {}
+        _static_headers(h, '/x', '/static/css/jt-site.0123456789ab.css')
+        self.assertEqual(h, {})
 
     def test_pdf_url_override_redirects(self):
         self.profile.brochure_pdf_url = 'https://cdn.example.com/profile.pdf'
