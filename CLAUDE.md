@@ -163,9 +163,9 @@ Imekamilika (orodha kamili: `docs/claude/MAAMUZI-KAMILI.md`):
 - Tovuti ya umma EN/SW yenye kurasa 8 za huduma kwa SEO, blog (makala za Kiswahili + newsroom), redirect ya www, kasi ~0.4s kutoka Tanzania
 - Manage: invoices, risiti, mikataba, proposals, company profile EN/SW (web + PDF), Company Documents, Picha & Faili (+ sehemu ya siri), Credentials, Salamu za sikukuu, Punguza picha, Scan/Wateja/Studio
 - JamiiBot: vifurushi + Pesapal (TZS/USD), dashibodi mpya (design 3 × rangi 4), wizard, inbox, livechat, tickets, triggers, visitors, CRM, maarifa kutoka tovuti/faili, picha
+- Bandwidth ya Render imepunguzwa (PR #246, Jan 1 2027): HEAD bila mwili, PDF ya company profile kupitia Cloudflare, picha za Picha & Faili kwa link ya Supabase; hatua 4 za Cloudflare (proxy, SSL Full strict, Cache Rule `/static/`, Tiered Cache) ni za mmiliki
 - Fomu za `/feedback/` na `/fomu/chatbot-shule/`; timu ya AI (Grace n.k.) yenye vionjo vya social na Dawati la Jamii
 Inaendelea:
-- PR #246 (branch `claude/bandwidth-cloudflare`): HEAD bila mwili, PDF ya company profile → static kupitia Cloudflare, `WHITENOISE_MAX_AGE` siku 1, picha za Picha & Faili kwa signed URL ya Supabase. Tests 1153: zote zinapita isipokuwa `test_quiet_days_keep_the_newest_post` (bug ya zamani, iko hapa chini); merge inasubiri ndiyo ya mmiliki
 - Mmiliki kupakia cheti cha BRELA kwenye Company Documents (prod); kuthibitisha channel ya YouTube
 - PDF za company profile zinaweza bado kusema JamiiBot TZS 15,000 (haijathibitishwa tena) — tengeneza upya kama ndivyo
 
