@@ -138,6 +138,7 @@ Mstari mmoja kwa kila uamuzi; maelezo kamili (sababu, files, tarehe, maneno ya m
 - Credentials za wateja (`apps/vault_*.py`): superuser tu, `FERNET_KEY`, 2FA kufungua dak 15, `VaultLog`, hakuna export.
 - Fomu `/fomu/chatbot-shule/`: hakuna sehemu ya lazima, haisemi "hiari"; majibu kwanza, faili baadaye. Usitumie `data-count` kwenye kurasa za `site/`.
 - Newsletter: JS ya footer tu, ≥2s, kikomo kwa IP; spam inajibiwa "ok" bila kuhifadhi.
+- Fomu ya kusanidi JamiiBot `/chatbot/setup/` (mmiliki Jan 1 2027, alichagua "B · Swali moja kwa wakati" kati ya miundo 3): hatua 1 = maswali 6, moja kwa skrini (kadi za lugha/mtindo zenye mfano), kitufe cha Endelea chini, kompyuta ina upande wa chapa + simu ya hakikisho; bila JS maswali yote yanaonekana. Sehemu na `action` za fomu hazijabadilika.
 - Homepage (mmiliki Des 24): hero ya asili ibaki; kadi za bluu "Bluu ya chapa" (`.bleed`), simu "Bluu laini" (2A), kompyuta "Pande mbili" (A); AI core "B + B1"; ramani ya JamiiLite "kioo 3D"; card ya Website "Hatua 4"; card 8 za huduma: simu A, kompyuta B. Usibadilishe bila agizo.
 - Blog (mmiliki Jan 1 2027: "ivutie zaidi" ya The Citizen): mtindo wa gazeti, vichwa serif nzito, ticker nyeusi, "In the headlines" = kadi za picha kubwa, "Latest" kadi ya krimu; makala isiyo na picha inapata jalada lililoundwa (`blog/_cover.html`, rangi `cover_hue`), KAMWE herufi moja; picha iliyoshindwa = rangi, si alt iliyovunjika. Picha hazikatwi: umbo likitofautiana >8% na kisanduku, `.fit` (contain + nakala iliyofifishwa nyuma, JS ya `_styles.html`); picha kuu ya makala = umbo lake halisi.
 - Footer/`sameAs`: akaunti za JamiiTek tu (FB, IG, TikTok, YouTube `@jamiitek`, WhatsApp); GitHub ya mmiliki iliondolewa, usiirudishe.
@@ -164,7 +165,7 @@ Imekamilika (orodha kamili: `docs/claude/MAAMUZI-KAMILI.md`):
 - Salamu ya Mwaka Mpya 2027 (fataki + kadi, SW/EN, mara moja kwa kila kikao, inajifunga baada ya sekunde 8): `apps/static/js/newyear.js` + `includes/newyear.html` (base.html, site/base.html, ukurasa wa JamiiBot; si proposal_preview, Manage wala portal). Template inaipakia tarehe 1-7 Jan 2027 tu (saa za EAT, wiki 1 kwa ombi la mmiliki), JS inajizima 8 Jan 00:00 EAT; ondoa baada ya hapo.
 - Tovuti ya umma EN/SW yenye kurasa 8 za huduma kwa SEO, blog (makala za Kiswahili + newsroom), redirect ya www, kasi ~0.4s kutoka Tanzania
 - Manage: invoices, risiti, mikataba, proposals, company profile EN/SW (web + PDF), Company Documents, Picha & Faili (+ sehemu ya siri), Credentials, Salamu za sikukuu, Punguza picha, Scan/Wateja/Studio
-- JamiiBot: vifurushi + Pesapal (TZS/USD), dashibodi mpya (design 3 × rangi 4), wizard, inbox, livechat, tickets, triggers, visitors, CRM, maarifa kutoka tovuti/faili, picha
+- JamiiBot: vifurushi + Pesapal (TZS/USD), dashibodi mpya (design 3 × rangi 4), wizard ya swali moja kwa wakati (Jan 1 2027), inbox, livechat, tickets, triggers, visitors, CRM, maarifa kutoka tovuti/faili, picha
 - Bandwidth ya Render imepunguzwa (PR #246, Jan 1 2027): HEAD bila mwili, PDF ya company profile kupitia Cloudflare, picha za Picha & Faili kwa link ya Supabase; hatua 4 za Cloudflare (proxy, SSL Full strict, Cache Rule `/static/`, Tiered Cache) ni za mmiliki
 - Fomu za `/feedback/` na `/fomu/chatbot-shule/`; timu ya AI (Grace n.k.) yenye vionjo vya social na Dawati la Jamii
 Inaendelea:

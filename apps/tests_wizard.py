@@ -229,3 +229,47 @@ class BoldFillsScreenTest(TestCase):
         self.client.cookies['jb_look'] = 'bold.royal'
         html = self.client.get('/chatbot/website/').content.decode()
         self.assertIn('html,html[data-design]{--sbw:0px; --top:58px}', html)
+
+
+class OneQuestionAtATimeTest(TestCase):
+    """William (Jan 1 2027) alichagua muundo "B · Swali moja kwa wakati" kwa fomu ya kusanidi."""
+
+    def setUp(self):
+        caches['fast'].clear()
+        self.user = User.objects.create_user('juma_q', 'jq@example.com', 'Sahihi-Kabisa-2026')
+        self.cb = ChatbotClient.objects.create(user=self.user, full_name='Juma', business_name='Duka',
+                                               email='jq@example.com', ui_language='sw')
+        self.client.force_login(self.user)
+
+    def test_step1_has_six_questions_with_every_field(self):
+        html = self.client.get('/chatbot/setup/').content.decode()
+        for n in range(6):
+            self.assertIn(f'data-q="{n}"', html)
+        self.assertNotIn('data-q="6"', html)
+        for name in ('business_name', 'bot_name', 'description', 'whatsapp_number', 'language', 'tone'):
+            self.assertIn(f'name="{name}"', html)
+        # Lugha na mtindo ni kadi zenye mfano wa jibu la bot
+        self.assertIn('class="card"', html)
+        self.assertIn('Shikamoo. Tafadhali eleza', html)
+        # Bila JS maswali yote yanaonekana; JS ndiyo inaficha yasiyo ya sasa
+        self.assertIn("html.js #f1 .q:not(.on){display:none}", html)
+
+    def test_new_words_are_in_swahili(self):
+        html = self.client.get('/chatbot/setup/').content.decode()
+        for text in ('Biashara yako inaitwaje?', 'Bot yako iitwe nani?', 'Bot ijibu kwa lugha gani?',
+                     'Iongee kwa mtindo gani?', 'Au anza na mfano', 'Ruka'):
+            self.assertIn(text, html)
+
+    def test_server_error_opens_on_the_question_with_the_error(self):
+        r = self.client.post('/chatbot/setup/', {'action': 'save_step1', 'bot_name': 'Amina', 'business_name': 'Duka',
+                                                 'description': 'Saruji', 'whatsapp_number': '12'})
+        self.assertEqual(r.status_code, 400)
+        self.assertContains(r, 'class="q field bad" data-q="3"', status_code=400)
+        self.assertContains(r, 'value="Amina"', status_code=400)
+
+    def test_launch_summary_names_language_and_tone(self):
+        BotConfig.objects.create(client=self.cb, bot_name='Amina', business_name='Duka la Juma',
+                                 description='Saruji', language='en', tone='formal')
+        html = self.client.get('/chatbot/setup/?step=3').content.decode()
+        self.assertIn('Kiingereza · Rasmi sana', html)
+        self.assertIn('data-go="1" data-q="4"', html)
