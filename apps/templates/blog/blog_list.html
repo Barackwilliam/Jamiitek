@@ -29,10 +29,14 @@
 .front{padding:26px 0 10px}
 .top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.12fr) 300px;gap:32px;align-items:start}
 .lead .frame{aspect-ratio:16/10;margin-bottom:16px}
-.lead .hl{font-size:clamp(28px,3.3vw,46px);line-height:1.08;margin:12px 0 12px}
+.lead .hl{font-size:clamp(30px,3.4vw,48px);line-height:1.06;margin:14px 0 12px;letter-spacing:-.8px}
 .lead p{font-family:var(--serif);font-size:18px;line-height:1.55;color:var(--ink2);margin:0 0 14px}
-.stack .li:first-child{padding-top:0}
-.stack .li .hl{font-size:21px}
+.stack{display:flex;flex-direction:column;gap:26px}
+.stack-h{display:none}
+.hcard{display:block}
+.hcard .frame{aspect-ratio:16/10;margin-bottom:12px}
+.hcard .hl{font-size:21px;margin:10px 0 8px}
+.rt{text-transform:none;letter-spacing:0;font-weight:500}
 .sections{padding:10px 0}
 .sec{margin:40px 0 0}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
@@ -40,7 +44,10 @@
 .card .hl{font-size:19px;margin:9px 0 8px}
 .card p{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .more{margin:46px 0 0}
-.more-list{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 22px}
+.more-list{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;background:#fdf6ec;border:1px solid #f0e2cc;border-radius:8px;padding:6px 26px;position:relative}
+.more-list::before{content:"";position:absolute;left:26px;right:26px;top:0;height:4px;background:linear-gradient(90deg,#13294b 45%,#d9d4cc 45%);border-radius:0 0 3px 3px}
+.more-list .li .hl{font-size:21px;font-weight:600}
+.more-list .li{border-bottom-color:#eadcc6}
 .results-head{padding:30px 0 6px}
 .results-head h1{font-family:var(--serif);font-size:clamp(28px,4vw,40px);font-weight:700;color:var(--ink);margin:0 0 6px}
 .results-head p{color:var(--muted);margin:0}
@@ -65,18 +72,22 @@
 @media(max-width:600px){
   .front{padding-top:14px}
   .lead .frame{margin:0 -14px 14px;border-radius:0;aspect-ratio:4/3}
-  .lead .hl{font-size:29px}
+  .lead .hl{font-size:34px}
   .lead p{font-size:16.5px}
-  .stack{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 14px}
-  .stack .li:first-child{padding-top:14px}
-  .stack .li .hl{font-size:17px}
+  .stack{gap:30px;margin-top:10px}
+  .stack-h{display:flex;margin-bottom:-6px}
+  .hcard .frame{aspect-ratio:16/10}
+  .hcard .hl{font-size:27px;line-height:1.1;letter-spacing:-.6px}
+  .lead .meta,.hcard .meta{font-size:12px}
   /* Sehemu za category: swipe kwa usawa kwenye simu */
   .grid4{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -14px;padding:0 14px 6px;scrollbar-width:none}
   .grid4::-webkit-scrollbar{display:none}
   .grid4 .card{flex:0 0 78%;scroll-snap-align:start}
   .sec{margin-top:32px}
   .sec-h h2{font-size:21px}
-  .more-list,.results-list{padding:2px 14px}
+  .results-list{padding:2px 14px}
+  .more-list{padding:8px 16px}.more-list::before{left:16px;right:16px}
+  .more-list .li{grid-template-columns:108px 1fr}.more-list .li .hl{font-size:19px}
 }
 </style>
 {% endblock %}
@@ -95,7 +106,7 @@
           <a href="{% url 'blog_detail' lead.slug %}">
             <div class="frame">
               {% if lead.cover_image %}<img class="img" src="{{ lead.cover_image|img:800 }}"{% with ss=lead.cover_image|srcset:"480,800,1200" %}{% if ss %} srcset="{{ ss }}" sizes="(max-width:860px) 100vw, 45vw"{% endif %}{% endwith %} alt="{{ lead.title }}" width="800" height="500" fetchpriority="high" decoding="async">
-              {% else %}<div class="img ph">{{ lead.category.name|default:"J"|initial }}</div>{% endif %}
+              {% else %}{% include 'blog/_cover.html' with p=lead %}{% endif %}
             </div>
           </a>
           {% if lead.category %}<a class="chip" href="{% url 'blog_list' %}?category={{ lead.category.slug }}">{{ lead.category.name }}</a>{% endif %}
@@ -103,24 +114,23 @@
           <p>{{ lead.excerpt }}</p>
           <div class="meta">
             <span>{{ lead.published_at|ago }}</span><span class="sep">·</span>
-            <span>{{ lead.read_minutes }} min read</span>
+            <span class="rt">{{ lead.read_minutes }} min read</span>
             {% if lead.n_comments %}<span class="sep">·</span><span><i class="fa-solid fa-comment"></i> {{ lead.n_comments }}</span>{% endif %}
           </div>
         </article>
 
-        {# ── Stories 3 ── #}
+        {# ── Stories 3: kadi zenye picha kubwa (kama "In the headlines" ya magazeti) ── #}
         <div class="stack">
+          <div class="sec-h stack-h"><h2>In the headlines</h2></div>
           {% for p in top_stack %}
-          <a class="li" href="{% url 'blog_detail' p.slug %}">
+          <a class="hcard" href="{% url 'blog_detail' p.slug %}">
             <div class="frame">
-              {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:400 }}" alt="{{ p.title }}" width="400" height="250" loading="lazy" decoding="async">
-              {% else %}<div class="img ph" style="font-size:30px">{{ p.category.name|default:"J"|initial }}</div>{% endif %}
+              {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:800 }}"{% with ss=p.cover_image|srcset:"480,800" %}{% if ss %} srcset="{{ ss }}" sizes="(max-width:860px) 100vw, 30vw"{% endif %}{% endwith %} alt="{{ p.title }}" width="800" height="500" loading="lazy" decoding="async">
+              {% else %}{% include 'blog/_cover.html' with p=p %}{% endif %}
             </div>
-            <div>
-              {% if p.category %}<span class="chip">{{ p.category.name }}</span>{% endif %}
-              <h2 class="hl">{{ p.title }}</h2>
-              <div class="meta"><span>{{ p.published_at|ago }}</span><span class="sep">·</span><span>{{ p.read_minutes }} min read</span></div>
-            </div>
+            {% if p.category %}<span class="chip">{{ p.category.name }}</span>{% endif %}
+            <h2 class="hl">{{ p.title }}</h2>
+            <div class="meta"><span>{{ p.published_at|ago }}</span><span class="sep">·</span><span class="rt">{{ p.read_minutes }} min read</span></div>
           </a>
           {% endfor %}
         </div>
@@ -162,7 +172,7 @@
           <a class="card" href="{% url 'blog_detail' p.slug %}">
             <div class="frame">
               {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:400 }}" alt="{{ p.title }}" width="400" height="250" loading="lazy" decoding="async">
-              {% else %}<div class="img ph">{{ p.category.name|default:"J"|initial }}</div>{% endif %}
+              {% else %}{% include 'blog/_cover.html' with p=p %}{% endif %}
             </div>
             <h3 class="hl">{{ p.title }}</h3>
             <p>{{ p.excerpt }}</p>
@@ -177,13 +187,13 @@
     {# ── More stories ── #}
     {% if posts %}
     <section class="more">
-      <div class="sec-h"><h2>More stories</h2></div>
+      <div class="sec-h"><h2>Latest</h2></div>
       <div class="more-list">
         {% for p in posts %}
         <a class="li" href="{% url 'blog_detail' p.slug %}">
           <div class="frame">
             {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:400 }}" alt="{{ p.title }}" width="400" height="250" loading="lazy" decoding="async">
-            {% else %}<div class="img ph" style="font-size:28px">{{ p.category.name|default:"J"|initial }}</div>{% endif %}
+            {% else %}{% include 'blog/_cover.html' with p=p %}{% endif %}
           </div>
           <div>
             {% if p.category %}<span class="chip">{{ p.category.name }}</span>{% endif %}
@@ -218,7 +228,7 @@
           <a class="li" href="{% url 'blog_detail' p.slug %}">
             <div class="frame">
               {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:400 }}" alt="{{ p.title }}" width="400" height="250" loading="lazy" decoding="async">
-              {% else %}<div class="img ph" style="font-size:28px">{{ p.category.name|default:"J"|initial }}</div>{% endif %}
+              {% else %}{% include 'blog/_cover.html' with p=p %}{% endif %}
             </div>
             <div>
               {% if p.category %}<span class="chip">{{ p.category.name }}</span>{% endif %}

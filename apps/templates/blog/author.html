@@ -65,7 +65,7 @@
           <a class="li" href="{% url 'blog_detail' p.slug %}">
             <div class="frame">
               {% if p.cover_image %}<img class="img" src="{{ p.cover_image|img:400 }}" alt="{{ p.title }}" width="400" height="250" loading="lazy" decoding="async">
-              {% else %}<div class="img ph" style="font-size:28px">{{ p.category.name|default:"J"|initial }}</div>{% endif %}
+              {% else %}{% include 'blog/_cover.html' with p=p %}{% endif %}
             </div>
             <div>
               {% if p.category %}<span class="chip">{{ p.category.name }}</span>{% endif %}

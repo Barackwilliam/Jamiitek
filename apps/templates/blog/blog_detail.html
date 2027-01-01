@@ -37,7 +37,9 @@
 .art{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:34px 44px 30px}
 .crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:16px;flex-wrap:wrap}
 .crumbs a:hover{color:var(--blue)}
-.art h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,4.2vw,48px);line-height:1.1;letter-spacing:-.5px;color:var(--ink);margin:14px 0 14px}
+.art h1{font-family:var(--serif);font-weight:700;font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.9px;color:var(--ink);margin:14px 0 14px}
+.dateline{font-size:12.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:-4px 0 16px}
+.dateline span{text-transform:none;letter-spacing:0;font-weight:500}
 .standfirst{font-family:var(--serif);font-size:21px;line-height:1.5;color:var(--ink2);margin:0 0 22px}
 .byline{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:24px}
 .who{display:flex;align-items:center;gap:12px}
@@ -154,7 +156,7 @@ figure.cover figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
 @media(max-width:700px){
   .art-layout{padding-top:14px}
   .art{border:0;border-radius:0;margin:0 -14px;padding:18px 16px 22px}
-  .art h1{font-size:30px}
+  .art h1{font-size:35px}
   .standfirst{font-size:18px}
   .body{font-size:18px;line-height:1.72}
   .body h2{font-size:23px}
@@ -186,6 +188,7 @@ figure.cover figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
           </nav>
 
           <h1>{{ post.title }}</h1>
+          <div class="dateline">{{ post.published_at|date:'l, F d, Y' }} <span>· {{ post.read_minutes }} min read</span></div>
           <p class="standfirst">{{ post.excerpt }}</p>
 
           <div class="byline">
@@ -350,7 +353,7 @@ figure.cover figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
         <a class="card" href="{% url 'blog_detail' r.slug %}">
           <div class="frame">
             {% if r.cover_image %}<img class="img" src="{{ r.cover_image|img:400 }}" alt="{{ r.title }}" width="400" height="250" loading="lazy" decoding="async">
-            {% else %}<div class="img ph">{{ r.category.name|default:"J"|initial }}</div>{% endif %}
+            {% else %}{% include 'blog/_cover.html' with p=r %}{% endif %}
           </div>
           {% if r.category %}<span class="chip">{{ r.category.name }}</span>{% endif %}
           <h3 class="hl">{{ r.title }}</h3>

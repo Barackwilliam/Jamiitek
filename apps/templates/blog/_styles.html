@@ -96,17 +96,17 @@ html,body{overflow-x:clip}
 .bz-search-toggle{display:none;border:0;background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;flex-shrink:0}
 
 /* ── Latest ticker ── */
-.bz-ticker{background:#fff;border-bottom:1px solid var(--line)}
-.bz-ticker .bz-wrap{display:flex;align-items:center;gap:14px;height:42px;overflow:hidden}
-.bz-live{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--ink);white-space:nowrap}
+.bz-ticker{background:#16191e;border-bottom:0}
+.bz-ticker .bz-wrap{display:flex;align-items:center;gap:14px;height:46px;overflow:hidden}
+.bz-live{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:1px;color:#fff;white-space:nowrap}
 .bz-live i{width:8px;height:8px;border-radius:50%;background:#e02424;box-shadow:0 0 0 0 rgba(224,36,36,.5);animation:bzpulse 1.6s infinite}
 @keyframes bzpulse{70%{box-shadow:0 0 0 7px rgba(224,36,36,0)}100%{box-shadow:0 0 0 0 rgba(224,36,36,0)}}
 .bz-tick-viewport{overflow:hidden;flex:1;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent)}
 .bz-tick-track{display:flex;gap:36px;width:max-content;animation:bztick 60s linear infinite}
 .bz-ticker:hover .bz-tick-track{animation-play-state:paused}
-.bz-tick-track a{font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
-.bz-tick-track a:hover{color:var(--blue)}
-.bz-tick-track a::before{content:'▸';color:var(--blue);margin-right:8px}
+.bz-tick-track a{font-size:14.5px;font-weight:500;color:#f1f3f5;white-space:nowrap}
+.bz-tick-track a:hover{color:#7cc0f5}
+.bz-tick-track a::before{content:'▸';color:#4aa8f0;margin-right:8px}
 @keyframes bztick{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.bz-tick-track{animation:none}.bz-live i{animation:none}}
 
@@ -116,11 +116,27 @@ html,body{overflow-x:clip}
 .meta{font-size:11.5px;font-weight:600;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;
   display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .meta .sep{opacity:.5}
-.hl{font-family:var(--serif);font-weight:600;color:var(--ink);letter-spacing:-.2px;line-height:1.14}
+.hl{font-family:var(--serif);font-weight:700;color:var(--ink);letter-spacing:-.35px;line-height:1.12;font-optical-sizing:auto}
 a:hover .hl,.hl a:hover{color:var(--blue)}
 .ph{background:linear-gradient(135deg,#0b4f8a,#0063b1 55%,#3b8fd6);display:flex;align-items:center;justify-content:center;
   color:rgba(255,255,255,.9);font-family:var(--serif);font-size:42px;font-weight:700}
 .img{width:100%;height:100%;object-fit:cover}
+/* Jalada la makala isiyo na picha (_cover.html): rangi ya sehemu, gridi nyembamba, jina la sehemu */
+.cv{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:7% 7% 8%;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,hsl(var(--h) 70% 42% / .95),transparent 60%),
+    linear-gradient(150deg,hsl(var(--h) 62% 20%),hsl(calc(var(--h) + 28) 58% 30%))}
+.cv::before{content:"";position:absolute;inset:0;opacity:.18;
+  background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);
+  background-size:28px 28px;-webkit-mask-image:linear-gradient(200deg,#000,transparent 70%);mask-image:linear-gradient(200deg,#000,transparent 70%)}
+.cv::after{content:"";position:absolute;width:70%;aspect-ratio:1;right:-18%;bottom:-38%;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.22);box-shadow:0 0 0 28px rgba(255,255,255,.04),0 0 0 56px rgba(255,255,255,.03)}
+.cv-brand{position:relative;z-index:1;font:600 clamp(9px,1.1vw,12px)/1 var(--sans);letter-spacing:1.6px;text-transform:uppercase;opacity:.8}
+.cv-brand b{font-weight:800}
+.cv-cat{position:relative;z-index:1;font:700 clamp(17px,2.4vw,34px)/1.05 var(--serif);letter-spacing:-.5px;max-width:85%}
+.li .cv,.mr .cv{padding:10%}.li .cv-brand{display:none}.li .cv-cat{font-size:15px}
+/* Picha iliyoshindwa kupakia: rangi badala ya maandishi ya alt yaliyovunjika */
+.frame.img-failed img.img{visibility:hidden}
+.frame.img-failed{background:linear-gradient(150deg,#0b2d4f,#0063b1)}
 .frame{position:relative;overflow:hidden;border-radius:4px;background:#d7e3ee}
 .frame .img{transition:transform .5s ease}
 a:hover .frame .img{transform:scale(1.035)}
@@ -133,10 +149,9 @@ a:hover .frame .img{transform:scale(1.035)}
 @keyframes bz-shimmer{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.frame::before{animation:none!important;display:none}}
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;
-  padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.sec-h h2{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--ink);margin:0;
-  display:flex;align-items:center;gap:10px}
-.sec-h h2::before{content:'';width:5px;height:22px;background:var(--blue);border-radius:2px}
+  padding-bottom:12px;border-bottom:0;position:relative}
+.sec-h::after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;background:var(--blue);border-radius:2px}
+.sec-h h2{font:800 clamp(24px,2.6vw,32px)/1.05 var(--sans);letter-spacing:-.6px;text-transform:uppercase;color:#13294b;margin:0}
 .sec-h a{font-size:13px;font-weight:600;color:var(--blue);white-space:nowrap}
 
 /* Rail (Most read + CTA) */
@@ -210,7 +225,7 @@ a:hover .frame .img{transform:scale(1.035)}
 (function(){
   function done(img){ var f = img.closest && img.closest('.frame'); if (f) f.classList.add('is-loaded'); }
   document.addEventListener('load', function(e){ if (e.target.matches && e.target.matches('.frame .img')) done(e.target); }, true);
-  document.addEventListener('error', function(e){ if (e.target.matches && e.target.matches('.frame .img')) done(e.target); }, true);
+  document.addEventListener('error', function(e){ if (e.target.matches && e.target.matches('.frame .img')) { done(e.target); var f = e.target.closest('.frame'); if (f) f.classList.add('img-failed'); } }, true);
   document.addEventListener('DOMContentLoaded', function(){
     document.querySelectorAll('.frame').forEach(function(f){
       var img = f.querySelector('img.img');
