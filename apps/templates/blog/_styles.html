@@ -134,6 +134,13 @@ a:hover .hl,.hl a:hover{color:var(--blue)}
 .cv-brand b{font-weight:800}
 .cv-cat{position:relative;z-index:1;font:700 clamp(17px,2.4vw,34px)/1.05 var(--serif);letter-spacing:-.5px;max-width:85%}
 .li .cv,.mr .cv{padding:10%}.li .cv-brand{display:none}.li .cv-cat{font-size:15px}
+/* Picha isiyolingana na umbo la kisanduku (mf. bango lenye maandishi): ionekane YOTE (contain),
+   nafasi iliyobaki ijazwe na nakala ya picha ile ile iliyofifishwa. Inawekwa na JS chini (.fit). */
+.frame.fit .img{object-fit:contain}
+.frame.fit::after{content:"";position:absolute;inset:-24px;z-index:0;background:var(--bg) center/cover no-repeat;
+  filter:blur(22px) saturate(1.1) brightness(.92);transform:scale(1.1)}
+.frame.fit:not(.is-loaded)::after{display:none}
+a:hover .frame.fit .img{transform:none}
 /* Picha iliyoshindwa kupakia: rangi badala ya maandishi ya alt yaliyovunjika */
 .frame.img-failed img.img{visibility:hidden}
 .frame.img-failed{background:linear-gradient(150deg,#0b2d4f,#0063b1)}
@@ -223,13 +230,21 @@ a:hover .frame .img{transform:scale(1.035)}
 <script>
 /* Simamisha mng'ao wa skeleton picha ikishafika (au ikishindwa). Kisanduku kisicho na picha (.ph) hakina cha kusubiri. */
 (function(){
-  function done(img){ var f = img.closest && img.closest('.frame'); if (f) f.classList.add('is-loaded'); }
+  /* Umbo la picha likitofautiana na la kisanduku kwa zaidi ya 8%, picha isikatwe: .fit (angalia CSS) */
+  function fit(img, f){
+    var nw = img.naturalWidth, nh = img.naturalHeight, fw = f.clientWidth, fh = f.clientHeight;
+    if (!nw || !nh || !fw || !fh) return;
+    var diff = Math.abs((nw / nh) / (fw / fh) - 1);
+    if (diff > 0.08) { f.style.setProperty('--bg', 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")'); f.classList.add('fit'); }
+  }
+  function done(img){ var f = img.closest && img.closest('.frame'); if (!f) return; f.classList.add('is-loaded'); if (img.naturalWidth) fit(img, f); }
   document.addEventListener('load', function(e){ if (e.target.matches && e.target.matches('.frame .img')) done(e.target); }, true);
-  document.addEventListener('error', function(e){ if (e.target.matches && e.target.matches('.frame .img')) { done(e.target); var f = e.target.closest('.frame'); if (f) f.classList.add('img-failed'); } }, true);
+  document.addEventListener('error', function(e){ if (e.target.matches && e.target.matches('.frame .img')) { var f = e.target.closest('.frame'); if (f) f.classList.add('is-loaded', 'img-failed'); } }, true);
   document.addEventListener('DOMContentLoaded', function(){
     document.querySelectorAll('.frame').forEach(function(f){
       var img = f.querySelector('img.img');
-      if (!img || (img.complete && img.naturalWidth)) f.classList.add('is-loaded');
+      if (!img) f.classList.add('is-loaded');
+      else if (img.complete && img.naturalWidth) done(img);
     });
   });
 })();
