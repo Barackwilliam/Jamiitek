@@ -11,20 +11,19 @@
 <link rel="preload" href="{% static 'fonts/plus-jakarta.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% comment %}
   Wizard ya JamiiBot: hatua 3 (Biashara, Bidhaa, Kuanza).
-  MUONEKANO (Des 22 2026, William: "Setup wizard uliisahau kabisa"):
-    - Inafuata muundo (Studio/Pro/Bold) na mandhari (Royal/Ivory/Onyx/Cobalt)
-      aliyochagua kwenye dashibodi: vigezo vile vile (_look_vars.css) na
-      kitufe kile kile cha "Look" (_look_picker.html), cookie `jb_look`.
-    - Lugha EN/SW kama dashibodi ({% templatetag openblock %} t {% templatetag closeblock %}, apps/chatbot/i18n.py).
-    - Vitufe vinaonekana vimeguswa papo hapo (.jt-pressed + wimbi la rangi).
-  KASI (Des 16 2026, lengo la William: fomu ionekane chini ya 0.4s):
-    - CSS yote iko hapa ndani, hakuna faili la CSS wala Font Awesome la kusubiri.
-    - Fonts ni swap: maandishi yanaonekana mara moja kwa font ya simu.
-    - Hatua zote 3 ziko kwenye HTML hii. JS inabadilisha hatua papo hapo na
-      kuhifadhi kwa fetch nyuma (view inajibu JSON kwa kichwa X-JT-Wizard).
-      Bila JS, fomu zinatumwa kawaida kama zamani.
-    - Hakuna swali la database kabla ya ukurasa (apps/chatbot/wizard_state.py).
-    - Kitufe kinaonyesha data-jt-wait ("Saving…") na hakitumi mara mbili (PR #150).
+  MUUNDO "B · Swali moja kwa wakati" (Jan 1 2027, William alichagua B kati ya miundo 3):
+    - Hatua 1 ina maswali 6, kila skrini swali MOJA tu kwa herufi kubwa
+      (jina la biashara, jina la bot, maelezo, WhatsApp, lugha, mtindo).
+      Lugha na mtindo ni kadi kubwa zenye mfano wa jibu la bot.
+    - Kitufe kikubwa cha Endelea kinakaa chini (sticky); Enter inaendelea.
+    - Kompyuta: upande wa kushoto wa rangi ya chapa una hatua na simu ya
+      hakikisho inayobadilika unapoandika.
+    - Bila JS maswali yote 6 yanaonekana kwenye fomu moja ndefu (inatumwa kawaida).
+  MUONEKANO (Des 22 2026): unafuata muundo (Studio/Pro/Bold) na mandhari
+  (Royal/Ivory/Onyx/Cobalt) ya dashibodi: _look_vars.css + _look_picker.html, cookie `jb_look`.
+  KASI (Des 16 2026, lengo < 0.4s): CSS/JS yote iko hapa, fonts swap, hatua zote 3 kwenye
+  HTML hii, kuhifadhi kwa fetch nyuma (kichwa X-JT-Wizard, jibu JSON), hakuna swali la
+  database kabla ya ukurasa (apps/chatbot/wizard_state.py), data-jt-wait + haitumi mara mbili.
 {% endcomment %}
 <style>
 @font-face{font-family:'Jakarta';font-weight:600 800;font-display:swap;src:url("{% static 'fonts/plus-jakarta.woff2' %}") format('woff2')}
@@ -32,12 +31,13 @@
 @font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url("{% static 'fonts/inter-500.woff2' %}") format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url("{% static 'fonts/inter-600.woff2' %}") format('woff2')}
 {% include 'chatbot/portal/_look_vars.css' %}
-html{--line-soft:color-mix(in srgb,var(--ink) 9%,transparent);--wa:#25D366;--ease:cubic-bezier(.22,.61,.36,1)}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{--wa:#25D366;--ease:cubic-bezier(.22,.61,.36,1);--topH:61px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
-body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}
 button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
 [hidden]{display:none!important}
 ::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -45,235 +45,217 @@ svg{flex:none}
 
 /* Mguso unaoonekana papo hapo (sawa na dashibodi) */
 button,a,summary,label,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.cta,.add-btn,.chip,.seg label,.tlink,.tb-look,.tb-lang,.back,.item-x,.jb-card{position:relative;overflow:hidden;isolation:isolate}
-.jt-pressed{transform:scale(.965)!important;transition:transform 60ms ease!important}
-.jb-rip{position:absolute;z-index:-1;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:jbRip .55s var(--jt-ease) forwards;pointer-events:none}
+.cta,.addb,.pill,.ex button,.card,.tlink,.tb-look,.tb-lang,.back,.qback,.skip,.x,.rw a,.jb-card{position:relative;overflow:hidden;isolation:isolate}
+.jt-pressed{transform:scale(.97)!important;transition:transform 60ms ease!important}
+.jb-rip{position:absolute;z-index:-1;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:jbRip .55s var(--jt-ease) forwards;pointer-events:none}
 @keyframes jbRip{to{transform:scale(1);opacity:0}}
 
 /* Kichwa */
-.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
   -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1160px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px;min-height:60px}
+.top-in{padding:10px 18px;display:flex;align-items:center;gap:14px;min-height:60px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px/1 var(--head);letter-spacing:-.3px;color:var(--ink)}
 .brand img{width:34px;height:34px;border-radius:10px;display:block;box-shadow:var(--sh1)}
 .brand b{color:var(--acc);font-weight:800}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:6px}
-.tlink,.tb-look,.tb-lang{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border-radius:var(--rb);font-size:13px;font-weight:600;
-  color:var(--ink2);text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;border:1px solid transparent;background:none;
-  transition:background .18s,color .18s,border-color .18s}
+.tlink,.tb-look,.tb-lang{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 12px;border-radius:var(--rb);font-size:13px;font-weight:600;
+  color:var(--ink2);text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;border:1px solid transparent;background:none;transition:background .18s,color .18s,border-color .18s}
 .tb-look,.tb-lang{border-color:var(--line);background:var(--panel)}
 .tb-lang{min-width:44px;justify-content:center;font:800 12.5px/1 var(--head);letter-spacing:.5px;color:var(--acc)}
 .tlink svg,.tb-look svg{width:16px;height:16px}
 @media(hover:hover){.tlink:hover,.tb-look:hover,.tb-lang:hover{color:var(--ink);background:var(--panel2);border-color:var(--line2)}}
 .apps{position:relative}
 .apps summary::-webkit-details-marker{display:none}
-.apps-p{position:absolute;right:0;top:calc(100% + 8px);width:256px;padding:12px;border-radius:14px;
-  background:#0b1424;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
-@media(max-width:640px){.tlink .lbl,.tb-look .lbl{display:none}.tlink,.tb-look{padding:0 10px}}
+.apps-p{position:absolute;right:0;top:calc(100% + 8px);width:256px;padding:12px;border-radius:14px;background:#0b1424;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+@media(max-width:640px){.tlink .lbl,.tb-look .lbl{display:none}.tlink,.tb-look{padding:0 10px}.brand .w{display:none}}
 
-/* Mpangilio */
-.page{max-width:1160px;margin:0 auto;padding:22px 18px 90px}
-.wrap{display:grid;gap:28px;align-items:start;margin-top:22px}
-@media(min-width:980px){.page{padding-top:30px}.wrap{grid-template-columns:minmax(0,1fr) 340px;gap:32px}}
+/* Mpangilio: upande wa chapa (kompyuta) + maswali */
+.app{display:grid;min-height:calc(100dvh - var(--topH))}
+@media(min-width:980px){.app{grid-template-columns:minmax(360px,40%) minmax(0,1fr)}}
 
-/* Bango la juu: hatua na kichwa cha hatua */
-.hero{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:26px 28px 24px;background:var(--hero);color:#F8F5EC;
-  box-shadow:var(--sh2),inset 0 0 0 1px var(--hero-edge);isolation:isolate}
-.hero::before{content:"";position:absolute;inset:auto -10% -60% 40%;height:160%;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,var(--hero-glow),transparent 70%);animation:glow 9s ease-in-out infinite alternate}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-  background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
-@keyframes glow{to{transform:translate(-14%,-8%) scale(1.1)}}
-.hero-t{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
-.kicker{display:inline-flex;align-items:center;gap:8px;font:700 11.5px/1 var(--body);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.78);margin-bottom:10px}
-.kicker i{width:6px;height:6px;border-radius:50%;background:var(--hb-bg);box-shadow:0 0 10px var(--hero-glow)}
-.hero h1{font:800 clamp(24px,4.6vw,34px)/1.12 var(--head);letter-spacing:-.8px;color:#fff;margin-bottom:8px}
-.lead{color:rgba(255,255,255,.8);font-size:15px;max-width:56ch}
-.trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;list-style:none}
-.trust li{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;
-  color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.trust svg{width:14px;height:14px;color:#7CF0B5}
-
-.steps{display:flex;list-style:none;min-width:260px;flex:0 1 380px}
-.steps li{flex:1;display:flex;align-items:center;gap:9px;font-size:13px;color:rgba(255,255,255,.62);font-weight:600}
-.steps li:last-child{flex:0 0 auto}
-.steps li:not(:last-child)::after{content:'';flex:1;height:3px;margin:0 10px;border-radius:3px;background:rgba(255,255,255,.18);
-  background-image:linear-gradient(90deg,var(--hb-bg),var(--hb-bg));background-repeat:no-repeat;background-size:0 100%;transition:background-size .5s var(--ease)}
-.steps li.done:not(:last-child)::after{background-size:100% 100%}
-.steps .n{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-  font:800 12.5px/1 var(--head);border:1.5px solid rgba(255,255,255,.32);color:rgba(255,255,255,.75);transition:all .3s var(--spring)}
+/* Upande wa chapa */
+.side{display:none}
+@media(min-width:980px){.side{display:flex;flex-direction:column;gap:22px;position:sticky;top:var(--topH);height:calc(100dvh - var(--topH));overflow:hidden;
+  padding:36px clamp(28px,4vw,52px);background:var(--hero);color:#F8F5EC;isolation:isolate}}
+.side::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.45;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:18px 18px;
+  -webkit-mask-image:linear-gradient(160deg,#000,transparent 70%);mask-image:linear-gradient(160deg,#000,transparent 70%)}
+.side-k{font-size:13px;font-weight:600;color:rgba(255,255,255,.75)}
+.side h2{font:800 clamp(24px,2.4vw,32px)/1.14 var(--head);letter-spacing:-.6px;color:#fff;margin-top:6px;max-width:18ch}
+.side .lead{color:rgba(255,255,255,.82);margin-top:10px;max-width:40ch;font-size:15px}
+.steps{list-style:none;display:grid;gap:2px}
+.steps li{display:flex;align-items:center;gap:12px;padding:7px 0;color:rgba(255,255,255,.62);font-weight:600;font-size:14.5px}
+.steps .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.38);font:800 12.5px/1 var(--head);transition:all .3s var(--spring)}
 .steps li.on{color:#fff}
-.steps li.on .n{background:var(--hb-bg);border-color:transparent;color:var(--hb-ink);transform:scale(1.08);box-shadow:0 0 0 5px rgba(255,255,255,.12),0 6px 18px -6px var(--hero-glow)}
+.steps li.on .n{background:var(--hb-bg);color:var(--hb-ink);border-color:transparent;box-shadow:0 0 0 5px rgba(255,255,255,.12)}
 .steps li.done{color:rgba(255,255,255,.85)}
 .steps li.done .n{background:rgba(124,240,181,.18);border-color:rgba(124,240,181,.55);font-size:0}
 .steps li.done .n::before{content:'';width:9px;height:5px;border:2px solid #7CF0B5;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
-.steps .t{white-space:nowrap}
-@media(max-width:560px){.hero{padding:20px 18px 18px;border-radius:var(--r)}.steps{flex-basis:100%;min-width:0}.steps li:not(.on) .t{display:none}}
+.pv{margin-top:auto;width:min(100%,310px)}
+.pv-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);margin-bottom:10px}
+.pv-h i{width:7px;height:7px;border-radius:50%;background:var(--wa);animation:live 1.8s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(37,211,102,.55)}100%{box-shadow:0 0 0 8px transparent}}
+.phone{border-radius:30px;padding:8px;background:linear-gradient(160deg,#2B2F36,#0f1115);box-shadow:0 30px 60px -22px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.08)}
+.phone-in{border-radius:23px;overflow:hidden;background:#0B141A}
+.ph-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1F2C34;color:#E9EDEF}
+.ph-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);font:800 14px/1 var(--head);flex:none}
+.ph-n{font-weight:600;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-s{font-size:11.5px;color:#8FA3AE}
+.ph-body{padding:12px 10px;display:grid;gap:7px;height:220px;overflow:hidden;align-content:end;background:#0B141A radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/16px 16px}
+.b{max-width:86%;padding:7px 10px 6px;border-radius:9px;font-size:13px;line-height:1.45;color:#E9EDEF;overflow-wrap:anywhere;animation:pop .3s var(--ease) both}
+.b small{display:block;text-align:right;font-size:10px;color:rgba(233,237,239,.55);margin-top:2px}
+.b.in{background:#202C33;justify-self:start;border-top-left-radius:2px}
+.b.out{background:#005C4B;justify-self:end;border-top-right-radius:2px}
+@media(max-height:760px){.ph-body{height:150px}.side .lead{display:none}}
 
-/* Kadi na fomu */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;box-shadow:var(--sh2)}
-@media(max-width:560px){.page{padding:14px 12px 70px}.card{padding:20px 16px}}
-.sec{font:700 11.5px/1 var(--body);letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin:8px 0 16px;display:flex;align-items:center;gap:10px}
-.sec::after{content:'';flex:1;height:1px;background:var(--line)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-@media(max-width:560px){.grid2{grid-template-columns:1fr}}
-.field{margin-bottom:20px}
-.lbl-row{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
-label{font-weight:600;font-size:14px;color:var(--ink)}
-.opt{font-size:12px;color:var(--ink3);font-weight:500}
-.count{margin-left:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.hint{font-size:12.5px;color:var(--ink3);margin-top:7px;line-height:1.5}
-input[type=text],input[type=tel],textarea{display:block;width:100%;background:var(--panel2);border:1.5px solid var(--line);
-  border-radius:var(--r);padding:12px 14px;font-size:16px;line-height:1.4;color:var(--ink);
-  transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background .15s}
-input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--ink3) 70%,transparent)}
-@media(hover:hover){input:hover,textarea:hover{border-color:var(--line2)}}
-input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft);background:var(--panel)}
-textarea{min-height:116px;resize:vertical;line-height:1.6}
-.bad input,.bad textarea{border-color:var(--bad)!important;box-shadow:0 0 0 4px var(--bad-soft)!important}
-.err{display:none;align-items:flex-start;gap:7px;font-size:13px;color:var(--bad);margin-top:7px}
-.err::before{content:'!';flex:none;width:16px;height:16px;border-radius:50%;background:var(--bad);color:var(--panel);
-  font:800 11px/16px var(--body);text-align:center;margin-top:1px}
-.bad .err{display:flex;animation:shake .32s var(--ease)}
-@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
-.chips span{font-size:12px;color:var(--ink3);margin-right:2px}
-.chip{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:7px 13px;
-  font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all .18s var(--ease)}
-@media(hover:hover){.chip:hover{border-color:var(--acc);color:var(--ink);transform:translateY(-1px)}}
-.chip.used{border-color:var(--acc);background:var(--acc-soft);color:var(--ink)}
-
-/* Lugha na mtindo */
-fieldset{border:0;min-width:0}
-legend{font-weight:600;font-size:14px;margin-bottom:9px;padding:0}
-.seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:var(--rb);border:1.5px solid var(--line);
-  font-size:13.5px;font-weight:500;color:var(--ink2);cursor:pointer;transition:all .18s var(--ease);background:var(--panel2)}
-.seg label::before{content:'';width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line2);transition:all .25s var(--spring)}
-.seg input:checked+label{border-color:var(--acc);background:var(--acc-soft);color:var(--ink);font-weight:600}
-.seg input:checked+label::before{background:var(--acc);border-color:var(--acc);transform:scale(1.15)}
-.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
-@media(hover:hover){.seg label:hover{border-color:var(--line2);color:var(--ink)}}
-
-/* Vitufe */
-.bar{display:flex;align-items:center;gap:12px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
-.cta{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;
-  padding:0 26px;border:0;border-radius:var(--rb);cursor:pointer;background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);
-  font:700 15.5px/1 var(--head);letter-spacing:-.1px;box-shadow:var(--btn-glow);
-  transition:transform .14s var(--jt-ease),box-shadow .2s var(--jt-ease),background-position .5s var(--jt-ease)}
-.cta svg{width:17px;height:17px;transition:transform .2s var(--jt-ease)}
-@media(hover:hover){.cta:hover{background-position:100% 0;transform:translateY(-1px)}.cta:hover svg{transform:translateX(3px)}}
-html:not([data-skin=cobalt]) .cta::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%)}
-html:not([data-skin=cobalt]) .cta:hover::after,html:not([data-skin=cobalt]) .cta.jt-pressed::after{animation:jbSheen .8s var(--jt-ease)}
-.cta.jt-pressed{box-shadow:var(--btn-glow),0 0 0 4px var(--acc-soft)}
-@keyframes jbSheen{to{transform:translateX(120%)}}
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px;font-weight:600;text-decoration:none;
-  min-height:44px;padding:0 12px;border-radius:var(--rb);background:none;border:0;cursor:pointer;transition:background .18s,color .18s}
-.back svg{width:16px;height:16px;transition:transform .2s var(--jt-ease)}
-@media(hover:hover){.back:hover{color:var(--ink);background:var(--panel2)}.back:hover svg{transform:translateX(-3px)}}
-.busy{pointer-events:none;cursor:progress;opacity:.88}
-.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .6s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:560px){.bar{flex-direction:column-reverse;align-items:stretch}.cta{width:100%;margin-left:0}.back{justify-content:center}}
-
-/* Ujumbe */
-.note{display:flex;gap:11px;padding:13px 15px;border-radius:var(--r);font-size:13.5px;line-height:1.55;margin-bottom:18px;
-  background:var(--acc-soft);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);color:var(--ink2)}
-.note svg{width:18px;height:18px;color:var(--acc);margin-top:1px}
-.note b{color:var(--ink)}
-.flash{padding:12px 15px;border-radius:var(--r);font-size:14px;margin-bottom:18px;border:1px solid}
+/* Sehemu ya maswali */
+.main{display:flex;flex-direction:column;min-width:0}
+.qbar{padding:14px 20px 0;max-width:640px;width:100%;margin:0 auto}
+@media(min-width:980px){.qbar{padding-top:26px}}
+.qbar-r{display:flex;align-items:center;gap:10px;min-height:44px}
+.qback{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--ink2)}
+.qback svg{width:20px;height:20px}
+@media(hover:hover){.qback:hover{color:var(--ink);border-color:var(--line2)}}
+.qstep{font-size:13.5px;font-weight:600;color:var(--ink2)}
+.qnum{margin-left:auto;font-size:13px;font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums}
+.prog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.prog i{height:5px;border-radius:5px;background:var(--line);overflow:hidden;position:relative}
+.prog b{position:absolute;inset:0;width:0;background:var(--acc);border-radius:5px;transition:width .45s var(--ease)}
+.pane{flex:1;display:flex;flex-direction:column}
+.body{flex:1;width:100%;max-width:640px;margin:0 auto;padding:30px 20px 10px}
+@media(min-width:980px){.body{padding-top:8vh}}
+.flash{padding:12px 15px;border-radius:var(--r);font-size:14px;margin:14px auto 0;border:1px solid;max-width:600px;width:calc(100% - 40px)}
 .flash.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ink)}
 .flash.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--ink)}
 
+/* Swali moja */
+.q{animation:in .32s var(--ease) both}
+.q+.q{margin-top:44px}
+html.js .q+.q{margin-top:0}
+html.js #f1 .q:not(.on){display:none}
+.q.back{animation-name:inb}
+@keyframes in{from{opacity:0;transform:translateX(22px)}}
+@keyframes inb{from{opacity:0;transform:translateX(-22px)}}
+.eyebrow{font-size:13.5px;font-weight:600;color:var(--acc);margin-bottom:10px}
+.q h1,.q h2,.ql{display:block;font:800 clamp(26px,6vw,38px)/1.12 var(--head);letter-spacing:-.8px;margin-bottom:10px;color:var(--ink)}
+.q .sub{color:var(--ink2);font-size:16px;margin-bottom:24px;max-width:50ch}
+.opt{display:inline-block;margin-left:6px;vertical-align:middle;font:600 12.5px/1 var(--body);letter-spacing:0;color:var(--ink3);padding:5px 9px;border-radius:999px;background:var(--panel2)}
+.big{display:block;width:100%;font-size:20px;line-height:1.35;padding:16px 18px;border-radius:var(--r);border:2px solid var(--line);background:var(--panel);color:var(--ink);
+  transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.big::placeholder{color:color-mix(in srgb,var(--ink3) 75%,transparent)}
+@media(hover:hover){.big:hover{border-color:var(--line2)}}
+.big:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 5px var(--acc-soft)}
+textarea.big{min-height:150px;resize:vertical;font-size:17px;line-height:1.6}
+html[data-design=bold] input.big{border-radius:999px;padding-inline:24px}
+.bad .big,.bad input{border-color:var(--bad)!important;box-shadow:0 0 0 4px var(--bad-soft)!important}
+.err{display:none;align-items:flex-start;gap:7px;font-size:14px;font-weight:600;color:var(--bad);margin-top:10px}
+.err::before{content:'!';flex:none;width:17px;height:17px;border-radius:50%;background:var(--bad);color:var(--panel);font:800 11px/17px var(--body);text-align:center;margin-top:1px}
+.bad .err{display:flex;animation:shake .32s var(--ease)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.hint{font-size:14px;color:var(--ink3);margin-top:10px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);color:var(--ink2);font-weight:600;font-size:14px;transition:all .18s var(--ease)}
+@media(hover:hover){.pill:hover{border-color:var(--acc);color:var(--ink)}}
+.meter{height:4px;border-radius:4px;background:var(--line);margin-top:10px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.ex-h{font-size:14px;font-weight:600;color:var(--ink2);margin-top:22px}
+.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.ex button{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);text-align:left;font-weight:600;font-size:14px;color:var(--ink);transition:all .18s var(--ease)}
+@media(hover:hover){.ex button:hover{border-color:var(--acc)}}
+.ex button.used{border-color:var(--acc);background:var(--acc-soft)}
+.ex svg{width:22px;height:22px;color:var(--acc)}
+.cards{display:grid;gap:10px}
+.cards input{position:absolute;opacity:0;pointer-events:none}
+.card{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:var(--r-lg);border:2px solid var(--line);background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+@media(hover:hover){.card:hover{border-color:var(--line2)}}
+.card .dot{flex:none;margin-top:3px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;transition:all .2s var(--spring)}
+.card b{display:block;font:700 17px/1.3 var(--head);color:var(--ink)}
+.card q{display:block;margin-top:5px;font-size:14px;color:var(--ink2)}
+.cards input:checked+.card{border-color:var(--acc);background:var(--acc-soft)}
+.cards input:checked+.card .dot{border-color:var(--acc);background:var(--acc)}
+.cards input:checked+.card .dot::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--on-acc)}
+.cards input:focus-visible+.card{outline:2px solid var(--acc);outline-offset:2px}
+#f1[data-blang=en] .s-sw,#f1:not([data-blang=en]) .s-en{display:none}
+
 /* Hatua 2: bidhaa */
-.items{list-style:none;display:grid;gap:9px;margin-bottom:16px}
-.item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r);background:var(--panel2);border:1px solid var(--line);animation:pop .3s var(--spring) both}
+.items{list-style:none;display:grid;gap:8px;margin-bottom:16px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);animation:pop .3s var(--spring) both}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
-.item-ic{flex:none;width:38px;height:38px;border-radius:var(--r);display:grid;place-items:center;background:var(--btn-bg);background-size:220% 100%;
-  color:var(--btn-ink);font:800 15px/1 var(--head);text-transform:uppercase;box-shadow:var(--btn-glow)}
+.item-ic{flex:none;width:40px;height:40px;border-radius:var(--r);display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);font:800 16px/1 var(--head);text-transform:uppercase}
 .item-b{flex:1;min-width:0}
-.item-n{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-n{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item-d{font-size:13px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item-p{flex:none;font-weight:700;font-size:13.5px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
-.item-x{flex:none;width:36px;height:36px;border-radius:var(--rb);border:0;background:none;color:var(--ink3);cursor:pointer;display:grid;place-items:center;transition:all .18s}
-.item-x svg{width:16px;height:16px}
-@media(hover:hover){.item-x:hover{background:var(--bad-soft);color:var(--bad)}}
+.item-p{flex:none;font-weight:700;font-size:14px;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.x{flex:none;width:40px;height:40px;border-radius:var(--rb);border:0;background:none;color:var(--ink3);display:grid;place-items:center;transition:all .18s}
+.x svg{width:16px;height:16px}
+@media(hover:hover){.x:hover{background:var(--bad-soft);color:var(--bad)}}
 @media(max-width:420px){.item{flex-wrap:wrap}.item-p{order:3;margin-left:52px}}
-.empty{text-align:center;padding:22px 14px;border:1.5px dashed var(--line2);border-radius:var(--r);color:var(--ink3);font-size:13.5px;margin-bottom:16px}
-.add{padding:18px;border-radius:var(--r-lg);background:var(--panel2);border:1px solid var(--line)}
-.add .field{margin-bottom:14px}
-.add input[type=text]{background:var(--panel)}
-.add-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:var(--rb);cursor:pointer;
-  border:1.5px solid var(--acc);background:var(--acc-soft);color:var(--ink);font-weight:700;font-size:14px;transition:all .18s var(--ease)}
-.add-btn svg{width:16px;height:16px;color:var(--acc)}
-@media(hover:hover){.add-btn:hover{background:var(--acc);color:var(--on-acc)}.add-btn:hover svg{color:var(--on-acc)}}
+.empty{text-align:center;padding:18px 14px;border:1.5px dashed var(--line2);border-radius:var(--r);color:var(--ink3);font-size:14px;margin-bottom:16px}
+.add{display:grid;gap:12px;padding:16px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line)}
+.add .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+@media(max-width:420px){.add .row{grid-template-columns:1fr}}
+.add label{display:block;font-size:13.5px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.add .opt{margin-left:4px;padding:3px 7px;font-size:11.5px}
+.add input{display:block;width:100%;font-size:16px;padding:13px 14px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.add input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
+.add .err{font-size:13px}
+.addb{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:var(--rb);border:1.5px solid var(--acc);background:var(--acc-soft);color:var(--ink);font-weight:700;font-size:14.5px;transition:all .18s var(--ease)}
+.addb svg{width:16px;height:16px;color:var(--acc)}
+@media(hover:hover){.addb:hover{background:var(--acc);color:var(--on-acc)}.addb:hover svg{color:var(--on-acc)}}
 
-/* Hatua 3: muhtasari */
-.sum{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-bottom:18px}
-.sum-r{display:flex;align-items:center;gap:14px;padding:14px 16px;font-size:14px;border-top:1px solid var(--line)}
-.sum-r:first-child{border-top:0}
-.sum-k{flex:0 0 100px;color:var(--ink3)}
-.sum-v{flex:1;min-width:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
-.sum-e{flex:none;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none;padding:6px 10px;border-radius:var(--rb)}
-@media(hover:hover){.sum-e:hover{background:var(--acc-soft)}}
-.perks{border-radius:var(--r-lg);padding:18px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
-.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;
-  background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);margin-bottom:12px}
-.badge i{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:live 1.8s ease-out infinite}
-@keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
-.perks ul{list-style:none;display:grid;gap:9px;margin-bottom:14px}
-.perks li{display:flex;gap:10px;font-size:14px;color:var(--ink2)}
-.perks li svg{width:16px;height:16px;color:var(--ok);margin-top:2px}
-.perks p{font-size:13.5px;color:var(--ink2);padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ok) 22%,transparent)}
-.perks p b{color:var(--ink)}
+/* Hatua 3 */
+.ready{border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.ready-h{display:flex;align-items:center;gap:14px;padding:18px 20px;background:var(--acc-soft)}
+.ready-h .ph-av{width:54px;height:54px;font-size:22px}
+.ready-h b{display:block;font:800 20px/1.2 var(--head);overflow-wrap:anywhere}
+.ready-h span{font-size:14px;color:var(--ink2)}
+.rw{display:flex;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);font-size:15px}
+.rw>span{flex:0 0 96px;color:var(--ink3)}
+.rw strong{flex:1;font-weight:600;overflow-wrap:anywhere}
+.rw a{flex:none;color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;padding:8px 10px;border-radius:var(--rb)}
+@media(hover:hover){.rw a:hover{background:var(--acc-soft)}}
+.perks{list-style:none;display:grid;gap:9px;margin-top:18px}
+.perks li{display:flex;gap:10px;font-size:14.5px;color:var(--ink2)}
+.perks svg{width:18px;height:18px;color:var(--ok);margin-top:2px}
+.free{margin-top:16px;padding:14px 16px;border-radius:var(--r);background:var(--ok-soft);font-size:14px;color:var(--ink2)}
+.free b{color:var(--ink)}
 
-/* Hakikisho la WhatsApp */
-.side{display:none}
-@media(min-width:980px){.side{display:block;position:sticky;top:84px}}
-.side-h{font-size:11.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.side-h i{width:7px;height:7px;border-radius:50%;background:var(--wa);animation:live 1.8s ease-out infinite}
-.phone{border-radius:30px;padding:9px;background:linear-gradient(160deg,#2B2F36,#111317);box-shadow:var(--sh2),inset 0 0 0 1px rgba(255,255,255,.08)}
-.phone-in{border-radius:22px;overflow:hidden;background:#0B141A}
-.ph-top{display:flex;align-items:center;gap:11px;padding:14px 15px;background:#1F2C34;color:#E9EDEF}
-.ph-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);font:800 15px/1 var(--head);flex:none}
-.ph-n{font-weight:600;font-size:14.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph-s{font-size:12px;color:#8FA3AE}
-.ph-body{padding:16px 12px 18px;display:grid;gap:8px;min-height:340px;align-content:start;
-  background:#0B141A radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/16px 16px}
-.b{max-width:86%;padding:8px 11px 7px;border-radius:9px;font-size:13.5px;line-height:1.45;color:#E9EDEF;overflow-wrap:anywhere}
-.b small{display:block;text-align:right;font-size:10.5px;color:rgba(233,237,239,.55);margin-top:3px}
-.b.in{background:#202C33;justify-self:start;border-top-left-radius:2px}
-.b.out{background:#005C4B;justify-self:end;border-top-right-radius:2px}
-.side-f{font-size:12.5px;color:var(--ink3);margin-top:12px;line-height:1.5}
-
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:calc(100% - 28px);
-  padding:12px 16px;border-radius:var(--r);background:var(--panel);border:1px solid var(--bad);color:var(--ink);font-size:14px;
-  box-shadow:var(--sh2);animation:pop .3s var(--spring)}
-.pane{animation:in .28s var(--ease) both}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Kitufe cha chini (kinabaki chini ya kidole) */
+.bar{position:sticky;bottom:0;z-index:5;margin-top:auto;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 34%)}
+.bar-in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.cta{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:var(--rb);
+  background:var(--btn-bg);background-size:220% 100%;color:var(--btn-ink);font:700 17px/1 var(--head);box-shadow:var(--btn-glow);
+  transition:transform .14s var(--jt-ease),box-shadow .2s var(--jt-ease),background-position .5s var(--jt-ease)}
+.cta svg{width:18px;height:18px;transition:transform .2s var(--jt-ease)}
+@media(hover:hover){.cta:hover{background-position:100% 0}.cta:hover svg{transform:translateX(3px)}}
+@media(min-width:980px){.cta{flex:0 0 auto;min-width:200px}}
+.cta.jt-pressed{box-shadow:var(--btn-glow),0 0 0 4px var(--acc-soft)}
+.kbd{display:none;font-size:13px;color:var(--ink3)}
+@media(min-width:980px) and (hover:hover){html.js .kbd{display:inline}}
+.back,.skip{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;border-radius:var(--rb);border:0;background:none;color:var(--ink2);font-size:15px;font-weight:600;text-decoration:none;transition:background .18s,color .18s}
+.back svg{width:16px;height:16px}
+@media(hover:hover){.back:hover,.skip:hover{color:var(--ink);background:var(--panel2)}}
+html.js .bar .back{display:none}
+.busy{pointer-events:none;cursor:progress;opacity:.88}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;max-width:calc(100% - 28px);padding:12px 16px;border-radius:var(--r);background:var(--panel);
+  border:1px solid var(--bad);color:var(--ink);font-size:14px;box-shadow:var(--sh2);animation:pop .3s var(--spring)}
 
 /* Miundo */
-html[data-design=pro] .card{padding:20px;box-shadow:var(--sh1)}
-html[data-design=pro] .hero{padding:20px 22px}
-html[data-design=pro] .cta{min-height:44px;font-size:14.5px}
-html[data-design=bold] .cta{min-height:56px;padding:0 32px;font-size:16.5px}
-html[data-design=bold] .card{padding:30px}
-html[data-design=bold] input[type=text],html[data-design=bold] input[type=tel]{padding:14px 18px;border-radius:999px}
-html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
-@media(max-width:560px){html[data-design=bold] .card{padding:22px 16px}}
+html[data-design=pro] .q h1,html[data-design=pro] .q h2,html[data-design=pro] .ql{font-size:clamp(24px,5vw,32px);letter-spacing:-.5px}
+html[data-design=pro] .cta{min-height:50px;font-size:15.5px}
+html[data-design=bold] .cta{min-height:60px;font-size:18px}
 
 {% include 'chatbot/portal/_look_picker.css' %}
-@media(prefers-reduced-motion:reduce){.pane,.spin,.hero::before,.item,.badge i,.side-h i{animation:none}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.q,.item,.b,.pv-h i,.spin{animation:none}*{transition:none!important}}
 </style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
 <header class="top">
   <div class="top-in">
-    <a href="{% url 'chatbot_dashboard' %}" class="brand"><img src="{% static 'img/jamiibot-icon.webp' %}" width="34" height="34" alt="">Jamii<b>Bot</b></a>
+    <a href="{% url 'chatbot_dashboard' %}" class="brand"><img src="{% static 'img/jamiibot-icon.webp' %}" width="34" height="34" alt=""><span class="w">Jamii<b>Bot</b></span></a>
     <div class="top-r">
       <a class="tlink" href="https://wa.me/{% contact 'wa' %}?text=Habari%2C%20naomba%20msaada%20kuanzisha%20JamiiBot" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span class="lbl">{% t "Need help?" %}</span></a>
@@ -290,125 +272,150 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   </div>
 </header>
 
-<div class="page">
-<section class="hero" aria-labelledby="h1">
-  <div class="hero-t">
-    <div>
-      <div data-pane="1"{% if step != 1 %} hidden{% endif %}>
-        <p class="kicker"><i></i>{% t "Step 1 of 3" %}</p>
-        <h1 id="h1">{% t "Tell us about your business" %}</h1>
-        <p class="lead">{% t "Your bot learns from this to answer customers on WhatsApp, day and night." %}</p>
-        <ul class="trust">
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Free plan" %}</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "No payment today" %}</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Change anything later" %}</li>
-        </ul>
-      </div>
-      <div data-pane="2"{% if step != 2 %} hidden{% endif %}>
-        <p class="kicker"><i></i>{% t "Step 2 of 3" %}</p>
-        <h1>{% t "What do you sell?" %}</h1>
-        <p class="lead">{% t "Add your main products or services with prices, so your bot can answer “bei gani?” correctly." %}</p>
-      </div>
-      <div data-pane="3"{% if step != 3 %} hidden{% endif %}>
-        <p class="kicker"><i></i>{% t "Step 3 of 3" %}</p>
-        <h1>{% t "Your bot is ready to launch" %}</h1>
-        <p class="lead">{% t "Next you'll link your WhatsApp by scanning a QR code. It takes about 30 seconds." %}</p>
-      </div>
-    </div>
-    <ol class="steps" aria-label="{% t "Setup progress" %}">
-      <li data-s="1" class="{% if step == 1 %}on{% else %}done{% endif %}"><span class="n">1</span><span class="t">{% t "Business" %}</span></li>
-      <li data-s="2" class="{% if step == 2 %}on{% elif step == 3 %}done{% endif %}"><span class="n">2</span><span class="t">{% t "Products" %}</span></li>
-      <li data-s="3" class="{% if step == 3 %}on{% endif %}"><span class="n">3</span><span class="t">{% t "Launch" %}</span></li>
-    </ol>
+<div class="app">
+<aside class="side" aria-label="{% t "Live preview" %}">
+  <div data-pane="1"{% if step != 1 %} hidden{% endif %}>
+    <p class="side-k">{% t "Step 1 of 3" %}</p>
+    <h2>{% t "Tell us about your business" %}</h2>
+    <p class="lead">{% t "Your bot learns from this to answer customers on WhatsApp, day and night." %}</p>
   </div>
-</section>
+  <div data-pane="2"{% if step != 2 %} hidden{% endif %}>
+    <p class="side-k">{% t "Step 2 of 3" %}</p>
+    <h2>{% t "Teach your bot your prices" %}</h2>
+    <p class="lead">{% t "Three or four is enough to start." %} {% t "You can add more, or upload a price list, after you've seen your bot reply." %}</p>
+  </div>
+  <div data-pane="3"{% if step != 3 %} hidden{% endif %}>
+    <p class="side-k">{% t "Step 3 of 3" %}</p>
+    <h2>{% t "Your bot is ready to launch" %}</h2>
+    <p class="lead">{% t "Free plan" %} · {% t "No payment today" %} · {% t "Change anything later" %}</p>
+  </div>
+  <ol class="steps" aria-label="{% t "Setup progress" %}">
+    <li data-s="1" class="{% if step == 1 %}on{% else %}done{% endif %}"><span class="n">1</span><span>{% t "Business" %}</span></li>
+    <li data-s="2" class="{% if step == 2 %}on{% elif step == 3 %}done{% endif %}"><span class="n">2</span><span>{% t "Products" %}</span></li>
+    <li data-s="3" class="{% if step == 3 %}on{% endif %}"><span class="n">3</span><span>{% t "Launch" %}</span></li>
+  </ol>
+  <div class="pv" aria-hidden="true">
+    <p class="pv-h"><i></i>{% t "Live preview" %}</p>
+    <div class="phone"><div class="phone-in">
+      <div class="ph-top"><span class="ph-av" id="pav">J</span><div style="min-width:0"><div class="ph-n" id="pn">{% t "Your bot" %}</div><div class="ph-s">online</div></div></div>
+      <div class="ph-body" id="pb"></div>
+    </div></div>
+  </div>
+</aside>
 
-<div class="wrap">
 <main class="main" id="wz" data-step="{{ step }}" data-has-bot="{% if bot.id %}1{% endif %}" data-edit="{% if editing %}1{% endif %}">
+  <div class="qbar">
+    <div class="qbar-r">
+      <button type="button" class="qback" id="qback" aria-label="{% t "Back" %}" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button>
+      <span class="qstep" id="qstep">{% if step == 1 %}{% t "Step 1 of 3" %}{% elif step == 2 %}{% t "Step 2 of 3" %}{% else %}{% t "Step 3 of 3" %}{% endif %}</span>
+      <span class="qnum" id="qnum" aria-live="polite"></span>
+    </div>
+    <div class="prog" aria-hidden="true"><i><b id="g1"{% if step > 1 %} style="width:100%"{% endif %}></b></i><i><b id="g2"{% if step > 1 %} style="width:100%"{% endif %}></b></i><i><b id="g3"{% if step == 3 %} style="width:100%"{% endif %}></b></i></div>
+  </div>
 
   {% for m in messages %}
     <div class="flash {% if m.tags == 'error' %}bad{% else %}ok{% endif %}" role="status">{{ m }}</div>
   {% endfor %}
 
-  {# ─────────── HATUA 1: Biashara ─────────── #}
+  {# ─────────── HATUA 1: Biashara (maswali 6, moja kwa wakati) ─────────── #}
   <section class="pane" data-pane="1"{% if step != 1 %} hidden{% endif %}>
-    <form method="post" class="card" id="f1" novalidate>
+    <form method="post" id="f1" novalidate data-blang="{{ bot.language|default:'sw+en' }}" style="display:contents">
       {% csrf_token %}
       <input type="hidden" name="action" value="save_step1">
+      <div class="body">
 
-      <div class="grid2">
-        <div class="field{% if errors.business_name %} bad{% endif %}">
-          <div class="lbl-row"><label for="bz">{% t "Business name" %}</label></div>
-          <input type="text" id="bz" name="business_name" required maxlength="200" autocomplete="organization"
+        <div class="q field{% if errors.business_name %} bad{% endif %}" data-q="0">
+          <p class="eyebrow">{% t "Tell us about your business" %}</p>
+          <label class="ql" for="bz">{% t "What's your business called?" %}</label>
+          <p class="sub">{% t "Customers will see this name when they chat with your bot." %}</p>
+          <input class="big" type="text" id="bz" name="business_name" required maxlength="200" autocomplete="organization"
                  value="{{ bot.business_name|default:'' }}" placeholder="{% t "e.g. Duka la Juma" %}">
           <p class="err">{% if errors.business_name %}{{ errors.business_name }}{% else %}{% t "Enter your business name." %}{% endif %}</p>
         </div>
-        <div class="field{% if errors.bot_name %} bad{% endif %}">
-          <div class="lbl-row"><label for="bn">{% t "Bot name" %}</label></div>
-          <input type="text" id="bn" name="bot_name" required maxlength="100" autocomplete="off"
+
+        <div class="q field{% if errors.bot_name %} bad{% endif %}" data-q="1">
+          <p class="eyebrow">{% t "Bot name" %}</p>
+          <label class="ql" for="bn">{% t "What should your bot be called?" %}</label>
+          <p class="sub">{% t "A friendly name makes customers feel welcome." %}</p>
+          <input class="big" type="text" id="bn" name="bot_name" required maxlength="100" autocomplete="off"
                  value="{{ bot.bot_name|default:'' }}" placeholder="{% t "e.g. Amina" %}">
           <p class="err">{% if errors.bot_name %}{{ errors.bot_name }}{% else %}{% t "Give your bot a name." %}{% endif %}</p>
+          <div class="sugg" id="sugg" hidden>
+            <button type="button" class="pill" data-name="Amina">Amina</button>
+            <button type="button" class="pill" data-name="Neema">Neema</button>
+            <button type="button" class="pill" data-name="Juma">Juma</button>
+            <button type="button" class="pill" data-name="Baraka">Baraka</button>
+          </div>
         </div>
-      </div>
 
-      <div class="field{% if errors.description %} bad{% endif %}">
-        <div class="lbl-row"><label for="ds">{% t "What does your business do?" %}</label><span class="count" id="dsc" aria-live="polite"></span></div>
-        <textarea id="ds" name="description" required maxlength="4000" rows="4"
-          placeholder="{% t "e.g. We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}">{{ bot.description|default:'' }}</textarea>
-        <p class="err">{% if errors.description %}{{ errors.description }}{% else %}{% t "Tell the bot what your business does." %}{% endif %}</p>
-        <p class="hint">{% t "Write it the way you'd explain it to a new customer: what you sell, where you are, and your hours." %}</p>
-        <div class="chips"><span>{% t "Start from an example:" %}</span>
-          <button type="button" class="chip" data-ex="{% t "We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver anywhere in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}">{% t "Hardware shop" %}</button>
-          <button type="button" class="chip" data-ex="{% t "Beauty salon in Sinza offering braids, haircuts, manicure and pedicure. Walk-ins are welcome and you can book on WhatsApp. Open every day, 9am to 8pm." %}">{% t "Salon" %}</button>
-          <button type="button" class="chip" data-ex="{% t "Restaurant in Mikocheni serving pilau, chips, grilled chicken and fresh juice. We deliver nearby. Open every day, 10am to 10pm." %}">{% t "Restaurant" %}</button>
-          <button type="button" class="chip" data-ex="{% t "We sell women's clothes and shoes online and deliver across Tanzania. Customers pay by M-Pesa or cash on delivery." %}">{% t "Online shop" %}</button>
+        <div class="q field{% if errors.description %} bad{% endif %}" data-q="2">
+          <p class="eyebrow">{% t "Tell us about your business" %}</p>
+          <label class="ql" for="ds">{% t "What does your business do?" %}</label>
+          <p class="sub">{% t "Write it the way you'd explain it to a new customer: what you sell, where you are, and your hours." %}</p>
+          <textarea class="big" id="ds" name="description" required maxlength="4000" rows="4"
+            placeholder="{% t "e.g. We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}">{{ bot.description|default:'' }}</textarea>
+          <p class="err">{% if errors.description %}{{ errors.description }}{% else %}{% t "Tell the bot what your business does." %}{% endif %}</p>
+          <div class="meter" aria-hidden="true"><b id="dsm"></b></div><p class="hint" id="dsc" aria-live="polite"></p>
+          <p class="ex-h">{% t "Or start from an example" %}</p>
+          <div class="ex">
+            <button type="button" data-ex="{% t "We sell building materials in Kariakoo: cement, steel and iron sheets. We deliver anywhere in Dar es Salaam. Open Monday to Saturday, 8am to 6pm." %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>{% t "Hardware shop" %}</button>
+            <button type="button" data-ex="{% t "Beauty salon in Sinza offering braids, haircuts, manicure and pedicure. Walk-ins are welcome and you can book on WhatsApp. Open every day, 9am to 8pm." %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M14.5 9.5 20 4M8.1 15.9l3.4-3.4"/></svg>{% t "Salon" %}</button>
+            <button type="button" data-ex="{% t "Restaurant in Mikocheni serving pilau, chips, grilled chicken and fresh juice. We deliver nearby. Open every day, 10am to 10pm." %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3.5 4-3.5 7H17"/></svg>{% t "Restaurant" %}</button>
+            <button type="button" data-ex="{% t "We sell women's clothes and shoes online and deliver across Tanzania. Customers pay by M-Pesa or cash on delivery." %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1 13H6L5 7zM9 7a3 3 0 0 1 6 0"/></svg>{% t "Online shop" %}</button>
+          </div>
         </div>
-      </div>
 
-      <div class="field{% if errors.whatsapp_number %} bad{% endif %}">
-        <div class="lbl-row"><label for="wa">{% t "Business WhatsApp number" %}</label><span class="opt">{% t "Optional" %}</span></div>
-        <input type="tel" id="wa" name="whatsapp_number" maxlength="20" inputmode="tel" autocomplete="tel"
-               value="{{ bot.whatsapp_number|default:'' }}" placeholder="+255 7XX XXX XXX">
-        <p class="err">{% if errors.whatsapp_number %}{{ errors.whatsapp_number }}{% else %}{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}{% endif %}</p>
-        <p class="hint">{% t "The bot shares this when a customer wants to talk to a person. Leave it empty and the bot won't give out a number." %}</p>
-      </div>
+        <div class="q field{% if errors.whatsapp_number %} bad{% endif %}" data-q="3">
+          <p class="eyebrow">{% t "Business WhatsApp number" %}</p>
+          <label class="ql" for="wa">{% t "Your business WhatsApp number?" %} <span class="opt">{% t "Optional" %}</span></label>
+          <p class="sub">{% t "The bot shares this when a customer wants to talk to a person. Leave it empty and the bot won't give out a number." %}</p>
+          <input class="big" type="tel" id="wa" name="whatsapp_number" maxlength="20" inputmode="tel" autocomplete="tel"
+                 value="{{ bot.whatsapp_number|default:'' }}" placeholder="+255 7XX XXX XXX">
+          <p class="err">{% if errors.whatsapp_number %}{{ errors.whatsapp_number }}{% else %}{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}{% endif %}</p>
+        </div>
 
-      <p class="sec">{% t "How the bot talks" %}</p>
-      <div class="grid2">
-        <fieldset class="field">
-          <legend>{% t "Language" %}</legend>
-          <div class="seg">
+        <div class="q" data-q="4" role="radiogroup" aria-labelledby="lq">
+          <p class="eyebrow">{% t "How the bot talks" %}</p>
+          <h2 class="ql" id="lq">{% t "Which language should it reply in?" %}</h2>
+          <p class="sub">{% t "Most customers in Tanzania mix both." %}</p>
+          <div class="cards">
             {% with l=bot.language|default:'sw+en' %}
-            <input type="radio" id="l1" name="language" value="sw+en"{% if l == 'sw+en' %} checked{% endif %}><label for="l1">{% t "Swahili + English" %}</label>
-            <input type="radio" id="l2" name="language" value="sw"{% if l == 'sw' %} checked{% endif %}><label for="l2">{% t "Swahili" %}</label>
-            <input type="radio" id="l3" name="language" value="en"{% if l == 'en' %} checked{% endif %}><label for="l3">{% t "English" %}</label>
+            <input type="radio" id="l1" name="language" value="sw+en"{% if l == 'sw+en' %} checked{% endif %}><label class="card" for="l1"><span class="dot"></span><span><b>{% t "Swahili + English" %}</b><q>Habari! Karibu, how can I help?</q></span></label>
+            <input type="radio" id="l2" name="language" value="sw"{% if l == 'sw' %} checked{% endif %}><label class="card" for="l2"><span class="dot"></span><span><b>{% t "Swahili" %}</b><q>Habari! Karibu, nikusaidie nini?</q></span></label>
+            <input type="radio" id="l3" name="language" value="en"{% if l == 'en' %} checked{% endif %}><label class="card" for="l3"><span class="dot"></span><span><b>{% t "English" %}</b><q>Hello! Welcome, how can I help?</q></span></label>
             {% endwith %}
           </div>
-        </fieldset>
-        <fieldset class="field">
-          <legend>{% t "Tone" %}</legend>
-          <div class="seg">
+        </div>
+
+        <div class="q" data-q="5" role="radiogroup" aria-labelledby="tq">
+          <p class="eyebrow">{% t "How the bot talks" %}</p>
+          <h2 class="ql" id="tq">{% t "How should it sound?" %}</h2>
+          <p class="sub">{% t "You can change this any time." %}</p>
+          <div class="cards">
             {% with t=bot.tone|default:'friendly' %}
-            <input type="radio" id="t1" name="tone" value="friendly"{% if t == 'friendly' %} checked{% endif %}><label for="t1">{% t "Friendly" %}</label>
-            <input type="radio" id="t2" name="tone" value="professional"{% if t == 'professional' %} checked{% endif %}><label for="t2">{% t "Professional" %}</label>
-            <input type="radio" id="t3" name="tone" value="casual"{% if t == 'casual' %} checked{% endif %}><label for="t3">{% t "Casual" %}</label>
-            <input type="radio" id="t4" name="tone" value="formal"{% if t == 'formal' %} checked{% endif %}><label for="t4">{% t "Very formal" %}</label>
+            <input type="radio" id="t1" name="tone" value="friendly"{% if t == 'friendly' %} checked{% endif %}><label class="card" for="t1"><span class="dot"></span><span><b>{% t "Friendly" %}</b><q class="s-sw">Mambo! Karibu sana. Nikuletee nini?</q><q class="s-en">Hi! So glad you wrote. What can I get you?</q></span></label>
+            <input type="radio" id="t2" name="tone" value="professional"{% if t == 'professional' %} checked{% endif %}><label class="card" for="t2"><span class="dot"></span><span><b>{% t "Professional" %}</b><q class="s-sw">Habari za mchana. Nikusaidie vipi leo?</q><q class="s-en">Good afternoon. How may I help you today?</q></span></label>
+            <input type="radio" id="t3" name="tone" value="casual"{% if t == 'casual' %} checked{% endif %}><label class="card" for="t3"><span class="dot"></span><span><b>{% t "Casual" %}</b><q class="s-sw">Vipi! Unahitaji nini?</q><q class="s-en">Hey! What do you need?</q></span></label>
+            <input type="radio" id="t4" name="tone" value="formal"{% if t == 'formal' %} checked{% endif %}><label class="card" for="t4"><span class="dot"></span><span><b>{% t "Very formal" %}</b><q class="s-sw">Shikamoo. Tafadhali eleza jinsi tunavyoweza kukuhudumia.</q><q class="s-en">Good day. Kindly state how we may assist you.</q></span></label>
             {% endwith %}
           </div>
-        </fieldset>
+        </div>
       </div>
 
-      <div class="bar">
-        <button type="submit" class="cta" data-jt-wait="{% t "Saving…" %}">{% t "Continue" %} <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
-      </div>
+      <div class="bar"><div class="bar-in">
+        <button type="button" class="skip" id="skip" hidden>{% t "Skip" %}</button>
+        <button type="submit" class="cta" id="c1" data-jt-wait="{% t "Saving…" %}"><span>{% t "Continue" %}</span> <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+        <span class="kbd">{% t "or press Enter ↵" %}</span>
+      </div></div>
     </form>
   </section>
 
   {# ─────────── HATUA 2: Bidhaa ─────────── #}
   <section class="pane" data-pane="2"{% if step != 2 %} hidden{% endif %}>
-    <div class="card">
-      <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1"/></svg>
-        <span><b>{% t "Three or four is enough to start." %}</b> {% t "You can add more, or upload a price list, after you've seen your bot reply." %}</span></div>
+    <div class="body"><div class="q">
+      <p class="eyebrow">{% t "Products" %}</p>
+      <h1>{% t "What do you sell?" %}</h1>
+      <p class="sub">{% t "Add your main products or services with prices, so your bot can answer “bei gani?” correctly." %}</p>
 
       <ul class="items" id="items">
         {% for s in services %}
@@ -418,7 +425,7 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
           {% if s.price %}<span class="item-p">{{ s.price }}</span>{% endif %}
           <form method="post">{% csrf_token %}
             <input type="hidden" name="action" value="delete_service"><input type="hidden" name="service_id" value="{{ s.id }}">
-            <button type="submit" class="item-x" aria-label="{% t "Remove" %} {{ s.name }}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+            <button type="submit" class="x" aria-label="{% t "Remove" %} {{ s.name }}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
           </form>
         </li>
         {% endfor %}
@@ -428,83 +435,79 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
       <form method="post" class="add" id="f2" novalidate>
         {% csrf_token %}
         <input type="hidden" name="action" value="add_service">
-        <div class="grid2">
+        <div class="row">
           <div class="field{% if errors.service_name %} bad{% endif %}">
-            <div class="lbl-row"><label for="sn">{% t "Product or service" %}</label></div>
+            <label for="sn">{% t "Product or service" %}</label>
             <input type="text" id="sn" name="service_name" required maxlength="150" placeholder="{% t "e.g. Saruji Twiga" %}">
             <p class="err">{% if errors.service_name %}{{ errors.service_name }}{% else %}{% t "Enter the product or service name." %}{% endif %}</p>
           </div>
           <div class="field">
-            <div class="lbl-row"><label for="sp">{% t "Price" %}</label><span class="opt">{% t "Optional" %}</span></div>
+            <label for="sp">{% t "Price" %} <span class="opt">{% t "Optional" %}</span></label>
             <input type="text" id="sp" name="service_price" maxlength="100" placeholder="{% t "e.g. TZS 18,000" %}">
           </div>
         </div>
         <div class="field{% if errors.service_desc %} bad{% endif %}">
-          <div class="lbl-row"><label for="sd">{% t "Short detail" %}</label></div>
+          <label for="sd">{% t "Short detail" %}</label>
           <input type="text" id="sd" name="service_desc" required placeholder="{% t "e.g. 50 kg bag, delivery available" %}">
           <p class="err">{% if errors.service_desc %}{{ errors.service_desc }}{% else %}{% t "Add a short detail, for example the size or what's included." %}{% endif %}</p>
         </div>
-        <button type="submit" class="add-btn" data-jt-wait="{% t "Adding…" %}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>{% t "Add to list" %}</button>
+        <button type="submit" class="addb" data-jt-wait="{% t "Adding…" %}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>{% t "Add to list" %}</button>
       </form>
+    </div></div>
 
-      <form method="post" class="bar" id="f2n">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="next_step2">
+    <form method="post" class="bar" id="f2n">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="next_step2">
+      <div class="bar-in">
         <a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>{% t "Back" %}</a>
         <button type="submit" class="cta" data-jt-wait="{% t "One moment…" %}"><span id="nx">{% if services %}{% t "Continue" %}{% else %}{% t "Skip for now" %}{% endif %}</span> <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
-      </form>
-    </div>
+      </div>
+    </form>
   </section>
 
   {# ─────────── HATUA 3: Kuanza ─────────── #}
   <section class="pane" data-pane="3"{% if step != 3 %} hidden{% endif %}>
-    <form method="post" class="card" id="f3">
+    <div class="body"><div class="q">
+      <p class="eyebrow">{% t "Launch" %}</p>
+      <h1>{% t "Your bot is ready to launch" %}</h1>
+      <p class="sub">{% t "Next you'll link your WhatsApp by scanning a QR code. It takes about 30 seconds." %}</p>
+
+      <div class="ready">
+        <div class="ready-h"><span class="ph-av" data-sum="initial" aria-hidden="true">{{ bot.bot_name|default:'J'|slice:":1"|upper }}</span>
+          <div><b data-sum="bot_name">{{ bot.bot_name }}</b><span data-sum="business_name">{{ bot.business_name }}</span></div></div>
+        <div class="rw"><span>{% t "Business" %}</span><strong data-sum="business_name">{{ bot.business_name }}</strong><a href="?step=1{% if editing %}&amp;edit=1{% endif %}" data-go="1" data-q="0">{% t "Edit" %}</a></div>
+        <div class="rw"><span>{% t "Tone" %}</span><strong data-sum="voice">{% with l=bot.language|default:'sw+en' t=bot.tone|default:'friendly' %}{% if l == 'sw' %}{% t "Swahili" %}{% elif l == 'en' %}{% t "English" %}{% else %}{% t "Swahili + English" %}{% endif %} · {% if t == 'professional' %}{% t "Professional" %}{% elif t == 'casual' %}{% t "Casual" %}{% elif t == 'formal' %}{% t "Very formal" %}{% else %}{% t "Friendly" %}{% endif %}{% endwith %}</strong><a href="?step=1{% if editing %}&amp;edit=1{% endif %}" data-go="1" data-q="4">{% t "Edit" %}</a></div>
+        <div class="rw"><span>{% t "Products" %}</span><strong data-sum="count">{% with n=services|length %}{% if n %}{{ n }} {% t "added" %}{% else %}{% t "None yet, you can add them later" %}{% endif %}{% endwith %}</strong><a href="?step=2{% if editing %}&amp;edit=1{% endif %}" data-go="2">{% t "Edit" %}</a></div>
+      </div>
+
+      <ul class="perks">
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "AI replies in Swahili and English" %}</li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "A chat box for your website" %}</li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Hands the chat to you when a customer needs a person" %}</li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Learns from the questions your customers ask" %}</li>
+      </ul>
+      <p class="free"><b>{% t "No payment today." %}</b> {% t "You start on the Free plan (250 messages a month on your website chat). Upgrade any time for WhatsApp and more messages." %}</p>
+    </div></div>
+
+    <form method="post" class="bar" id="f3">
       {% csrf_token %}
       <input type="hidden" name="action" value="deploy">
-
-      <div class="sum">
-        <div class="sum-r"><span class="sum-k">{% t "Business" %}</span><span class="sum-v" data-sum="business_name">{{ bot.business_name }}</span><a href="?step=1{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="1">{% t "Edit" %}</a></div>
-        <div class="sum-r"><span class="sum-k">{% t "Bot name" %}</span><span class="sum-v" data-sum="bot_name">{{ bot.bot_name }}</span></div>
-        <div class="sum-r"><span class="sum-k">{% t "Products" %}</span><span class="sum-v" data-sum="count">{% with n=services|length %}{% if n %}{{ n }} {% t "added" %}{% else %}{% t "None yet, you can add them later" %}{% endif %}{% endwith %}</span><a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="sum-e" data-go="2">{% t "Edit" %}</a></div>
-      </div>
-
-      <div class="perks">
-        <span class="badge"><i></i>{% t "Free plan" %}</span>
-        <ul>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "AI replies in Swahili and English" %}</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "A chat box for your website" %}</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Hands the chat to you when a customer needs a person" %}</li>
-          <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>{% t "Learns from the questions your customers ask" %}</li>
-        </ul>
-        <p><b>{% t "No payment today." %}</b> {% t "You start on the Free plan (250 messages a month on your website chat). Upgrade any time for WhatsApp and more messages." %}</p>
-      </div>
-
-      <div class="bar">
+      <div class="bar-in">
         <a href="?step=2{% if editing %}&amp;edit=1{% endif %}" class="back" data-go="2"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>{% t "Back" %}</a>
         <button type="submit" class="cta" data-jt-wait="{% t "Launching your bot…" %}">{% t "Launch my bot" %} <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
       </div>
     </form>
   </section>
 </main>
-
-<aside class="side" aria-label="{% t "Live preview" %}">
-  <p class="side-h"><i></i>{% t "Live preview" %}</p>
-  <div class="phone" aria-hidden="true"><div class="phone-in">
-    <div class="ph-top"><span class="ph-av" id="pav">J</span><div style="min-width:0"><div class="ph-n" id="pn">{% t "Your bot" %}</div><div class="ph-s">online</div></div></div>
-    <div class="ph-body" id="pb"></div>
-  </div></div>
-  <p class="side-f">{% t "This is how customers see your bot on WhatsApp. It updates as you type." %}</p>
-</aside>
-</div>
 </div>
 
 {% include 'chatbot/portal/_look_picker.html' %}
-<div id="wzWords" hidden data-your-bot="{% t "Your bot" %}" data-your-biz="{% t "your business" %}" data-cont="{% t "Continue" %}" data-skip="{% t "Skip for now" %}" data-added="{% t "added" %}" data-none="{% t "None yet, you can add them later" %}" data-remove="{% t "Remove" %}" data-wait="{% t "Please wait…" %}" data-few="{% t "characters · a little more helps" %}" data-chars="{% t "characters" %}" data-e-biz="{% t "Enter your business name." %}" data-e-bot="{% t "Give your bot a name." %}" data-e-desc="{% t "Tell the bot what your business does." %}" data-e-wa="{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}" data-e-sn="{% t "Enter the product or service name." %}" data-e-sd="{% t "Add a short detail, for example the size or what's included." %}" data-net="{% t "We couldn't reach the server. Check your internet and try again." %}" data-expired="{% t "Your session has expired. Please refresh the page and try again." %}" data-oops="{% t "Something went wrong. Please try again." %}"></div>
+<div id="wzWords" hidden data-your-bot="{% t "Your bot" %}" data-your-biz="{% t "your business" %}" data-cont="{% t "Continue" %}" data-skip="{% t "Skip for now" %}" data-added="{% t "added" %}" data-none="{% t "None yet, you can add them later" %}" data-remove="{% t "Remove" %}" data-wait="{% t "Please wait…" %}" data-few="{% t "A little more helps the bot answer better." %}" data-enough="{% t "Great, that is enough to start." %}" data-s1="{% t "Step 1 of 3" %}" data-s2="{% t "Step 2 of 3" %}" data-s3="{% t "Step 3 of 3" %}" data-e-biz="{% t "Enter your business name." %}" data-e-bot="{% t "Give your bot a name." %}" data-e-desc="{% t "Tell the bot what your business does." %}" data-e-wa="{% t "This WhatsApp number doesn't look right. Example: +255 712 345 678" %}" data-e-sn="{% t "Enter the product or service name." %}" data-e-sd="{% t "Add a short detail, for example the size or what's included." %}" data-net="{% t "We couldn't reach the server. Check your internet and try again." %}" data-expired="{% t "Your session has expired. Please refresh the page and try again." %}" data-oops="{% t "Something went wrong. Please try again." %}" data-l-swen="{% t "Swahili + English" %}" data-l-sw="{% t "Swahili" %}" data-l-en="{% t "English" %}" data-t-friendly="{% t "Friendly" %}" data-t-professional="{% t "Professional" %}" data-t-casual="{% t "Casual" %}" data-t-formal="{% t "Very formal" %}"></div>
 <script>
 /* Mguso unaoonekana papo hapo, kama dashibodi: .jt-pressed (0ms, angalau 150ms) na wimbi la rangi. */
 (function(){
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
-  var SEL='.cta,.add-btn,.chip,.seg label,.tlink,.tb-look,.tb-lang,.back,.item-x,.sum-e,.jb-card,.jb-x';
+  var SEL='.cta,.addb,.pill,.ex button,.card,.tlink,.tb-look,.tb-lang,.back,.qback,.skip,.x,.rw a,.jb-card,.jb-x';
   var down=[],t0=0;
   function release(){var wait=Math.max(0,150-(Date.now()-t0)),els=down;down=[];
     setTimeout(function(){els.forEach(function(el){el.classList.remove('jt-pressed')})},wait)}
@@ -521,14 +524,14 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   ['pointerup','pointercancel','dragstart'].forEach(function(ev){document.addEventListener(ev,release,{passive:true})});
 })();
 
-/* Hatua zinabadilika papo hapo; kuhifadhi kunafanyika kwa fetch nyuma (view inajibu JSON).
-   Maombi yanapangwa mstari mmoja (q), kwa hiyo bidhaa haiwezi kutangulia bot kuhifadhiwa,
-   na "Launch" inasubiri yote yamalizike. Kitufe hakitumi mara mbili. */
+/* Hatua 1 ni swali moja kwa wakati (hakuna safari ya seva kati ya maswali). Hatua zinabadilika
+   papo hapo; kuhifadhi kunafanyika kwa fetch nyuma (view inajibu JSON). Maombi yanapangwa mstari
+   mmoja (q), kwa hiyo bidhaa haiwezi kutangulia bot kuhifadhiwa, na "Launch" inasubiri yote
+   yamalizike. Kitufe hakitumi mara mbili. */
 (function(){
   var wz=document.getElementById('wz');
   var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
   var W=($('#wzWords')||{}).dataset||{};
-  var SW=document.documentElement.lang==='sw';
   function busy(btn,on){
     if(!btn) return;
     if(on){if(btn._h===undefined)btn._h=btn.innerHTML;if(btn.offsetWidth)btn.style.minWidth=btn.offsetWidth+'px';
@@ -538,7 +541,8 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   }
   addEventListener('pageshow',function(e){if(e.persisted){$$('form[data-sent]').forEach(function(f){f.removeAttribute('data-sent')});$$('.busy').forEach(function(b){busy(b,false)})}});
   if(!wz||!window.fetch||!window.FormData){
-    /* Kivinjari cha zamani: fomu zinatumwa kawaida, ila mara moja tu */
+    /* Kivinjari cha zamani: maswali yote yanaonekana, fomu zinatumwa kawaida, ila mara moja tu */
+    document.documentElement.classList.remove('js');
     document.addEventListener('submit',function(e){var f=e.target;if(f.hasAttribute('data-sent')){e.preventDefault();return}
       f.setAttribute('data-sent','');busy(f.querySelector('[type=submit]'),true)},true);
     return;
@@ -547,7 +551,31 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   var step=+wz.getAttribute('data-step')||1, hasBot=!!wz.getAttribute('data-has-bot'), q=Promise.resolve();
   var tok=($('input[name=csrfmiddlewaretoken]')||{}).value||'';
   var f1=$('#f1'),ds=$('#ds'),dsc=$('#dsc'),f2=$('#f2'),items=$('#items'),empty=$('#empty'),nx=$('#nx'),f3=$('#f3'),pb=$('#pb');
+  var QS=$$('.q[data-q]',f1), qi=0, c1=$('#c1'), skip=$('#skip'), back=$('#qback');
+  var REQ={0:['business_name','eBiz'],1:['bot_name','eBot'],2:['description','eDesc']};
+  var el1=function(n){return f1.elements[n]};
 
+  /* Swali la kwanza: lenye kosa (kutoka seva), au la kwanza */
+  var firstBad=QS.filter(function(x){return x.classList.contains('bad')})[0];
+  if(firstBad) qi=+firstBad.getAttribute('data-q');
+
+  function touch(){return !!(window.matchMedia&&matchMedia('(hover: none)').matches)}
+  function ask(n,dir){
+    qi=Math.max(0,Math.min(QS.length-1,n));
+    QS.forEach(function(x,i){x.classList.toggle('on',i===qi);x.classList.toggle('back',dir<0)});
+    var cur=QS[qi];cur.style.animation='none';void cur.offsetWidth;cur.style.animation='';
+    skip.hidden=qi!==3; $('#sugg').hidden=qi!==1;
+    nav();
+    var inp=$('input.big,textarea.big',cur)||$('input:checked',cur);
+    if(inp&&!touch())inp.focus({preventScroll:true});
+  }
+  function nav(){
+    back.hidden=(step===1&&qi===0);
+    $('#qstep').textContent=W['s'+step]||'';
+    $('#qnum').textContent=step===1?(qi+1)+' / '+QS.length:'';
+    $('#g1').style.width=(step===1?((qi+1)/QS.length*100):100)+'%';
+    $('#g2').style.width=(step>1?100:0)+'%'; $('#g3').style.width=(step>2?100:0)+'%';
+  }
   function show(n,push){
     if(n>1&&!hasBot) n=1;
     step=n;
@@ -555,7 +583,8 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
     $$('.steps li').forEach(function(li){var s=+li.getAttribute('data-s');li.className=s===n?'on':(s<n?'done':'');
       if(s===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});
     if(push!==false){history.pushState({s:n},'','?step='+n+editQ);window.scrollTo(0,0)}
-    preview();
+    if(n===1)ask(qi,-1); else nav();
+    summary();preview();
   }
   history.replaceState({s:step},'');
   addEventListener('popstate',function(e){show((e.state&&e.state.s)||1,false)});
@@ -566,8 +595,9 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
     $$('.field',form).forEach(function(f){f.classList.remove('bad')});
     var first=null;
     Object.keys(map||{}).forEach(function(k){var el=form.querySelector('[name="'+k+'"]'),fld=el&&el.closest('.field');
-      if(!fld) return; fld.classList.add('bad'); var p=fld.querySelector('.err'); if(p) p.textContent=map[k]; first=first||el});
-    if(first){first.focus({preventScroll:true});first.scrollIntoView({block:'center',behavior:'smooth'})}
+      if(!fld) return; fld.classList.add('bad'); var p=fld.querySelector('.err'); if(p&&map[k]) p.textContent=map[k]; first=first||el});
+    if(first){var qq=form===f1&&first.closest('.q[data-q]');if(qq)ask(+qq.getAttribute('data-q'),-1);
+      first.focus({preventScroll:true});if(first.scrollIntoView)first.scrollIntoView({block:'center',behavior:'smooth'})}
     return !first;
   }
   function send(form){
@@ -581,52 +611,60 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   function failMsg(d){return d.net?W.net:(d.status===403?W.expired:W.oops)}
 
   /* Hatua 1 */
-  function check1(){var m={};
-    if(!f1.business_name.value.trim()) m.business_name=W.eBiz;
-    if(!f1.bot_name.value.trim()) m.bot_name=W.eBot;
-    if(!f1.description.value.trim()) m.description=W.eDesc;
-    var w=f1.whatsapp_number.value.replace(/\D/g,'');
-    if(f1.whatsapp_number.value.trim()&&(w.length<7||w.length>15)) m.whatsapp_number=W.eWa;
+  function checkOne(i){
+    var m={};
+    if(REQ[i]&&!el1(REQ[i][0]).value.trim()) m[REQ[i][0]]=W[REQ[i][1]];
+    if(i===3){var v=el1('whatsapp_number').value,w=v.replace(/\D/g,'');if(v.trim()&&(w.length<7||w.length>15))m.whatsapp_number=W.eWa}
     return m}
   f1.addEventListener('submit',function(e){
-    e.preventDefault(); if(f1.hasAttribute('data-sent')||!errs(f1,check1())) return;
-    var btn=f1.querySelector('.cta'); busy(btn,true); f1.setAttribute('data-sent','');
-    send(f1).then(function(d){busy(btn,false);f1.removeAttribute('data-sent');
+    e.preventDefault(); if(f1.hasAttribute('data-sent')) return;
+    var m=checkOne(qi); if(!errs(f1,m)) return;
+    if(qi<QS.length-1){ask(qi+1,1);return}
+    /* Swali la mwisho: angalia yote, kisha hifadhi */
+    for(var i=0;i<QS.length;i++){m=checkOne(i);if(!errs(f1,m))return}
+    busy(c1,true); f1.setAttribute('data-sent','');
+    send(f1).then(function(d){busy(c1,false);f1.removeAttribute('data-sent');
       if(d.ok){hasBot=true;show(2)}
       else if(d.errors) errs(f1,d.errors);
       else toast(failMsg(d));
     });
   });
+  /* Enter kwenye kisanduku cha mstari mmoja = Endelea */
+  $$('input.big',f1).forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();c1.click()}})});
   $$('input,textarea',f1).forEach(function(el){el.addEventListener('input',function(){var f=el.closest('.field');if(f)f.classList.remove('bad');preview();count()})});
-  $$('.seg input',f1).forEach(function(el){el.addEventListener('change',preview)});
-  function count(){var n=ds.value.trim().length;dsc.textContent=n?(n<60?n+' '+W.few:n+' '+W.chars):''}
+  $$('.cards input',f1).forEach(function(el){el.addEventListener('change',function(){if(el.name==='language')f1.setAttribute('data-blang',el.value);preview();summary()})});
+  /* Kwenye simu: kubonyeza kadi ya lugha = kuchagua na kwenda swali linalofuata */
+  $$('.cards label',f1).forEach(function(l){l.addEventListener('click',function(){var at=qi;setTimeout(function(){if(at===qi&&qi<QS.length-1&&touch())ask(qi+1,1)},200)})});
+  skip.addEventListener('click',function(){el1('whatsapp_number').value='';el1('whatsapp_number').closest('.field').classList.remove('bad');ask(4,1)});
+  back.addEventListener('click',function(){if(step===1)ask(qi-1,-1);else{if(step===2)qi=QS.length-1;show(step-1)}});
+  $$('#sugg .pill').forEach(function(b){b.addEventListener('click',function(){el1('bot_name').value=b.getAttribute('data-name');el1('bot_name').closest('.field').classList.remove('bad');preview();summary()})});
+  function count(){var n=ds.value.trim().length;$('#dsm').style.width=Math.min(100,n/1.6)+'%';dsc.textContent=n?(n<60?W.few:W.enough):''}
   count();
-  $$('.chip').forEach(function(c){c.addEventListener('click',function(){ds.value=c.getAttribute('data-ex');ds.focus();
-    $$('.chip').forEach(function(x){x.classList.toggle('used',x===c)});
-    ds.setSelectionRange(ds.value.length,ds.value.length);ds.closest('.field').classList.remove('bad');count();preview()})});
+  $$('.ex button').forEach(function(c){c.addEventListener('click',function(){ds.value=c.getAttribute('data-ex');
+    $$('.ex button').forEach(function(x){x.classList.toggle('used',x===c)});
+    ds.closest('.field').classList.remove('bad');count();preview();if(!touch())ds.focus()})});
 
   /* Hatua 2 */
   function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
-  function refresh2(){var n=$$('.item:not([hidden])',items).length;empty.hidden=n>0;nx.textContent=n?W.cont:W.skip;
-    var c=$('[data-sum=count]');if(c)c.textContent=n?n+' '+W.added:W.none}
+  function refresh2(){var n=$$('.item:not([hidden])',items).length;empty.hidden=n>0;nx.textContent=n?W.cont:W.skip;summary()}
   function itemHtml(s){return '<span class="item-ic" aria-hidden="true">'+esc((s.name||'?').charAt(0))+'</span><div class="item-b"><div class="item-n">'+esc(s.name)+
     '</div><div class="item-d">'+esc(s.description)+'</div></div>'+(s.price?'<span class="item-p">'+esc(s.price)+'</span>':'')+
     '<form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="'+esc(tok)+'"><input type="hidden" name="action" value="delete_service"><input type="hidden" name="service_id" value="'+esc(s.id||'')+
-    '"><button type="submit" class="item-x" aria-label="'+esc(W.remove+' '+s.name)+'"'+(s.id?'':' disabled')+'><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></form>'}
+    '"><button type="submit" class="x" aria-label="'+esc(W.remove+' '+s.name)+'"'+(s.id?'':' disabled')+'><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></form>'}
   f2.addEventListener('submit',function(e){
     e.preventDefault();
-    var m={}; if(!f2.service_name.value.trim()) m.service_name=W.eSn;
-    if(!f2.service_desc.value.trim()) m.service_desc=W.eSd;
+    var E=f2.elements,m={}; if(!E.service_name.value.trim()) m.service_name=W.eSn;
+    if(!E.service_desc.value.trim()) m.service_desc=W.eSd;
     if(!errs(f2,m)) return;
-    var s={name:f2.service_name.value.trim(),description:f2.service_desc.value.trim(),price:f2.service_price.value.trim()};
+    var s={name:E.service_name.value.trim(),description:E.service_desc.value.trim(),price:E.service_price.value.trim()};
     var li=document.createElement('li');li.className='item';li.style.opacity='.6';li.innerHTML=itemHtml(s);items.appendChild(li);refresh2();preview();
     send(f2).then(function(d){
       if(d.ok&&d.service){li.setAttribute('data-id',d.service.id);li.innerHTML=itemHtml(d.service);li.style.opacity=''}
       else{li.remove();refresh2();preview();
-        if(d.errors){f2.service_name.value=s.name;f2.service_desc.value=s.description;f2.service_price.value=s.price;errs(f2,d.errors)}
+        if(d.errors){E.service_name.value=s.name;E.service_desc.value=s.description;E.service_price.value=s.price;errs(f2,d.errors)}
         else toast(failMsg(d))}
     });
-    f2.reset(); f2.service_name.focus();
+    f2.reset(); E.service_name.focus();
   });
   items.addEventListener('submit',function(e){
     e.preventDefault(); var li=e.target.closest('.item'); if(!li) return;
@@ -639,21 +677,31 @@ html[data-design=bold] .hero h1{font-size:clamp(26px,5vw,38px)}
   f3.addEventListener('submit',function(e){e.preventDefault();if(f3.hasAttribute('data-sent'))return;f3.setAttribute('data-sent','');
     busy(f3.querySelector('.cta'),true);q.then(function(){f3.submit()})});
 
-  $$('[data-go]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();show(+a.getAttribute('data-go'))})});
+  $$('[data-go]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();
+    var n=+a.getAttribute('data-go');if(n===1)qi=a.hasAttribute('data-q')?+a.getAttribute('data-q'):QS.length-1;show(n)})});
+
+  function summary(){
+    var bn=el1('bot_name').value.trim()||W.yourBot, biz=el1('business_name').value.trim()||W.yourBiz;
+    var lang=(f1.querySelector('[name=language]:checked')||{}).value||'sw+en', tone=(f1.querySelector('[name=tone]:checked')||{}).value||'friendly';
+    $$('[data-sum=bot_name]').forEach(function(x){x.textContent=bn}); $$('[data-sum=business_name]').forEach(function(x){x.textContent=biz});
+    $$('[data-sum=initial]').forEach(function(x){x.textContent=bn.charAt(0).toUpperCase()});
+    var L={'sw+en':W.lSwen,sw:W.lSw,en:W.lEn}[lang]||'', T={friendly:W.tFriendly,professional:W.tProfessional,casual:W.tCasual,formal:W.tFormal}[tone]||'';
+    $$('[data-sum=voice]').forEach(function(x){x.textContent=L+' · '+T});
+    var n=$$('.item:not([hidden])',items).length,c=$('[data-sum=count]');if(c)c.textContent=n?n+' '+W.added:W.none;
+  }
 
   /* Hakikisho la WhatsApp: mifano inafuata lugha ya bot, si ya dashibodi */
   function bub(t,out){return '<div class="b '+(out?'out':'in')+'">'+esc(t)+'<small>'+(out?'10:42 ✓✓':'10:42')+'</small></div>'}
   var last='';
   function preview(){
-    var bn=f1.bot_name.value.trim()||W.yourBot, biz=f1.business_name.value.trim()||W.yourBiz, d=ds.value.trim();
+    var bn=el1('bot_name').value.trim()||W.yourBot, biz=el1('business_name').value.trim()||W.yourBiz, d=ds.value.trim();
     var lang=(f1.querySelector('[name=language]:checked')||{}).value||'sw+en', en=lang==='en';
     $('#pn').textContent=bn; $('#pav').textContent=bn.charAt(0).toUpperCase();
-    $$('[data-sum=bot_name]').forEach(function(x){x.textContent=bn}); $$('[data-sum=business_name]').forEach(function(x){x.textContent=biz});
     var h=bub(en?'Hello':'Habari',false)+bub(en?"Hi! I'm "+bn+' from '+biz+'. How can I help you today?':'Karibu! Mimi ni '+bn+' wa '+biz+'. Nikusaidie nini leo?',true);
     var it=step>=2&&$$('.item:not([hidden])',items)[0];
     if(it){var n=it.querySelector('.item-n').textContent,p=it.querySelector('.item-p');
       h+=bub(en?'How much is '+n+'?':n+' ni bei gani?',false)+bub(p?(en?n+' is '+p.textContent+'. Would you like to order?':n+' ni '+p.textContent+'. Ungependa kuagiza?'):(en?'Let me check the price of '+n+' for you.':'Ngoja nikuangalizie bei ya '+n+'.'),true)}
-    else if(d){h+=bub(en?'What do you offer?':'Mnauza nini?',false)+bub(d.length>220?d.slice(0,217)+'…':d,true)}
+    else if(d){h+=bub(en?'What do you offer?':'Mnauza nini?',false)+bub(d.length>160?d.slice(0,157)+'…':d,true)}
     if(h!==last){pb.innerHTML=h;last=h}
   }
   show(step,false);
