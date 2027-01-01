@@ -43,15 +43,20 @@ MODEL = os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')
 
 # ── Vyanzo vya RSS ────────────────────────────────────────
 # Dawati kuu: teknolojia + biashara (eneo ambalo JamiiTek ina utaalamu).
+# Mpangilio HAUPENDELEI chanzo: vichwa vinachukuliwa kwa zamu (fetch_headlines) na
+# chanzo kimoja hakizidi MAX_PER_SOURCE kwa siku (select_top). Zamani TechCabal
+# (ya kwanza hapa, huchapisha sana) ilijaza nafasi 40 zote na vingine havikufika kwa AI.
 DESK_FEEDS = [
     'https://techcabal.com/feed/',                         # Africa tech & fintech
     'https://techpoint.africa/feed/',
     'https://disrupt-africa.com/feed/',                    # African startups
     'https://allafrica.com/tools/headlines/rdf/tanzania/headlines.rdf',
     'https://dailynews.co.tz/feed/',
+    'https://www.mwananchi.co.tz/mw/rss',                  # Tanzania (Kiswahili)
     'https://feeds.bbci.co.uk/news/technology/rss.xml',
     'https://feeds.bbci.co.uk/news/business/rss.xml',
 ]
+MAX_PER_SOURCE = int(os.getenv('NEWSROOM_MAX_PER_SOURCE', '2') or 2)   # habari za chanzo kimoja kwa siku
 DAILY_COUNT = int(os.getenv('NEWSROOM_DAILY', '5') or 5)
 DESK_LABEL = 'Tech & Business (Tanzania / East Africa focus)'
 
@@ -86,9 +91,11 @@ def fetch_headlines(feeds, hours=36, limit=MAX_PER_REGION_TO_AI):
         return []
 
     cutoff = timezone.now() - timedelta(hours=hours)
-    items, seen = [], set()
+    per_feed, seen = [], set()
 
     for url in feeds:
+        items = []
+        per_feed.append(items)
         try:
             parsed = feedparser.parse(url)
         except Exception:
@@ -134,7 +141,38 @@ def fetch_headlines(feeds, hours=36, limit=MAX_PER_REGION_TO_AI):
                 'source': source[:120],
             })
 
-    return items[:limit]
+    return interleave(per_feed, limit)
+
+
+def interleave(per_feed, limit):
+    """Vichwa kwa zamu: cha 1 cha kila chanzo, kisha cha 2... ili chanzo kinachochapisha
+    sana kisijaze nafasi zote `limit` kabla vingine havijafika kwa AI."""
+    out, i = [], 0
+    while len(out) < limit and any(i < len(f) for f in per_feed):
+        for f in per_feed:
+            if i < len(f):
+                out.append(f[i])
+                if len(out) >= limit:
+                    break
+        i += 1
+    return out
+
+
+def cap_per_source(items, n, max_per_source=None):
+    """Chagua `n` kwa mpangilio uliopo, chanzo kimoja kisizidi max_per_source.
+    Kama hakuna vyanzo vya kutosha, nafasi zinazobaki zinajazwa na zilizorukwa."""
+    cap = max_per_source or MAX_PER_SOURCE
+    chosen, spare, count = [], [], {}
+    for it in items:
+        src = (it.get('source') or '').lower()
+        if count.get(src, 0) < cap:
+            chosen.append(it)
+            count[src] = count.get(src, 0) + 1
+        else:
+            spare.append(it)
+        if len(chosen) >= n:
+            return chosen
+    return (chosen + spare)[:n]
 
 
 def _domain(url):
@@ -168,11 +206,12 @@ def select_top(headlines, n, region_label):
     client = _client()
     if client is None or not headlines:
         # Fallback: chukua N za kwanza
-        return headlines[:n]
+        return cap_per_source(headlines, n)
 
     listing = '\n'.join(f'{i}. {h["title"]} — {h["source"]}' for i, h in enumerate(headlines))
-    user = (f'Region: {region_label}\nN = {n}\n\nHeadlines:\n{listing}\n\n'
-            f'Pick the {n} biggest distinct stories. Return ONLY the JSON.')
+    user = (f'Region: {region_label}\nN = {n * 2}\n\nHeadlines:\n{listing}\n\n'
+            f'Pick the {n * 2} biggest distinct stories, best first. Prefer a mix of sources '
+            f'and Tanzania / East Africa stories. Return ONLY the JSON.')
     try:
         raw = _chat(client, temperature=0.3, max_tokens=700,
                     messages=[{"role": "system", "content": _SELECT_SYS},
@@ -187,12 +226,14 @@ def select_top(headlines, n, region_label):
                 item = dict(headlines[i])
                 item['why'] = (p.get('why') or '')[:120]
                 chosen.append(item)
-            if len(chosen) >= n:
+            if len(chosen) >= n * 2:
                 break
-        return chosen or headlines[:n]
+        # Chaguo la AI kwanza, kisha vichwa vingine kwa zamu (kama AI ilichagua chanzo kimoja tu)
+        rest = [h for j, h in enumerate(headlines) if j not in used]
+        return cap_per_source(chosen + rest, n)
     except Exception:
         logger.exception('select_top imeshindikana')
-        return headlines[:n]
+        return cap_per_source(headlines, n)
 
 
 # ─────────────────────────────────────────────
