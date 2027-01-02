@@ -2360,3 +2360,68 @@ class ExpiredDomainDailyAlertTest(TestCase):
         a = alerts.Alert('down:1', 'critical', 'Site iko chini', 'x', self.site)
         self.assertIsNone(a.every)
         self.assertEqual(alerts.COOLDOWN['critical'].total_seconds(), 6 * 3600)
+
+
+class NewsroomSourceMixTest(TestCase):
+    """Newsroom isipendelee chanzo kimoja (Jan 1 2027: habari nyingi zilitoka TechCabal tu)."""
+
+    def _feed(self, src, n):
+        return [{'title': f'{src} {i}', 'source': src, 'link': f'https://{src}/{i}'} for i in range(n)]
+
+    def test_vichwa_kwa_zamu_kila_chanzo_kinafika(self):
+        from apps.news_blog import interleave
+        big, small, tz = self._feed('techcabal', 30), self._feed('techpoint', 20), self._feed('dailynews', 3)
+        out = interleave([big, small, tz], 40)
+        self.assertEqual(len(out), 40)
+        self.assertEqual({o['source'] for o in out[:3]}, {'techcabal', 'techpoint', 'dailynews'})
+        self.assertEqual(sum(o['source'] == 'dailynews' for o in out), 3)
+
+    def test_chanzo_kimoja_hakizidi_kikomo(self):
+        from apps.news_blog import cap_per_source
+        items = self._feed('techcabal', 6) + self._feed('bbc', 2) + self._feed('dailynews', 2)
+        picked = cap_per_source(items, 5, max_per_source=2)
+        self.assertEqual(len(picked), 5)
+        self.assertLessEqual(sum(p['source'] == 'techcabal' for p in picked), 2)
+
+    def test_chanzo_kimoja_tu_bado_kinajaza(self):
+        from apps.news_blog import cap_per_source
+        self.assertEqual(len(cap_per_source(self._feed('techcabal', 8), 5, max_per_source=2)), 5)
+
+    def test_bila_ai_bado_mchanganyiko(self):
+        from unittest import mock
+        from apps import news_blog
+        items = news_blog.interleave([self._feed('techcabal', 10), self._feed('bbc', 10)], 20)
+        with mock.patch('apps.blog_ai._client', return_value=None):
+            picked = news_blog.select_top(items, 4, 'x')
+        self.assertEqual(sum(p['source'] == 'techcabal' for p in picked), 2)
+
+
+class NewsroomFeedDiscoveryTest(TestCase):
+    """The Citizen: link ya RSS inatafutwa kwenye ukurasa wao (Jan 1 2027)."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_rss_inapatikana_kwenye_ukurasa(self):
+        from unittest import mock
+        from apps import news_blog
+        html = ('<head><link rel="stylesheet" href="/a.css">'
+                '<link rel="alternate" type="application/rss+xml" title="Business" href="/service/rss/business.xml">'
+                '<link type="application/rss+xml" rel="alternate" href="https://www.thecitizen.co.tz/service/rss/all.xml"></head>')
+        resp = mock.Mock(status_code=200, text=html)
+        with mock.patch('requests.get', return_value=resp):
+            feeds = news_blog.expand_feeds(['https://bbc/rss', 'discover:https://www.thecitizen.co.tz/tanzania/business'])
+        self.assertEqual(feeds, ['https://bbc/rss', 'https://www.thecitizen.co.tz/service/rss/business.xml',
+                                 'https://www.thecitizen.co.tz/service/rss/all.xml'])
+
+    def test_ukurasa_ukishindwa_chanzo_kinarukwa(self):
+        from unittest import mock
+        from apps import news_blog
+        with mock.patch('requests.get', side_effect=OSError('down')):
+            self.assertEqual(news_blog.expand_feeds(['discover:https://x.example/biz', 'https://bbc/rss']),
+                             ['https://bbc/rss'])
+
+    def test_citizen_iko_kwenye_dawati(self):
+        from apps.news_blog import DESK_FEEDS
+        self.assertTrue(any('thecitizen.co.tz' in f for f in DESK_FEEDS))

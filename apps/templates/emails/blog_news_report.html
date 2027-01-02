@@ -12,6 +12,7 @@
   <div class="info-row"><span class="info-label" style="max-width:100%">{{ e }}</span></div>
   {% endfor %}
   {% if skipped %}<div class="info-row"><span class="info-label">Skipped (already covered)</span><span class="info-value">{{ skipped }}</span></div>{% endif %}
+  {% for src, n in sources.items %}<div class="info-row"><span class="info-label">Headlines · {{ src }}</span><span class="info-value">{{ n }}</span></div>{% endfor %}
 </div>
 
 <p style="font-size:14px">Common causes: <b>GEMINI_API_KEY</b>/<b>GROQ_API_KEY</b> missing or expired, AI rate limits, or news feeds temporarily unreachable. You can run it again from the admin with <b>“Run AI newsroom now”</b>.</p>

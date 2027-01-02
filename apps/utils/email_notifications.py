@@ -285,6 +285,7 @@ def send_news_run_report(result) -> bool:
         context={
             'errors': result.get('errors') or ['No new stories found.'],
             'skipped': result.get('skipped', 0),
+            'sources': result.get('sources') or {},
             'admin_url': f'{_site_base()}/admin/apps/blogpost/',
         },
         to_email=_owner_email(),
