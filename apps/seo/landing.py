@@ -25,6 +25,9 @@ KADI_URL = "https://kadi.jamiitek.co.tz/"
 KADI_SIGNUP = "https://kadi.jamiitek.co.tz/jisajili/"
 KADI_FREE_GUESTS = 10      # = Harusi.RASIMU_WAGENI_MAX kule card
 KADI_FROM = 20_000         # kifurushi cha bei ndogo (Kifurushi "kadi"); PENDEKEZO, mmiliki athibitishe
+# False mpaka kadi.jamiitek.co.tz iwe hewani (mmiliki Jan 2 2027: "Badilisha kwa sasa"):
+# kitufe kinaelekeza /get-started/ na link za kadi.jamiitek.co.tz hazionyeshwi. Ikifunguka, weka True.
+KADI_LIVE = False
 
 
 def _tzs(n):

@@ -183,7 +183,7 @@ Inaendelea:
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
 1. Unganisha PR #246 ukisema ndiyo, kisha hatua 4 za Cloudflare (dashboard ni ya mmiliki); hiari: UptimeRobot ielekeze `www.jamiitek.com` badala ya onrender (inakula ~28MB/siku).
-2. JamiiKadi (repo `card`): merge ukurasa + Products BAADA ya kadi.jamiitek.co.tz kuwa hewani (CTA inaelekeza `KADI_SIGNUP`); mmiliki athibitishe `KADI_FROM` (20,000 ni pendekezo). Awamu 2: `/api/admin/summary/` + SSO kule, `'kadi'` kwenye `SERVICES` hapa, env `KADI_ADMIN_URL/KEY/SSO_SECRET` (majina ni pendekezo).
+2. JamiiKadi (repo `card`): ukurasa + Products viko hewani; `KADI_LIVE=False` (kitufe → `/get-started/`) mpaka kadi.jamiitek.co.tz ifunguke, kisha weka True; mmiliki athibitishe `KADI_FROM` (20,000 ni pendekezo). Awamu 2: `/api/admin/summary/` + SSO kule, `'kadi'` kwenye `SERVICES` hapa, env `KADI_ADMIN_URL/KEY/SSO_SECRET` (majina ni pendekezo).
 3. Deploy `jamiitek-bridge` (Render account nyingine) baada ya mabadiliko ya `bridge/`; hakikisha `/health` connected = sessions.
 4. Search Console: request indexing kwa kurasa mpya/makala mpya; futa spam za newsletter admin.
 5. Portfolio: ondoa `is_featured` kwa kazi 4 zilizo chini au zirudishe hewani.

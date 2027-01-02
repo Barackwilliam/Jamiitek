@@ -2195,6 +2195,17 @@ class ServiceLandingPagesTest(NoPingMixin, TestCase):
         self.assertContains(home, 'href="/services/wifi-hotspot-billing-system-tanzania/"')
         self.assertContains(home, 'href="/services/website-design-tanzania/"')
 
+    def test_kadi_button_waits_until_the_service_is_live(self):
+        # Mmiliki Jan 2 2027: kadi.jamiitek.co.tz ikiwa bado, kitufe kiende /get-started/
+        from apps.seo import landing
+        r = self.client.get('/services/digital-wedding-cards-tanzania/', HTTP_HOST='www.jamiitek.com')
+        if landing.KADI_LIVE:
+            self.assertContains(r, f'href="{landing.KADI_SIGNUP}"')
+        else:
+            self.assertNotContains(r, 'kadi.jamiitek.co.tz')
+            self.assertContains(r, 'href="/get-started/"')
+            self.assertContains(r, 'Ask about JamiiKadi')
+
     def test_english_is_the_default_language(self):
         # Kiingereza ni lugha kuu: x-default ni EN, na ukurasa wa EN hauna maandishi ya Kiswahili zaidi ya jina la lugha
         r = self.client.get('/services/website-design-tanzania/', HTTP_HOST='www.jamiitek.com')

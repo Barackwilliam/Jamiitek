@@ -233,8 +233,12 @@ def service_landing(request, slug, lang):
         cta_url, cta_ext = '/chatbot/register/', False
     elif key == 'wifi':
         cta_url, cta_ext = landing.WIFI_SIGNUP, True
-    elif key == 'kadi':
+    elif key == 'kadi' and landing.KADI_LIVE:
         cta_url, cta_ext = landing.KADI_SIGNUP, True
+    elif key == 'kadi':
+        # Huduma bado haijawa hewani: mteja anaulizia kupitia fomu ya JamiiTek
+        cta_url, cta_ext = '/get-started/', False
+        page['cta'] = 'Ask about JamiiKadi' if lang == 'en' else 'Uliza kuhusu JamiiKadi'
     else:
         cta_url, cta_ext = '/get-started/', False
 
@@ -255,7 +259,7 @@ def service_landing(request, slug, lang):
         'related': related,
         'crumbs': crumbs,
         'wifi_url': landing.WIFI_URL,
-        'kadi_url': landing.KADI_URL,
+        'kadi_url': landing.KADI_URL if landing.KADI_LIVE else '',
         'url_en': landing.page_url(key, 'en'),
         'url_sw': landing.page_url(key, 'sw'),
         'other_url': landing.page_url(key, other),
