@@ -10,7 +10,7 @@ Kila tovuti inashughulikiwa peke yake — moja ikishindwa, nyingine
 zinaendelea.
 """
 import logging
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -19,6 +19,27 @@ logger = logging.getLogger(__name__)
 
 # Kama asilimia hii ya tovuti zitashindwa, tunachukulia ni tatizo la kimfumo
 SYSTEMIC_FAILURE_RATIO = 0.5
+
+# Siku za neema (mmiliki Jan 2 2027): hosting / email hosting isiyolipwa
+# inasimamishwa siku ya 3 BAADA ya kuisha, si siku ile ile. Mteja aliyelipa
+# M-Pesa usiku na uthibitisho bado haujahakikiwa hazimwi kwa makosa.
+# Njia ZOTE za kusimamisha kiotomatiki zinatumia `suspend_cutoff` hii.
+GRACE_DAYS = 3
+
+
+def suspend_cutoff(today=None):
+    """Huduma iliyoisha tarehe hii au kabla yake ndiyo inasimamishwa leo."""
+    return (today or date.today()) - timedelta(days=GRACE_DAYS)
+
+
+def suspend_date(end_date):
+    """Tarehe ambayo huduma iliyoisha `end_date` itasimamishwa ikiwa haijalipwa."""
+    return end_date + timedelta(days=GRACE_DAYS) if end_date else None
+
+
+def past_grace(end_date, today=None):
+    """Je siku za neema zimekwisha (huduma inastahili kusimamishwa)?"""
+    return bool(end_date) and end_date <= suspend_cutoff(today)
 
 
 def _notify(website, ntype, subject, message, actor=None):
@@ -90,13 +111,13 @@ def suspend_website(website, days_overdue=0, actor=None, notify=True):
 
 
 def find_expired(today=None):
-    """Tovuti zinazostahili kusimamishwa leo."""
+    """Tovuti zinazostahili kusimamishwa leo (siku za neema zimekwisha)."""
     from .models import ManagedWebsite
     today = today or date.today()
     return (ManagedWebsite.objects
             .filter(status='active',
                     auto_suspend_on_expiry=True,
-                    hosting_end_date__lte=today)
+                    hosting_end_date__lte=suspend_cutoff(today))
             .select_related('client')
             .order_by('hosting_end_date'))
 

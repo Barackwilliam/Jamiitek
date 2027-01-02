@@ -6,7 +6,7 @@
 <p class="greeting">Hello, {{ client_name }}</p>
 
 <p>This is an <strong>urgent notice</strong> — your website hosting is expiring in just <strong>{{ days_left }} {% if days_left == 1 %}day{% else %}days{% endif %}</strong>. We have not yet received a payment for your hosting renewal.</p>
-<p>If we do not receive payment by <strong>{{ expiry_date }}</strong>, your website will be <strong>automatically suspended</strong> and all visitors will be redirected to a suspension notice page. Your website will remain offline until payment is confirmed.</p>
+<p>If we do not receive payment by <strong>{{ suspend_date|default:expiry_date }}</strong>, your website will be <strong>automatically suspended</strong> and all visitors will be redirected to a suspension notice page. Your website will remain offline until payment is confirmed.</p>
 
 <!-- HOSTING DETAILS -->
 {% include 'emails/_timeline.html' with tl_site=website_name tl_state='urgent' tl_pct=92 tl_note="Ends soon" tl_left="Today" tl_right=expiry_date tl_rp="Ends " %}
@@ -35,7 +35,7 @@
 
 <div class="alert alert-danger">
   <strong>🔒 Automatic Suspension Notice</strong>
-  On <strong>{{ expiry_date }}</strong> at midnight, our system will automatically suspend your website. This means your website will go offline and all visitors will see a "Website Suspended" page. Your website data is safe — we just need a payment to restore access immediately.
+  Your hosting ends on <strong>{{ expiry_date }}</strong>. If it is still unpaid on <strong>{{ suspend_date|default:expiry_date }}</strong>, our system will automatically suspend your website. This means your website will go offline and all visitors will see a "Website Suspended" page. Your website data is safe — we just need a payment to restore access immediately.
 </div>
 
 <!-- HOW TO PAY -->

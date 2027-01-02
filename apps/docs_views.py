@@ -319,8 +319,11 @@ def invoice_view(request, token):
     proofs = list(invoice.proofs.all()[:5])
     ctx['proofs'] = proofs
     ctx['pending_proof'] = any(p.status == 'pending' for p in proofs)
-    from apps.renewals import pay_ahead_options
+    from apps.renewals import pay_ahead_options, pay_ahead_year, pause_date
     ctx['pay_ahead'] = pay_ahead_options(invoice)
+    ctx['pay_ahead_year'] = pay_ahead_year(invoice, ctx['pay_ahead'])
+    # Siku za neema: tarehe hosting itasimamishwa ikiwa haijalipwa
+    ctx['pause_date'] = pause_date(invoice) if not invoice.is_paid else None
     _warm_invoice_pdf(request, invoice, ctx)
     return render(request, 'docs/invoice_view.html', ctx)
 
