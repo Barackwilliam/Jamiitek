@@ -128,7 +128,7 @@ def _run_tasks_in_background():
         except Exception:
             logger.exception('[daily] auto-suspend failed')
 
-        # 2. Ankara za renewal (hosting siku 7, domain siku 30) + vikumbusho vyake.
+        # 2. Ankara za renewal (hosting siku 5, domain siku 30) + vikumbusho vyake.
         #    Inatangulia onyo za zamani: huduma yenye ankara wazi haipati onyo la pili.
         _run_command('renewal_invoices', quiet=True)
 

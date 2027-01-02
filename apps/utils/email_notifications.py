@@ -72,8 +72,8 @@ def _send(subject: str, template: str, context: dict, to_email: str) -> bool:
 # Kila hatua ina template yake — barua isiseme "siku 3" wakati imebaki moja.
 WARNING_STAGES = (
     (7, 'hosting_7days_warning.html', '⏰ Hosting Expiry Notice — {site} expires in {days} {dw}'),
-    (3, 'hosting_3days_warning.html', '🚨 URGENT — {site} suspends in {days} {dw}. Renew now'),
-    (1, 'hosting_1day_warning.html',  '🔴 FINAL NOTICE — {site} suspends {when}'),
+    (3, 'hosting_3days_warning.html', '🚨 URGENT — {site} hosting ends in {days} {dw}. Renew now'),
+    (1, 'hosting_1day_warning.html',  '🔴 FINAL NOTICE — {site} hosting ends {when}'),
 )
 
 
@@ -95,6 +95,7 @@ def stage_for(days_left: int):
 
 def send_hosting_expiry_warning(website, days: int = None) -> bool:
     """Tuma onyo la kuisha kwa hosting kwa hatua sahihi."""
+    from apps.hosting_service import suspend_date
     client = website.client
     raw_days = (website.hosting_end_date - timezone.now().date()).days
     if days is None:
@@ -117,6 +118,7 @@ def send_hosting_expiry_warning(website, days: int = None) -> bool:
             'website_name': website.name,
             'website_url':  website.url,
             'expiry_date':  website.hosting_end_date.strftime('%d %B %Y'),
+            'suspend_date': suspend_date(website.hosting_end_date).strftime('%d %B %Y'),
             'days_left':    days,
             'monthly_cost': website.monthly_cost,
         },
@@ -344,12 +346,14 @@ def send_bulk_expiry_warnings():
     Check ALL active websites and email plans and send warnings / auto-suspend.
     Call this daily via management command or cron-job.org.
 
-    Auto-suspend triggers when days_until_expiry <= 0 (today OR past).
+    Auto-suspend triggers GRACE_DAYS (3) days after expiry (apps/hosting_service.py).
     Warning emails sent at: warning_days_before, 3, 1 days.
 
     Returns dict with counts: { sent, skipped, errors, suspended }
     """
     from apps.models import ManagedWebsite, DomainRecord, EmailHostingPlan
+    from apps.hosting_service import past_grace
+    from apps.renewals import HOSTING_DAYS
 
     sent = skipped = errors = suspended = 0
     today = timezone.now().date()
@@ -365,8 +369,8 @@ def send_bulk_expiry_warnings():
     for site in active_sites:
         raw_days = (site.hosting_end_date - today).days  # real delta, can be negative
 
-        # ── Auto-suspend: day 0 or past ───────────────────────────
-        if raw_days <= 0 and site.auto_suspend_on_expiry:
+        # ── Auto-suspend: siku za neema (GRACE_DAYS) zikiisha ─────
+        if site.auto_suspend_on_expiry and past_grace(site.hosting_end_date, today):
             site.status = 'suspended'
             site.suspension_reason = 'Hosting expired'
             site.suspension_message = (
@@ -390,6 +394,13 @@ def send_bulk_expiry_warnings():
         # Ankara ya renewal iliyo wazi ina vikumbusho vyake (email + WhatsApp,
         # pamoja na link ya kulipa) — usitume onyo la pili la jambo lilelile.
         if _renewal_open('hosting', site.pk):
+            skipped += 1
+            continue
+
+        # Tovuti inayolipiwa inapata ankara siku HOSTING_DAYS (5) kabla. Kabla ya
+        # hapo onyo la zamani (dirisha la siku 7) lisitumwe: mteja angepata
+        # ujumbe wa 4 kwa mwezi. Tovuti bila bei (hakuna ankara) bado inapata onyo.
+        if raw_days > HOSTING_DAYS and float(site.monthly_cost or 0) > 0:
             skipped += 1
             continue
 
@@ -432,8 +443,8 @@ def send_bulk_expiry_warnings():
     for plan in active_email:
         raw_days = (plan.end_date - today).days
 
-        # ── Auto-suspend: day 0 or past ───────────────────────────
-        if raw_days <= 0 and plan.auto_suspend_on_expiry:
+        # ── Auto-suspend: siku za neema (GRACE_DAYS) zikiisha ─────
+        if plan.auto_suspend_on_expiry and past_grace(plan.end_date, today):
             plan.status = 'suspended'
             plan.suspension_message = (
                 'Your email hosting has expired. Please make a payment to restore your service.'
@@ -457,7 +468,10 @@ def send_bulk_expiry_warnings():
             continue
 
         # ── Expiry warnings ───────────────────────────────────────
-        if plan.send_expiry_warnings and not _renewal_open('email', plan.pk):
+        # Email hosting inayolipiwa inapata ankara siku HOSTING_DAYS kabla — onyo la
+        # zamani la siku 7 lisitangulie ankara hiyo (ujumbe wa ziada kwa mwezi).
+        covered = float(plan.monthly_cost or 0) > 0 and raw_days > HOSTING_DAYS
+        if plan.send_expiry_warnings and not covered and not _renewal_open('email', plan.pk):
             if raw_days in [plan.warning_days_before, 7, 3, 1]:
                 # Basic expiry warning email for email hosting
                 try:

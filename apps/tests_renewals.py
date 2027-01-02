@@ -217,10 +217,12 @@ class RenewalFlowTest(TestCase):
         self.assertEqual(opts[12]['saving'], 12000)
         # Email inataja chaguo lakini kiasi cha kulipa ni cha mwezi mmoja
         body = mail.outbox[0].body
-        self.assertIn('Tip (optional)', body)
+        self.assertIn('Pay for 1 year and get 5% off', body)
+        self.assertIn('you save TZS 12,000', body)
         self.assertIn('Amount to pay: TZS 55,000', body)
+        self.assertIn('Pay for 1 year and get 5% off', wa.call_args[0][1])
         page = self.client.get(inv.public_url).content.decode()
-        self.assertIn('pay ahead and save', page)
+        self.assertIn('Pay for 1 year and get 5% off', page)
         self.assertIn('not money you owe', page)
 
     def test_client_pays_ahead_and_approval_extends_by_those_months(self, wa):
@@ -266,15 +268,74 @@ class RenewalFlowTest(TestCase):
         self.assertEqual(inv.status, 'cancelled')
         self.assertEqual(renewals.send_reminders(today=self.today + timedelta(days=4)), 0)
 
-    def test_late_invoice_still_gets_reminders(self, wa):
+    def test_late_hosting_invoice_gets_no_overdue_message(self, wa):
+        # Hosting: ujumbe wa siku ya mwisho unataja tarehe ya kusimamishwa — hakuna "overdue"
         self.dom.delete()
-        self.site.hosting_end_date = self.today - timedelta(days=3)      # imeshaisha, bila ankara
+        self.site.hosting_end_date = self.today - timedelta(days=1)      # imeshaisha, bila ankara
         self.site.save()
+        inv = self._make()
+        self.assertEqual(inv.due_date, self.today)
+        self.assertIn(renewals._fmt(self.today + timedelta(days=2)), mail.outbox[0].body)
+        mail.outbox.clear()
+        self.assertEqual(renewals.send_reminders(today=self.today + timedelta(days=1)), 0)
+        self.assertEqual(mail.outbox, [])
+
+    def test_late_domain_invoice_still_gets_overdue(self, wa):
+        self.site.hosting_end_date = self.today + timedelta(days=60)
+        self.site.save()
+        self.dom.expiry_date = self.today - timedelta(days=3)           # imeshaisha, bila ankara
+        self.dom.save()
         inv = self._make()
         self.assertEqual(inv.due_date, self.today)
         mail.outbox.clear()
         self.assertEqual(renewals.send_reminders(today=self.today + timedelta(days=1)), 1)   # overdue
         self.assertIn('Overdue', mail.outbox[-1].subject)
+
+    # ── hosting ya kila mwezi: ujumbe 3 tu + siku 3 za neema (mmiliki Jan 2 2027) ──
+    def _hosting_only(self, days_left):
+        self.dom.delete()
+        self.site.hosting_end_date = self.today + timedelta(days=days_left)
+        self.site.save()
+
+    def test_hosting_invoice_not_before_five_days(self, wa):
+        self._hosting_only(6)
+        self.assertEqual(renewals.create_invoices(today=self.today), [])
+        self.assertEqual(len(renewals.create_invoices(today=self.today + timedelta(days=1))), 1)
+
+    def test_monthly_hosting_gets_three_messages_in_all(self, wa):
+        from apps.utils.email_notifications import send_bulk_expiry_warnings
+        self._hosting_only(7)
+        mail.outbox.clear()
+        for d in range(0, 8):                          # siku 7 kabla hadi siku ya mwisho
+            day = self.today + timedelta(days=d)
+            renewals.create_invoices(today=day)
+            renewals.send_reminders(today=day)
+            with mock.patch('django.utils.timezone.now',
+                            return_value=timezone.now() + timedelta(days=d)):
+                send_bulk_expiry_warnings()
+        subjects = [m.subject for m in mail.outbox]
+        self.assertEqual(len(subjects), 3, subjects)
+        self.assertTrue(subjects[0].startswith('Invoice'))
+        self.assertIn('tomorrow', subjects[1])
+        self.assertIn('today', subjects[2])
+        pause = renewals._fmt(self.site.hosting_end_date + timedelta(days=3))
+        self.assertIn(f'If it is still unpaid on {pause}', mail.outbox[2].body)
+        self.assertIn('paused', wa.call_args[0][1])
+        inv = Invoice.objects.get()
+        self.assertIn('the hosting will be paused', self.client.get(inv.public_url).content.decode())
+
+    def test_old_seven_day_warning_not_sent_before_invoice(self, wa):
+        from apps.utils.email_notifications import send_bulk_expiry_warnings
+        self._hosting_only(7)
+        mail.outbox.clear()
+        send_bulk_expiry_warnings()
+        self.assertEqual(mail.outbox, [])
+        # Tovuti bila bei (haipati ankara) bado inapata onyo lake la zamani
+        self.site.monthly_cost = 0
+        self.site.save()
+        send_bulk_expiry_warnings()
+        self.assertEqual(len(mail.outbox), 1)
+
 
     def test_staff_changes_months_on_approve_and_amount_follows(self, wa):
         inv = self._make()
@@ -311,6 +372,54 @@ class RenewalFlowTest(TestCase):
         proof.refresh_from_db()
         self.assertEqual((proof.status, inv.paid_total), ('rejected', 0))
         self.assertFalse(DevelopmentReceipt.objects.exists())
+
+
+class HostingGraceTest(TestCase):
+    """Hosting isiyolipwa inasimamishwa siku ya 3 baada ya kuisha — kwa njia zote za kiotomatiki."""
+
+    def setUp(self):
+        self.today = timezone.localdate()
+        self.cl = Client.objects.create(name='Juma', email='juma@example.com', phone='0712000000')
+
+    def _site(self, ended_days_ago):
+        return ManagedWebsite.objects.create(
+            client=self.cl, name=f'Site {ended_days_ago}', url='https://j.co.tz', status='active',
+            monthly_cost=15000, hosting_start_date=self.today - timedelta(days=60),
+            hosting_end_date=self.today - timedelta(days=ended_days_ago))
+
+    def _status(self, site):
+        site.refresh_from_db()
+        return site.status
+
+    @mock.patch('apps.hosting_ai.suspension_message', return_value=(False, 'Paused'))
+    @mock.patch('apps.hosting_ai.suspension_reason', return_value=(False, 'Unpaid'))
+    def test_auto_suspend_waits_three_days(self, _r, _m):
+        from apps import hosting_service
+        s0, s2, s3 = self._site(0), self._site(2), self._site(3)
+        report = hosting_service.run_auto_suspend(notify=False, today=self.today)
+        self.assertEqual([r['website'].pk for r in report['suspended']], [s3.pk])
+        self.assertEqual((self._status(s0), self._status(s2), self._status(s3)),
+                         ('active', 'active', 'suspended'))
+
+    def test_daily_expiry_check_waits_three_days(self):
+        from apps.models import EmailHostingPlan
+        from apps.utils.email_notifications import send_bulk_expiry_warnings
+        s2, s3 = self._site(2), self._site(3)
+        plan = lambda ago: EmailHostingPlan.objects.create(
+            client=self.cl, email_domain=f'd{ago}.co.tz', accounts_count=1, monthly_cost=5000,
+            start_date=self.today - timedelta(days=60), end_date=self.today - timedelta(days=ago),
+            status='active')
+        p2, p3 = plan(2), plan(3)
+        send_bulk_expiry_warnings()
+        self.assertEqual((self._status(s2), self._status(s3)), ('active', 'suspended'))
+        p2.refresh_from_db(); p3.refresh_from_db()
+        self.assertEqual((p2.status, p3.status), ('active', 'suspended'))
+
+    def test_scheduled_actions_check_waits_three_days(self):
+        from apps.management.commands.process_scheduled_actions import Command
+        s2, s3 = self._site(2), self._site(3)
+        Command()._check_auto_expiry()
+        self.assertEqual((self._status(s2), self._status(s3)), ('active', 'suspended'))
 
 
 class PhoneDigitsTest(TestCase):

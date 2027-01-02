@@ -5,13 +5,17 @@ Ankara za renewal: hosting, domain na email hosting.
 MZUNGUKO MZIMA
   1. Kila siku (`manage.py renewal_invoices`, kupitia daily_tasks) — huduma
      zinazokaribia kuisha zinapata ankara:
-         hosting na email hosting  → siku HOSTING_DAYS (7) kabla
+         hosting na email hosting  → siku HOSTING_DAYS (5) kabla
          domain                    → siku DOMAIN_DAYS (30) kabla
      Huduma za mteja mmoja zinazoisha karibu wakati mmoja zinaingia kwenye
      ankara MOJA. Ankara inatumwa kwa email NA WhatsApp (namba ya mteja).
-  2. Vikumbusho (email + WhatsApp) — siku 3, 1 na siku ya mwisho (domain pia
-     14 na 7). Onyo la zamani la "hosting inaisha" halitumwi tena kwa huduma
-     yenye ankara iliyo wazi — mteja hapati barua mbili kwa jambo moja.
+  2. Vikumbusho (email + WhatsApp) — hosting/email: siku 1 kabla na siku ya
+     mwisho tu, yaani ujumbe 3 kwa mwezi pamoja na ankara (mmiliki Jan 2 2027).
+     Domain: siku 14, 7, 3, 1, 0 na mmoja baada ya kuchelewa. Onyo la zamani la
+     "hosting inaisha" halitumwi tena kwa huduma yenye ankara iliyo wazi — mteja
+     hapati barua mbili kwa jambo moja. Hosting isiyolipwa inasimamishwa siku
+     GRACE_DAYS (3) baada ya kuisha (apps/hosting_service.py); ankara na
+     vikumbusho vinataja tarehe hiyo.
   3. Mteja analipa (M-Pesa / benki) kisha anatuma uthibitisho kutoka ukurasa
      wa ankara (PaymentProof). Wewe unahakiki.
   4. Ukiidhinisha uthibitisho, au ukibonyeza "Mark paid" kwenye ankara:
@@ -34,18 +38,22 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-HOSTING_DAYS = 7
+HOSTING_DAYS = 5
 DOMAIN_DAYS = 30
 # Huduma iliyokwisha bila ankara (mfano iliongezwa kwenye mfumo ikiwa imeshaisha)
 # bado inapata ankara ikiwa ndani ya siku hizi.
 LATE_DAYS = 30
 
-# Siku zilizobaki ambazo ukumbusho unatumwa (baada ya ankara ya kwanza)
+# Siku zilizobaki ambazo ukumbusho unatumwa (baada ya ankara ya kwanza).
+# Hosting ni ya kila mwezi: ankara (siku 5) + siku 1 + siku ya mwisho = ujumbe 3.
 REMIND_STAGES = {
-    'hosting': (3, 1, 0),
-    'email': (3, 1, 0),
+    'hosting': (1, 0),
+    'email': (1, 0),
     'domain': (14, 7, 3, 1, 0),
 }
+# Aina zinazopata ukumbusho mmoja wa "overdue" baada ya tarehe kupita. Hosting
+# haipati: ujumbe wa siku ya mwisho tayari unataja tarehe ya kusimamishwa.
+OVERDUE_KINDS = ('domain',)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -308,6 +316,25 @@ def _when(days):
     return f'in {days} days'
 
 
+def pause_date(inv):
+    """Tarehe hosting/email ya ankara hii itasimamishwa ikiwa haijalipwa (au None)."""
+    from apps.hosting_service import suspend_date
+    ends = [r.period_end for r in inv.renewals.all()
+            if r.kind in ('hosting', 'email') and r.applied_at is None and r.period_end]
+    return suspend_date(min(ends)) if ends else None
+
+
+def pay_ahead_year(inv, options=None):
+    """Chaguo la mwaka 1 likiwa na punguzo (kwa kichwa "Pay for 1 year and get 5% off")."""
+    opts = pay_ahead_options(inv) if options is None else options
+    return next((o for o in opts if o['months'] == 12 and o['discount_pct'] > 0), None)
+
+
+def _year_headline(inv, year):
+    return (f'Pay for 1 year and get {year["discount_pct"]:g}% off — '
+            f'{_money(year["total"], inv.currency)}, you save {_money(year["saving"], inv.currency)}.')
+
+
 def send_invoice(inv, first=False, stage=None, corrected=False, today=None):
     """Tuma ankara (au ukumbusho wake) kwa email na WhatsApp. Rudisha (email_ok, wa_ok)."""
     from apps.utils.customer_email import send_customer_email
@@ -344,10 +371,22 @@ def send_invoice(inv, first=False, stage=None, corrected=False, today=None):
         chip = ('🔴 Ends today' if days == 0 else f'⏳ {days} day{"s" if days != 1 else ""} left',
                 'danger' if days is not None and days <= 1 else 'warning')
 
+    # Siku za neema: taja wazi tarehe ambayo hosting itasimamishwa ikiwa haijalipwa
+    pause = pause_date(inv)
+    today_ = today or timezone.localdate()
+    pause_line = ''
+    if pause and not corrected and pause >= today_:
+        pause_line = (f'If it is still unpaid on {_fmt(pause)}, the hosting will be paused '
+                      f'until payment is received.')
+        lead += '\n\n' + pause_line
+
     # Ushauri wa kulipa mapema — si deni: ankara yenyewe inabaki ya mwezi mmoja
-    tips = pay_ahead_text(inv)
+    options = pay_ahead_options(inv)
+    tips = pay_ahead_text(inv, options=options)
+    year = pay_ahead_year(inv, options)
     if tips:
-        lead += ('\n\nTip (optional): pay for more months at once and save. Your invoice is for '
+        lead += ('\n\n' + (_year_headline(inv, year) + ' ' if year else '')
+                 + 'Optional: pay for more months at once and save. Your invoice is for '
                  'one month — these are only options:\n' + '\n'.join(tips)
                  + '\nTo pay ahead, send that amount and choose the months when you send your proof.')
 
@@ -372,7 +411,9 @@ def send_invoice(inv, first=False, stage=None, corrected=False, today=None):
                + f'Pay by: *{_fmt(inv.due_date)}*' + (f' ({_when(days)})' if days is not None else '') + '\n\n'
                + f'View and pay here:\n{_site_url(inv.public_url)}\n\n'
                + f'After paying, send your proof here:\n{_site_url(inv.public_url)}paid/'
-               + (('\n\n_Optional — pay ahead and save:_\n' + '\n'.join(tips)) if tips else '')
+               + (f'\n\n⚠ {pause_line}' if pause_line else '')
+               + ((f'\n\n💡 *{_year_headline(inv, year)}*' if year else '')
+                  + ('\n_Optional — pay ahead and save:_\n' + '\n'.join(tips)) if tips else '')
                + '\n\nThank you!')
     wa_ok = send_whatsapp(_invoice_phone(inv), wa_text)
 
@@ -461,10 +502,10 @@ def pay_ahead_options(inv):
     return out
 
 
-def pay_ahead_text(inv, bullet='•'):
+def pay_ahead_text(inv, bullet='•', options=None):
     """Mistari mifupi ya ushauri wa kulipa mapema (email / WhatsApp)."""
     rows = []
-    for o in pay_ahead_options(inv):
+    for o in (pay_ahead_options(inv) if options is None else options):
         if o['months'] not in (3, 6, 12):
             continue
         save = f' — save {_money(o["saving"], inv.currency)} ({o["discount_pct"]:g}% off)' if o['saving'] > 0 else ''
@@ -582,7 +623,8 @@ def send_reminders(today=None):
         stages = sorted({s for r in rows for s in REMIND_STAGES.get(r.kind, ())})
         stage = next((s for s in stages if days <= s), None)
         if days < 0:
-            stage = -1                      # imechelewa — ukumbusho mmoja wa mwisho
+            # imechelewa — ukumbusho mmoja wa mwisho, kwa domain tu
+            stage = -1 if any(r.kind in OVERDUE_KINDS for r in rows) else None
         if stage is None:
             continue
         last = min((r.last_stage for r in rows if r.last_stage is not None), default=None)

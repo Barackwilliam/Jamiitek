@@ -5,7 +5,7 @@
 
 <p class="greeting">Hello, {{ client_name }}</p>
 
-<p>This is a friendly reminder that your website hosting is expiring in <strong>{{ days_left }} {% if days_left == 1 %}day{% else %}days{% endif %}</strong>. After expiry, your website will be automatically suspended and visitors will no longer be able to access it.</p>
+<p>This is a friendly reminder that your website hosting is expiring in <strong>{{ days_left }} {% if days_left == 1 %}day{% else %}days{% endif %}</strong>. If it stays unpaid after expiry, your website will be automatically suspended and visitors will no longer be able to access it.</p>
 <p>You still have time to renew — please make a payment at your earliest convenience to avoid any interruption.</p>
 
 <!-- HOSTING DETAILS -->
@@ -36,7 +36,7 @@
 <!-- WHAT HAPPENS IF YOU DON'T RENEW -->
 <div class="alert alert-warning">
   <strong>⚠ What happens if you don't renew?</strong>
-  On <strong>{{ expiry_date }}</strong>, your website will be automatically suspended. Visitors will see a "Website Suspended" page instead of your website until you make a payment and we restore your hosting.
+  If it is still unpaid on <strong>{{ suspend_date|default:expiry_date }}</strong>, your website will be automatically suspended. Visitors will see a "Website Suspended" page instead of your website until you make a payment and we restore your hosting.
 </div>
 
 <!-- HOW TO PAY -->

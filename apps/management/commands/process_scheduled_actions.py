@@ -135,10 +135,12 @@ class Command(BaseCommand):
         from datetime import date
         today = date.today()
         
+        from apps.hosting_service import suspend_cutoff
+        # Siku za neema: inasimamishwa siku GRACE_DAYS (3) baada ya kuisha
         expired_websites = ManagedWebsite.objects.filter(
             status='active',
             auto_suspend_on_expiry=True,
-            hosting_end_date__lt=today
+            hosting_end_date__lte=suspend_cutoff(today)
         )
 
         for website in expired_websites:
@@ -165,9 +167,17 @@ class Command(BaseCommand):
             send_expiry_warnings=True,
         )
 
+        from apps.renewals import HOSTING_DAYS, has_open_invoice
+
         for website in websites:
             days_left = (website.hosting_end_date - today).days
-            
+
+            # Tovuti inayolipiwa ina ankara ya renewal na vikumbusho vyake (siku 5,
+            # 1 na ya mwisho). Onyo hili lisiongeze ujumbe juu yake.
+            if float(website.monthly_cost or 0) > 0 and (
+                    days_left > HOSTING_DAYS or has_open_invoice('hosting', website.pk)):
+                continue
+
             if days_left == website.warning_days_before or days_left == 3 or days_left == 1:
                 # Avoid duplicate warnings on same day
                 already_sent = ClientNotification.objects.filter(
