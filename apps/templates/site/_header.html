@@ -10,11 +10,19 @@
       <i class="nav__pill" aria-hidden="true"></i>
       <a href="{% url 'home' %}"{% if u == 'home' %} class="is-on" aria-current="page"{% endif %}>Home</a>
       <a href="{% url 'service' %}"{% if u == 'service' %} class="is-on" aria-current="page"{% endif %}>Services</a>
-      <a href="{% url 'jamiibot_landing' %}"{% if u == 'jamiibot_landing' %} class="is-on" aria-current="page"{% endif %}>JamiiBot</a>
+      {% comment %}Bidhaa za JamiiTek (kila moja ni huduma yake; angalia CLAUDE.md "Bidhaa za JamiiTek"). Ongeza bidhaa mpya hapa na kwenye site/_side.html.{% endcomment %}
+      <div class="nav__dd" id="navDd">
+        <button type="button" class="nav__ddb{% if u == 'jamiibot_landing' or p == '/services/wifi-hotspot-billing-system-tanzania/' or p == '/services/digital-wedding-cards-tanzania/' %} is-on{% endif %}" aria-expanded="false" aria-controls="navProducts">Products<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="nav__panel" id="navProducts">
+          <a href="{% url 'jamiibot_landing' %}"{% if u == 'jamiibot_landing' %} aria-current="page"{% endif %}><b>JamiiBot</b><small>AI chatbot for WhatsApp</small></a>
+          <a href="/services/wifi-hotspot-billing-system-tanzania/"{% if p == '/services/wifi-hotspot-billing-system-tanzania/' %} aria-current="page"{% endif %}><b>JamiiLite 5G</b><small>Sell WiFi with MikroTik</small></a>
+          <a href="/services/digital-wedding-cards-tanzania/"{% if p == '/services/digital-wedding-cards-tanzania/' %} aria-current="page"{% endif %}><b>JamiiKadi</b><small>Event cards, guests and pledges</small></a>
+          <a href="https://scan.jamiitek.co.tz/"><b>Scan Website</b><small>Free website check</small></a>
+          <a href="https://studio.jamiitek.co.tz/"><b>AI Studio</b><small>Marketing content with AI</small></a>
+        </div>
+      </div>
       <a href="{% url 'templates_marketplace' %}"{% if p|slice:':11' == '/templates/' %} class="is-on" aria-current="page"{% endif %}>Templates</a>
       <a href="{% url 'blog_list' %}"{% if p|slice:':6' == '/blog/' %} class="is-on" aria-current="page"{% endif %}>Blog</a>
-      <a href="https://scan.jamiitek.co.tz/" title="Scan Website: free website check">Scan</a>
-      <a href="https://studio.jamiitek.co.tz/" title="AI Studio: marketing content with AI">Studio</a>
       <a href="{% url 'About' %}"{% if u == 'About' %} class="is-on" aria-current="page"{% endif %}>About</a>
       <a href="{% url 'contact' %}"{% if u == 'contact' %} class="is-on" aria-current="page"{% endif %}>Contact</a>
     </nav>

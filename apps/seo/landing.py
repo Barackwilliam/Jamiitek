@@ -19,6 +19,13 @@ APP_FROM = DEFAULT_PACKAGES[3]['price']
 WIFI_URL = "https://wifi.jamiitek.co.tz/"
 WIFI_SIGNUP = "https://wifi.jamiitek.co.tz/jisajili/"
 
+# JamiiKadi (repo Barackwilliam/card): huduma tofauti yenye Render na DB yake.
+# Subdomain ni pendekezo (Jan 2 2027); ukurasa usiunganishwe kabla haijawa hewani.
+KADI_URL = "https://kadi.jamiitek.co.tz/"
+KADI_SIGNUP = "https://kadi.jamiitek.co.tz/jisajili/"
+KADI_FREE_GUESTS = 10      # = Harusi.RASIMU_WAGENI_MAX kule card
+KADI_FROM = 20_000         # kifurushi cha bei ndogo (Kifurushi "kadi"); PENDEKEZO, mmiliki athibitishe
+
 
 def _tzs(n):
     return f"TZS {n:,}"
@@ -308,6 +315,84 @@ PAGES = {
                  'Ndiyo. Unaweza kufungua akaunti na kutumia JamiiLite 5G bure kwa siku 30, kisha ni TZS 10,000 kwa mwezi.'),
             ],
             'cta': 'Anza bure siku 30',
+        },
+    },
+    'kadi': {
+        'en': {
+            'slug': 'digital-wedding-cards-tanzania',
+            'name': 'JamiiKadi: Event Cards & Guests',
+            'title': 'Digital Wedding Cards & Guest List on WhatsApp in Tanzania | JamiiKadi',
+            'desc': ('JamiiKadi by JamiiTek: a card with each guest\'s name, sent on WhatsApp from your committee\'s '
+                     'own number, with pledges, payments and reminders in one place. Weddings, send-offs and more.'),
+            'h1': 'Digital wedding cards and guest list for event committees in Tanzania',
+            'lead': ('JamiiKadi makes a card with each guest\'s name, sends it on WhatsApp from your committee\'s '
+                     'own number, and keeps every pledge and payment in one place until the big day.'),
+            'points': [
+                ('A card for every guest', 'Upload your guest list once and JamiiKadi puts each guest\'s name on '
+                 'their own card, ready to send.'),
+                ('Sent from your own number', 'Cards, reminders and thank-you messages go out on WhatsApp from the '
+                 'committee\'s own number, so guests know who is writing.'),
+                ('Pledges and payments in one place', 'Record pledges and payments by M-Pesa, Mixx, Airtel, HaloPesa, '
+                 'bank or cash, and see who still has a balance.'),
+                ('Reminders go out on their own', 'Guests who still have a balance get a polite reminder, and '
+                 'everyone who pays gets a thank-you message. You can print a PDF report at any time.'),
+            ],
+            'price_rows': [
+                ('Try it free', f'up to {KADI_FREE_GUESTS} guests'),
+                ('Packages per event', f'from {_tzs(KADI_FROM)}'),
+                ('Works for', 'weddings, send-offs, kitchen parties, graduations, fundraisers'),
+            ],
+            'faqs': [
+                ('What is JamiiKadi?',
+                 'JamiiKadi is a JamiiTek service for event committees. It makes a card for each guest, sends it '
+                 'on WhatsApp and keeps track of pledges and payments.'),
+                ('Can I try it before paying?',
+                 f'Yes. You can open an account and add up to {KADI_FREE_GUESTS} guests free. You pay for a package '
+                 'when you are ready to send cards on WhatsApp.'),
+                ('Are messages sent from my own WhatsApp number?',
+                 'Yes. The committee connects its own WhatsApp number, and cards and reminders go out from it.'),
+                ('Is it only for weddings?',
+                 'No. It works for weddings, send-offs, kitchen parties, graduations, fundraisers and other events.'),
+            ],
+            'cta': 'Start free',
+        },
+        'sw': {
+            'slug': 'kadi-za-harusi-tanzania',
+            'name': 'JamiiKadi: Kadi na Wageni',
+            'title': 'Kadi za Harusi za Kidijitali na Orodha ya Wageni kwa WhatsApp Tanzania | JamiiKadi',
+            'desc': ('JamiiKadi ya JamiiTek: kadi yenye jina la kila mgeni, inatumwa WhatsApp kwa namba ya kamati '
+                     'yenyewe, pamoja na ahadi, malipo na vikumbusho sehemu moja. Harusi, send-off na mengineyo.'),
+            'h1': 'Kadi za harusi za kidijitali na orodha ya wageni kwa kamati Tanzania',
+            'lead': ('JamiiKadi inatengeneza kadi yenye jina la kila mgeni, inaituma WhatsApp kwa namba ya kamati '
+                     'yenyewe, na inahifadhi kila ahadi na malipo sehemu moja hadi siku ya sherehe.'),
+            'points': [
+                ('Kadi kwa kila mgeni', 'Unapakia orodha ya wageni mara moja na JamiiKadi inaweka jina la kila mgeni '
+                 'kwenye kadi yake, tayari kutumwa.'),
+                ('Inatumwa kwa namba yenu', 'Kadi, vikumbusho na ujumbe wa shukrani vinatoka WhatsApp kwa namba ya '
+                 'kamati yenyewe, kwa hiyo mgeni anajua nani anamwandikia.'),
+                ('Ahadi na malipo sehemu moja', 'Andika ahadi na malipo ya M-Pesa, Mixx, Airtel, HaloPesa, benki au '
+                 'taslimu, na uone nani bado ana salio.'),
+                ('Vikumbusho vinajituma vyenyewe', 'Mgeni mwenye salio anapata kikumbusho cha heshima, na kila '
+                 'anayelipa anapata ujumbe wa shukrani. Unaweza kuchapisha ripoti ya PDF wakati wowote.'),
+            ],
+            'price_rows': [
+                ('Jaribu bure', f'hadi wageni {KADI_FREE_GUESTS}'),
+                ('Vifurushi kwa kila tukio', f'kuanzia {_tzs(KADI_FROM)}'),
+                ('Inafaa kwa', 'harusi, send-off, kitchen party, mahafali, harambee'),
+            ],
+            'faqs': [
+                ('JamiiKadi ni nini?',
+                 'JamiiKadi ni huduma ya JamiiTek kwa kamati za shughuli. Inatengeneza kadi ya kila mgeni, inaituma '
+                 'WhatsApp na inafuatilia ahadi na malipo.'),
+                ('Naweza kujaribu kabla ya kulipa?',
+                 f'Ndiyo. Unaweza kufungua akaunti na kuweka hadi wageni {KADI_FREE_GUESTS} bure. Unalipia kifurushi '
+                 'ukiwa tayari kutuma kadi kwa WhatsApp.'),
+                ('Ujumbe unatoka kwa namba yangu ya WhatsApp?',
+                 'Ndiyo. Kamati inaunganisha namba yake ya WhatsApp, na kadi na vikumbusho vinatoka kwa namba hiyo.'),
+                ('Ni kwa harusi tu?',
+                 'Hapana. Inafaa harusi, send-off, kitchen party, mahafali, harambee na shughuli nyingine.'),
+            ],
+            'cta': 'Anza bure',
         },
     },
 }

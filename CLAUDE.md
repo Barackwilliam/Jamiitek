@@ -110,10 +110,10 @@ Sheria ya mmiliki (Des 31 2026): "Studio, leadscout, JamiiTek zote zipo kwenye r
 | JamiiBot | ndani ya repo hii (`apps/chatbot/`) + `bridge/` | www.jamiitek.com/chatbot/ | sehemu ya monolith; bridge ni service tofauti `jamiitek-bridge` (Render account nyingine) |
 | LeadScout | `Barackwilliam/leadscout` | scan.jamiitek.co.tz | `/manage/huduma/scan/`, `/manage/wateja/` kwa `LEADSCOUT_ADMIN_URL/KEY` (`X-Admin-Key`); SSO `/manage/sso/scan/` kwa `LEADSCOUT_SSO_SECRET` |
 | AI Marketing Studio | `Barackwilliam/jamiitek-studio` | studio.jamiitek.co.tz | `/manage/huduma/studio/` kwa `STUDIO_ADMIN_URL/KEY`; SSO `/manage/sso/studio/` kwa `STUDIO_SSO_SECRET` |
-| Michango & Kadi | `Barackwilliam/card` | (pendekezo: michango.jamiitek.co.tz, haijathibitishwa) | bado: Awamu 2 ni kuongeza `'michango'` kwenye `SERVICES` za `apps/services_admin.py` + `apps/services_sso.py` |
+| JamiiKadi (jina la mmiliki Jan 2 2027, si "Michango") | `Barackwilliam/card` | (pendekezo: kadi.jamiitek.co.tz, haijawa hewani) | ukurasa `/services/digital-wedding-cards-tanzania/` + `/sw/huduma/kadi-za-harusi-tanzania/` (`landing.py` `'kadi'`, `KADI_*`); Manage bado: Awamu 2 ni kuongeza `'kadi'` kwenye `SERVICES` za `apps/services_admin.py` + `apps/services_sso.py` |
 | JamiiLite 5G | `Barackwilliam/jamiilite-5g` (+ `jamiilite-app`) | wifi.jamiitek.co.tz | haijaunganishwa na Manage; jamiitek.com inaiunganisha kwa link tu (`/jisajili/`, `apps/seo/landing.py`) |
 | wILife | `Barackwilliam/wILife` | www.wlife.online | `apps/wafanyakazi/wilife.py`: ripoti/idhini za timu ya AI kwa `WILIFE_URL` + `WORKERS_API_TOKEN` |
-Kila huduma ina `GET /api/admin/summary/` (header `X-Admin-Key`); Manage haisubiri huduma (nakala ya RAM, upya kwa thread). Mpango ni kuunganisha `SERVICES` mbili kuwa orodha moja (pendekezo, halijafanyika).
+Header ina menyu moja ya **Products** (`site/_header.html` `.nav__dd`, `site/_side.html` sehemu "Products"): JamiiBot, JamiiLite 5G, JamiiKadi, Scan, AI Studio; bidhaa mpya iongezwe kwenye zote mbili. Kila huduma ina `GET /api/admin/summary/` (header `X-Admin-Key`); Manage haisubiri huduma (nakala ya RAM, upya kwa thread). Mpango ni kuunganisha `SERVICES` mbili kuwa orodha moja (pendekezo, halijafanyika).
 
 ## 🧭 Maamuzi muhimu
 Mstari mmoja kwa kila uamuzi; maelezo kamili (sababu, files, tarehe, maneno ya mmiliki): `docs/claude/MAAMUZI-KAMILI.md`.
@@ -183,11 +183,11 @@ Inaendelea:
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
 1. Unganisha PR #246 ukisema ndiyo, kisha hatua 4 za Cloudflare (dashboard ni ya mmiliki); hiari: UptimeRobot ielekeze `www.jamiitek.com` badala ya onrender (inakula ~28MB/siku).
-2. Michango & Kadi (repo `card`) Awamu 2: `/api/admin/summary/` + SSO kule, `'michango'` kwenye `SERVICES` hapa, env `MICHANGO_ADMIN_URL/KEY/SSO_SECRET` (majina ni pendekezo).
+2. JamiiKadi (repo `card`): merge ukurasa + Products BAADA ya kadi.jamiitek.co.tz kuwa hewani (CTA inaelekeza `KADI_SIGNUP`); mmiliki athibitishe `KADI_FROM` (20,000 ni pendekezo). Awamu 2: `/api/admin/summary/` + SSO kule, `'kadi'` kwenye `SERVICES` hapa, env `KADI_ADMIN_URL/KEY/SSO_SECRET` (majina ni pendekezo).
 3. Deploy `jamiitek-bridge` (Render account nyingine) baada ya mabadiliko ya `bridge/`; hakikisha `/health` connected = sessions.
 4. Search Console: request indexing kwa kurasa mpya/makala mpya; futa spam za newsletter admin.
 5. Portfolio: ondoa `is_featured` kwa kazi 4 zilizo chini au zirudishe hewani.
 6. TIN ikipatikana: `JAMIITEK_TIN` Render + akaunti ya benki kwenye invoices.
 7. YouTube (video 2/wiki, Shorts), Meta ads, trademark ya "JamiiTek" BRELA (mawazo, hayajaanza).
 
-Ilisasishwa mwisho: 2027-01-01
+Ilisasishwa mwisho: 2027-01-02
