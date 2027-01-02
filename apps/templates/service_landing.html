@@ -72,6 +72,7 @@
       <h2>{% if lang == 'en' %}Clear prices in TZS{% else %}Bei wazi kwa TZS{% endif %}</h2></div>
     <div class="lp-price">{% for label, value in price_rows %}<div><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}</div>
     {% if key == 'chatbot' %}<p style="text-align:center;margin-top:16px"><a href="{% url 'jamiibot_landing' %}" style="text-decoration:underline">{% if lang == 'en' %}See all JamiiBot plans{% else %}Ona vifurushi vyote vya JamiiBot{% endif %}</a></p>{% endif %}
+    {% if key == 'kadi' %}<p style="text-align:center;margin-top:16px"><a href="{{ kadi_url }}" target="_blank" rel="noopener" style="text-decoration:underline">{% if lang == 'en' %}Open JamiiKadi{% else %}Fungua JamiiKadi{% endif %}</a></p>{% endif %}
     {% if key == 'wifi' %}<p style="text-align:center;margin-top:16px"><a href="{{ wifi_url }}" target="_blank" rel="noopener" style="text-decoration:underline">{% if lang == 'en' %}See how JamiiLite 5G works{% else %}Ona jinsi JamiiLite 5G inavyofanya kazi{% endif %}</a></p>{% endif %}
   </div>
 </section>

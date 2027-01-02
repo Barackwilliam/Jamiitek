@@ -35,19 +35,32 @@ if (hdr) {
   /* Kidonge kinateleza kwenda link unayoielekea */
   var nav = $('.nav', hdr), pill = $('.nav__pill', hdr);
   if (nav && pill) {
-    var on = $('a.is-on', nav);
+    /* Link za juu tu (si zile ndani ya menyu ya Products) */
+    var tops = $$('a, .nav__ddb', nav).filter(function(a){ return !a.closest('.nav__panel'); });
+    var on = tops.filter(function(a){ return a.classList.contains('is-on'); })[0] || null;
     function moveTo(a){
       if (!a) { pill.style.opacity = 0; return; }
+      var x = a.offsetLeft + (a.offsetParent && a.offsetParent !== nav ? a.offsetParent.offsetLeft : 0);
       pill.style.width = a.offsetWidth + 'px';
-      pill.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+      pill.style.transform = 'translateX(' + x + 'px)';
       pill.style.opacity = 1;
     }
-    $$('a', nav).forEach(function(a){ a.addEventListener('mouseenter', function(){ moveTo(a); }); });
+    tops.forEach(function(a){ a.addEventListener('mouseenter', function(){ moveTo(a); }); });
     nav.addEventListener('mouseleave', function(){ moveTo(on); });
     addEventListener('load', function(){ moveTo(on); });
     addEventListener('resize', function(){ moveTo(on); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ moveTo(on); });
   }
+}
+
+/* ── Menyu ya Products: bonyeza (touch/kibodi) inafungua/kufunga; Esc na kubonyeza nje vinafunga ── */
+var dd = $('#navDd'), ddb = dd && $('.nav__ddb', dd);
+if (dd && ddb) {
+  function setDd(open){ dd.classList.toggle('is-open', open); ddb.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  ddb.addEventListener('click', function(e){ e.stopPropagation(); setDd(!dd.classList.contains('is-open')); });
+  document.addEventListener('click', function(e){ if (!dd.contains(e.target)) setDd(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && dd.classList.contains('is-open')) { setDd(false); ddb.focus(); } });
+  dd.addEventListener('focusout', function(e){ if (!dd.contains(e.relatedTarget)) setDd(false); });
 }
 
 /* ── Sidebar ya simu ── */

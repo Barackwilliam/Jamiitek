@@ -226,11 +226,15 @@ def service_landing(request, slug, lang):
         low_price = landing.TEMPLATE_FROM
     elif key == 'app':
         low_price = landing.APP_FROM
+    elif key == 'kadi':
+        low_price = landing.KADI_FROM
 
     if key == 'chatbot':
         cta_url, cta_ext = '/chatbot/register/', False
     elif key == 'wifi':
         cta_url, cta_ext = landing.WIFI_SIGNUP, True
+    elif key == 'kadi':
+        cta_url, cta_ext = landing.KADI_SIGNUP, True
     else:
         cta_url, cta_ext = '/get-started/', False
 
@@ -251,6 +255,7 @@ def service_landing(request, slug, lang):
         'related': related,
         'crumbs': crumbs,
         'wifi_url': landing.WIFI_URL,
+        'kadi_url': landing.KADI_URL,
         'url_en': landing.page_url(key, 'en'),
         'url_sw': landing.page_url(key, 'sw'),
         'other_url': landing.page_url(key, other),
